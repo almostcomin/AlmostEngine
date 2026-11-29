@@ -283,17 +283,17 @@ std::expected<alm::SignalListener, std::string> alm::gfx::DataUploader::UploadTe
 	// Perform copy. Source subresources are located via TextureData::DataLayout (offsets & pitches),
 	// supporting arbitrary file layouts (e.g. mip-major KTX2 files)
 	size_t subOffset = 0;
-	const size_t lastArraySlice = subresources.baseArraySlice + subresources.GetNumArraySlices(texDesc) - 1;
-	const size_t lastMipLevel = subresources.baseMipLevel + subresources.GetNumMipLevels(texDesc) - 1;
+	const size_t lastArraySlice = subresources.GetLastArraySlice(texDesc);
+	const size_t lastMipLevel = subresources.GetLastMipLevel(texDesc);
 
 	for (auto arraySlice = subresources.baseArraySlice; arraySlice <= lastArraySlice; ++arraySlice)
 	{
 		for (auto mipLevel = subresources.baseMipLevel; mipLevel <= lastMipLevel; ++mipLevel)
 		{
 			rhi::SubresourceCopyableRequirements req = m_Device->GetSubresourceCopyableRequirements(texDesc, mipLevel, arraySlice);
-			size_t width = (texDesc.width >> mipLevel) / formatInfo.blockSize;
-
-			size_t srcRowSize = width * formatInfo.bytesPerBlock;
+			size_t width = std::max(texDesc.width >> mipLevel, 1u);
+			size_t numBlocksWide = DivRoundUp(width, (size_t)formatInfo.blockSize);
+			size_t srcRowSize = numBlocksWide * formatInfo.bytesPerBlock;
 			assert(srcRowSize == req.rowSizeBytes);
 
 			const auto& srcSubRes = srcData.GetSubresourceInfo(arraySlice, mipLevel);

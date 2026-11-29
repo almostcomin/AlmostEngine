@@ -235,10 +235,17 @@ std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx
         float opacity = 1.f;
         if (fbxShader)
         {
-            // FBX convention: TransparencyFactor of 0 is fully opaque
-            const ufbx_material_map& transparencyFactor = srcMat->fbx.transparency_factor;
-            if (transparencyFactor.has_value)
-                opacity = 1.f - (float)transparencyFactor.value_real;
+            // FBX transparency model: TransparentColor is the light transmission filter (black
+            // = opaque, Maya writes factor 1.0 even for opaque materials), the factor is the
+            // filter strength. Old 3ds Max files encode the amount directly in the factor
+            // (white color + amount). ufbx normalizes the values when missing (color (0,0,0),
+            // factor 1 if color is non-zero and missing, else 0).
+            const ufbx_material_map& transmissionColor = srcMat->fbx.transparency_color;
+            const ufbx_material_map& transmissionFactor = srcMat->fbx.transparency_factor;
+            const float transmission = std::max({ (float)transmissionColor.value_vec3.x,
+                (float)transmissionColor.value_vec3.y, (float)transmissionColor.value_vec3.z })
+                * (float)transmissionFactor.value_real;
+            opacity = 1.f - glm::clamp(transmission, 0.f, 1.f);
         }
         else if (srcMat->pbr.opacity.has_value)
         {
