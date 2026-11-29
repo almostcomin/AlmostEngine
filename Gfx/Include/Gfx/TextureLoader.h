@@ -21,6 +21,8 @@ std::expected<TextureData, std::string> LoadKTXTexture(const alm::WeakBlob& file
 std::expected<TextureData, std::string> LoadImageTexture(const alm::WeakBlob& fileData,
 	bool forceSRGB);
 
+std::expected<TextureData, std::string> LoadEXRTexture(const alm::WeakBlob& fileData);
+
 // Saves a GPU texture to a DDS file (captures it back from the GPU first).
 bool SaveDDSTexture(rhi::TextureHandle texture, rhi::ResourceState currentState, rhi::ResourceState targetState, rhi::Device* device,
 	const std::string& filename);

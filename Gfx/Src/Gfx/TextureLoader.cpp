@@ -14,6 +14,13 @@
 #include <ktx.h>
 //#include <ktxtexture2.h> // Necesario para ktxTexture2_TranscodeBasis
 
+ALM_DISABLE_THIRDPARTY_WARNINGS
+#define TINYEXR_USE_MINIZ (1)
+#define TINYEXR_USE_THREAD (0)
+#define TINYEXR_IMPLEMENTATION
+#include <tinyexr.h>
+ALM_RESTORE_WARNINGS
+
 namespace
 {
     void GetSurfaceInfo(size_t width, size_t height, alm::rhi::Format fmt, uint32_t bitsPerPixel,
@@ -457,7 +464,7 @@ alm::gfx::LoadImageTexture(const alm::WeakBlob& fileData, bool forceSRGB)
 
 	bool is_hdr = stbi_is_hdr_from_memory((stbi_uc*)fileData.data(), fileData.size());
 	int channels = originalChannels == 3 ? 4 : originalChannels;
-	int bytesPerPixel = channels * (is_hdr ? 4 : 1);
+	const size_t bytesPerPixel = static_cast<size_t>(channels) * (is_hdr ? 4 : 1);
 
 	unsigned char* bitmap;
 	if (is_hdr)
@@ -486,11 +493,11 @@ alm::gfx::LoadImageTexture(const alm::WeakBlob& fileData, bool forceSRGB)
     texData.DataLayout.resize(1);
     texData.DataLayout[0].resize(1);
     texData.DataLayout[0][0].DataOffset = 0;
-    texData.DataLayout[0][0].RowPitch = static_cast<size_t>(width * bytesPerPixel);
-    texData.DataLayout[0][0].DataSize = static_cast<size_t>(width * height * bytesPerPixel);
+    texData.DataLayout[0][0].RowPitch = static_cast<size_t>(width) * bytesPerPixel;
+    texData.DataLayout[0][0].DataSize = static_cast<size_t>(width) * static_cast<size_t>(height) * bytesPerPixel;
 
-    texData.Data = alm::Blob{ 
-		bitmap, (size_t)(width * height * bytesPerPixel), bitmap, [](void* ptr) { stbi_image_free(ptr); } };
+    texData.Data = alm::Blob{
+		bitmap, static_cast<size_t>(width) * static_cast<size_t>(height) * bytesPerPixel, bitmap, [](void* ptr) { stbi_image_free(ptr); } };
 
 	switch (channels)
 	{
@@ -507,6 +514,51 @@ alm::gfx::LoadImageTexture(const alm::WeakBlob& fileData, bool forceSRGB)
 	default:
 		return std::unexpected(std::format("Unsupported number of components ({})", channels));
 	}
+
+    return texData;
+}
+
+std::expected<alm::gfx::TextureData, std::string>
+alm::gfx::LoadEXRTexture(const alm::WeakBlob& fileData)
+{
+	// EXR is a linear float format, decoded as 4 channel RGBA (missing channels are filled)
+	float* rgba = nullptr;
+	int width = 0, height = 0;
+	const char* err = nullptr;
+	const int res = LoadEXRFromMemory(&rgba, &width, &height,
+		reinterpret_cast<const unsigned char*>(fileData.data()), fileData.size(), &err);
+	if (res != TINYEXR_SUCCESS)
+	{
+		std::string errorMsg = err ? err : "unknown error";
+		if (err)
+			FreeEXRErrorMessage(err);
+		return std::unexpected(std::format("Error loading EXR image: {}", errorMsg));
+	}
+	if (!rgba || width <= 0 || height <= 0)
+	{
+		free(rgba);
+		return std::unexpected("EXR image is empty");
+	}
+
+	const size_t bytesPerPixel = 4 * sizeof(float);
+	const size_t pixelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
+
+	alm::gfx::TextureData texData;
+	texData.Width = static_cast<uint32_t>(width);
+	texData.Height = static_cast<uint32_t>(height);
+	texData.MipLevels = 1;
+	texData.Dimension = alm::rhi::TextureDimension::Texture2D;
+	texData.format = alm::rhi::Format::RGBA32_FLOAT;
+
+	texData.DataLayout.resize(1);
+	texData.DataLayout[0].resize(1);
+	texData.DataLayout[0][0].DataOffset = 0;
+	texData.DataLayout[0][0].RowPitch = static_cast<size_t>(width) * bytesPerPixel;
+	texData.DataLayout[0][0].DataSize = pixelCount * bytesPerPixel;
+
+	texData.Data = alm::Blob{
+		reinterpret_cast<uint8_t*>(rgba), pixelCount * bytesPerPixel,
+		reinterpret_cast<uint8_t*>(rgba), [](void* ptr) { free(ptr); } };
 
     return texData;
 }

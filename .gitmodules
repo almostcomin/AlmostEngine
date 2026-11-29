@@ -26,3 +26,6 @@
 	path = 3rdParty/Sources/KTX-Software
 	url = https://github.com/KhronosGroup/KTX-Software.git
 	ignore = dirty
+[submodule "3rdParty/Sources/tinyexr"]
+	path = 3rdParty/Sources/tinyexr
+	url = https://github.com/syoyo/tinyexr.git

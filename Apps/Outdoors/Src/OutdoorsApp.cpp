@@ -3,7 +3,7 @@
 #include "Framework/CameraController.h"
 #include "Gfx/RenderView.h"
 #include "Gfx/RenderGraph.h"
-#include "Gfx/GltfImporter.h"
+#include "Gfx/SceneImport.h"
 #include "Gfx/Camera.h"
 #include "Gfx/Scene.h"
 #include "Gfx/SceneGraph.h"

@@ -174,6 +174,10 @@ alm::gfx::TextureCache::FileFormat alm::gfx::TextureCache::GetFileFormatFromExte
     {
         format = FileFormat::KTX;
     }
+    else if (ext == "exr" || ext == "EXR")
+    {
+        format = FileFormat::EXR;
+    }
 
     return format;
 }
@@ -190,6 +194,9 @@ alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::LoadInternal(
         break;
     case FileFormat::KTX:
         loadResult = LoadKTXTexture(blob, tflags, m_Device);
+        break;
+    case FileFormat::EXR:
+        loadResult = LoadEXRTexture(blob);
         break;
     case FileFormat::Other:
         loadResult = LoadImageTexture(blob, has_any_flag(tflags, alm::gfx::TextureLoadFlags::ForceSRGB));

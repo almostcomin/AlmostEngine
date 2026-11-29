@@ -13,7 +13,7 @@
 #include "Gfx/RenderStages/CompositeRenderStage.h"
 #include "Gfx/RenderStages/DebugRenderStage.h"
 #include "Gfx/RenderStages/DeferredLightingRenderStage.h"
-#include "Gfx/GltfImporter.h"
+#include "Gfx/SceneImport.h"
 #include "Gfx/Scene.h"
 #include "Gfx/SceneGraph.h"
 #include "Gfx/Camera.h"
@@ -88,7 +88,22 @@ public:
 	{
 		if (!m_RequestLoadFile.empty())
 		{
-			auto importResult = alm::gfx::ImportGlTF(m_RequestLoadFile.c_str(), m_DeviceManager.get());
+			std::string ext{ alm::GetExtensionFromPath(m_RequestLoadFile) };
+			std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+			std::expected<alm::unique<alm::gfx::SceneGraphNode>, std::string> importResult;
+			if (ext == "gltf" || ext == "glb")
+			{
+				importResult = alm::gfx::ImportGlTF(m_RequestLoadFile.c_str(), m_DeviceManager.get());
+			}
+			else if (ext == "fbx")
+			{
+				importResult = alm::gfx::ImportFBX(m_RequestLoadFile.c_str(), m_DeviceManager.get());
+			}
+			else
+			{
+				importResult = std::unexpected("Unknown Scene file format");
+			}
+
 			if (importResult)
 			{
 				m_UIRS->AddRecentFile(m_RequestLoadFile.c_str());
@@ -121,7 +136,7 @@ public:
 			}
 			else
 			{
-				LOG_ERROR("Error importing file '{}': {}", m_RequestLoadFile, importResult.error());
+				m_UIRS->ShowErrorModal(std::format("Error importing file '{}': {}", m_RequestLoadFile, importResult.error()));
 			}
 			m_RequestLoadFile.clear();
 		}

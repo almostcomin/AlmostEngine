@@ -30,7 +30,7 @@
 #include "Gfx/RenderStages/ObjectOutlineRenderStage.h"
 #include "Gfx/RenderStages/ExposureRenderStage.h"
 #include "Gfx/ImGUIViewportsRenderer.h"
-#include "Gfx/GltfImporter.h"
+#include "Gfx/SceneImport.h"
 #include "Gfx/SceneGraph.h"
 #include "Gfx/MeshInstance.h"
 #include "Gfx/Mesh.h"

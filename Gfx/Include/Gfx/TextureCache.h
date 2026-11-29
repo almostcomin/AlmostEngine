@@ -33,6 +33,7 @@ public:
 	{
 		DDS,
 		KTX,
+		EXR,
 		Other
 	};
 

@@ -562,9 +562,11 @@ void alm::fw::FrameworkUI::BuildRecentFilesMenu()
         for (const std::string& path : m_RecentFiles)
         {
             const bool exists = alm::fs::File::Exists(path);
+            ImGui::PushID(path.c_str());
             if (ImGui::MenuItem(std::filesystem::path(path).filename().string().c_str(), nullptr, false, exists))
                 m_RequestLoadFile(path.c_str());
             (void)ImGui::SetItemTooltip(exists ? "%s" : "Missing file: %s", path.c_str());
+            ImGui::PopID();
         }
         ImGui::EndMenu();
     }
@@ -590,9 +592,14 @@ void alm::fw::FrameworkUI::BuildMainMenu()
     {
         if (ImGui::BeginMenu("File"))
         {
+            const std::vector<std::pair<std::string, std::string>> fileFilters = {
+                { "Scene", "*.gltf; *.glb; *.fbx" },
+                { "GlTF", "*.gltf;*.glb" },
+                { "FBX", "*.fbx" }};
+
             if (ImGui::MenuItem("Open", "Ctrl+O"))
             {
-                std::string filename = OpenFileNativeDialog({}, {{ "GlTF", "*.gltf;*.glb" }});
+                std::string filename = OpenFileNativeDialog({}, fileFilters);
                 if (!filename.empty() && m_RequestLoadFile)
                 {
                     m_RequestLoadFile(filename.c_str());
@@ -600,7 +607,7 @@ void alm::fw::FrameworkUI::BuildMainMenu()
             }
             if (ImGui::MenuItem("Merge"))
             {
-                std::string filename = OpenFileNativeDialog({}, { { "GlTF", "*.gltf;*.glb" } });
+                std::string filename = OpenFileNativeDialog({}, fileFilters);
                 if (!filename.empty() && m_RequestMergeFile)
                 {
                     m_RequestMergeFile(filename.c_str());
@@ -1363,7 +1370,8 @@ bool alm::fw::FrameworkUI::BuildTextureShowBrowseClearPred(const char* id, std::
     return false;
 }
 
-std::string alm::fw::FrameworkUI::OpenFileNativeDialog(const std::string& filename, const std::vector<std::pair<std::string, std::string>>& filters)
+std::string alm::fw::FrameworkUI::OpenFileNativeDialog(const std::string& filename,
+    const std::vector<std::pair<std::string, std::string>>& filters)
 {
     SDL_PropertiesID windowProps = SDL_GetWindowProperties(m_Window);
     HWND hWnd = (HWND)SDL_GetPointerProperty(windowProps, SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);

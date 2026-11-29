@@ -1,5 +1,6 @@
 #include "Gfx/GfxPCH.h"
-#include "Gfx/GltfImporter.h"
+#include "Gfx/SceneImport.h"
+#include "SceneImportShared.h"
 #include "Core/Log.h"
 #include "Gfx/Material.h"
 #include "Gfx/Mesh.h"
@@ -835,43 +836,19 @@ void CollectPrimitiveNormals(const cgltf_accessor& normals, std::vector<uint32_t
     }
 }
 
-// The glTF specification states that the NORMAL attribute is optional and that
-// implementations should compute smooth normals when it is absent.
-void GenerateSmoothNormals(const std::vector<uint32_t>& cpuIndices, const std::vector<float3>& vertexPosData, std::vector<uint32_t>& out_vertexNormalData)
+void CollectPrimitiveNormalsFloat(const cgltf_accessor& normals, std::vector<float3>& out_vertexNormalData)
 {
-    const size_t vertexCount = vertexPosData.size();
-    std::vector<float3> accumulatedNormals(vertexCount, float3{0.f});
+    out_vertexNormalData.resize(normals.count);
 
-    const size_t indexCount = cpuIndices.size();
-    for (size_t idx_i = 0; idx_i + 2 < indexCount; idx_i += 3)
+    auto [normalSrc, normalStride] = BufferIterator(normals, sizeof(float) * 3);
+    float3* normalDst = out_vertexNormalData.data();
+
+    for (size_t v_idx = 0; v_idx < normals.count; v_idx++)
     {
-        const uint32_t idx0 = cpuIndices[idx_i + 0];
-        const uint32_t idx1 = cpuIndices[idx_i + 1];
-        const uint32_t idx2 = cpuIndices[idx_i + 2];
+        *normalDst = *(const float3*)normalSrc;
 
-        // Unnormalized cross product weights each vertex contribution by triangle area
-        const float3 faceNormal = cross(vertexPosData[idx1] - vertexPosData[idx0], vertexPosData[idx2] - vertexPosData[idx0]);
-
-        accumulatedNormals[idx0] += faceNormal;
-        accumulatedNormals[idx1] += faceNormal;
-        accumulatedNormals[idx2] += faceNormal;
-    }
-
-    out_vertexNormalData.resize(vertexCount);
-    for (size_t v_idx = 0; v_idx < vertexCount; v_idx++)
-    {
-        float3 normal = accumulatedNormals[v_idx];
-        if (dot(normal, normal) > 0.f)
-        {
-            normal = glm::normalize(normal);
-        }
-        else
-        {
-            // Vertices not referenced by any index (or only by degenerate triangles) would
-            // produce a zero-length normal, which turns into NaN when packed to snorm8
-            normal = float3(0.f, 0.f, 1.f);
-        }
-        out_vertexNormalData[v_idx] = alm::math::VectorToSnorm8(normal);
+        normalSrc += normalStride;
+        ++normalDst;
     }
 }
 
@@ -908,143 +885,6 @@ void CollectPrimitiveTexcoords(const cgltf_accessor& texcoords, std::vector<glm:
 
         texcoordSrc += texcoordStride;
         ++texcoordDst;
-    }
-}
-
-template<typename index_t>
-void ComputeTangents(const cgltf_accessor& indices, const cgltf_accessor& positions, const cgltf_accessor& normals, const cgltf_accessor& texcoords, 
-    std::vector<uint32_t>& out_tangentNormalData)
-{
-    auto [posSrc, posStride] = BufferIterator(positions, sizeof(float) * 3);
-    auto [normalSrc, normalStride] = BufferIterator(normals, sizeof(float) * 3);
-    auto [texcoordSrc, texcoordStride] = BufferIterator(texcoords, sizeof(float) * 2);
-    auto [indexSrc, indexStride] = BufferIterator(indices, sizeof(index_t));
-
-    std::vector<float3> computedTangents{ positions.count, float3{0.f} };
-    std::vector<float3> computedBitangents{ positions.count, float3{0.f} };
-
-    for (size_t idx_i = 0; idx_i < indices.count; idx_i += 3)
-    {
-        index_t idx0 = *(index_t*)(indexSrc + (indexStride * idx_i));
-        index_t idx1 = *(index_t*)(indexSrc + (indexStride * (idx_i + 1)));
-        index_t idx2 = *(index_t*)(indexSrc + (indexStride * (idx_i + 2)));
-
-        const float3& p0 = *(const float3*)(posSrc + posStride * idx0);
-        const float3& p1 = *(const float3*)(posSrc + posStride * idx1);
-        const float3& p2 = *(const float3*)(posSrc + posStride * idx2);
-
-        const float2& t0 = *(const float2*)(texcoordSrc + texcoordStride * idx0);
-        const float2& t1 = *(const float2*)(texcoordSrc + texcoordStride * idx1);
-        const float2& t2 = *(const float2*)(texcoordSrc + texcoordStride * idx2);
-
-        float3 dPds = p1 - p0;
-        float3 dPdt = p2 - p0;
-
-        float2 dTds = t1 - t0;
-        float2 dTdt = t2 - t0;
-
-        float r = 1.0f / (dTds.x * dTdt.y - dTds.y * dTdt.x);
-        float3 tangent = r * (dPds * dTdt.y - dPdt * dTds.y);
-        float3 bitangent = r * (dPdt * dTds.x - dPds * dTdt.x);
-
-        float tangentLength = length(tangent);
-        float bitangentLength = length(bitangent);
-        if (tangentLength > 0 && bitangentLength > 0)
-        {
-            tangent /= tangentLength;
-            bitangent /= bitangentLength;
-
-            computedTangents[idx0] += tangent;
-            computedTangents[idx1] += tangent;
-            computedTangents[idx2] += tangent;
-            computedBitangents[idx0] += bitangent;
-            computedBitangents[idx1] += bitangent;
-            computedBitangents[idx2] += bitangent;
-        }
-    }
-
-    out_tangentNormalData.resize(positions.count);
-    uint32_t* tangentDst = out_tangentNormalData.data();
-
-    for (size_t v_idx = 0; v_idx < positions.count; v_idx++)
-    {
-        const float3& normal = *(const float3*)(normalSrc + (v_idx * normalStride));
-        float3 tangent = computedTangents[v_idx];
-        float3 bitangent = computedBitangents[v_idx];
-
-        float sign = 0;
-        float tangentLength = length(tangent);
-        float bitangentLength = length(bitangent);
-        if (tangentLength > 0 && bitangentLength > 0)
-        {
-            tangent /= tangentLength;
-            bitangent /= bitangentLength;
-            float3 cross_b = cross(normal, tangent);
-            sign = (dot(cross_b, bitangent) > 0) ? -1.f : 1.f;
-        }
-
-        *tangentDst = alm::math::VectorToSnorm8(float4(tangent, sign));
-        ++tangentDst;
-    }
-}
-
-std::expected<std::pair<std::shared_ptr<alm::rhi::BufferOwner>, alm::SignalListener>, std::string>
-CreateIndexBuffer(alm::Blob&& indexData, bool idx32bits, const char* debugName, alm::gfx::DataUploader* dataUploader, alm::rhi::Device* device)
-{
-    alm::rhi::BufferDesc bufferDesc;
-    bufferDesc.memoryAccess = alm::rhi::MemoryAccess::Default;
-    bufferDesc.shaderUsage = alm::rhi::BufferShaderUsage::ReadOnly;
-    bufferDesc.sizeBytes = indexData.size();
-    bufferDesc.stride = idx32bits ? sizeof(int32_t) : sizeof(int16_t);
-
-    std::string name = debugName ? debugName : "{null}";
-    name.append(" - IndexBuffer");
-
-    auto indexBuffer = std::make_shared<alm::rhi::BufferOwner>();
-    *indexBuffer = device->CreateBuffer(bufferDesc, alm::rhi::ResourceState::COPY_DST, name);
-    auto uploadResult = dataUploader->UploadBufferData(
-        alm::WeakBlob{ indexData },
-        indexBuffer->get_weak(),
-        alm::rhi::ResourceState::COPY_DST,
-        alm::rhi::ResourceState::INDEX_BUFFER | alm::rhi::ResourceState::SHADER_RESOURCE);
-
-    if (uploadResult)
-    {
-        return std::make_pair(indexBuffer, *uploadResult);
-    }
-    else
-    {
-        return std::unexpected("Failed upload data to vertex buffer");
-    }
-}
-
-std::expected<std::pair<std::shared_ptr<alm::rhi::BufferOwner>, alm::SignalListener>, std::string>
-CreateVertexBuffer(alm::Blob&& vertexData, int vertexStride, const char* debugName, alm::gfx::DataUploader* dataUploader, alm::rhi::Device* device)
-{
-    alm::rhi::BufferDesc bufferDesc;
-    bufferDesc.memoryAccess = alm::rhi::MemoryAccess::Default;
-    bufferDesc.shaderUsage = alm::rhi::BufferShaderUsage::ReadOnly;
-    bufferDesc.sizeBytes = vertexData.size();
-    bufferDesc.stride = vertexStride;
-
-    std::string name = debugName ? debugName : "{null}";
-    name.append(" - VertexBuffer");
-
-    auto vertexBuffer = std::make_shared<alm::rhi::BufferOwner>();
-    *vertexBuffer = device->CreateBuffer(bufferDesc, alm::rhi::ResourceState::COPY_DST, name);
-    auto uploadResult = dataUploader->UploadBufferData(
-        alm::WeakBlob{ vertexData },
-        vertexBuffer->get_weak(),
-        alm::rhi::ResourceState::COPY_DST,
-        alm::rhi::ResourceState::SHADER_RESOURCE);
-
-    if (uploadResult)
-    {
-        return std::make_pair(vertexBuffer, *uploadResult);
-    }
-    else
-    {
-        return std::unexpected("Failed upload data to vertex buffer");
     }
 }
 
@@ -1183,7 +1023,14 @@ LoadMeshes(const cgltf_data* objects, std::unordered_map<const cgltf_material*, 
             }
             else
             {
-                GenerateSmoothNormals(cpuIndices, vertexPosData, vertexNormalData);
+                alm::gfx::GenerateSmoothNormals(cpuIndices, vertexPosData, vertexNormalData);
+            }
+
+            std::vector<glm::vec2> vertexTexCoordData;
+            if (texcoords)
+            {
+                assert(texcoords->count == positions->count);
+                CollectPrimitiveTexcoords(*texcoords, vertexTexCoordData);
             }
 
             const bool forceRebuildTangets = false;
@@ -1195,21 +1042,9 @@ LoadMeshes(const cgltf_data* objects, std::unordered_map<const cgltf_material*, 
             }
             else if (normals && texcoords)
             {
-                if (idx32bits)
-                {
-                    ComputeTangents<uint32_t>(*prim.indices, *positions, *normals, *texcoords, vertexTangentData);
-                }
-                else
-                {
-                    ComputeTangents<uint16_t>(*prim.indices, *positions, *normals, *texcoords, vertexTangentData);
-                }
-            }
-
-            std::vector<glm::vec2> vertexTexCoordData;
-            if (texcoords)
-            {
-                assert(texcoords->count == positions->count);
-                CollectPrimitiveTexcoords(*texcoords, vertexTexCoordData);
+                std::vector<float3> vertexNormalFloatData;
+                CollectPrimitiveNormalsFloat(*normals, vertexNormalFloatData);
+                alm::gfx::ComputeTangents(cpuIndices, vertexPosData, vertexNormalFloatData, vertexTexCoordData, vertexTangentData);
             }
 
             // TODO: joint_indices
@@ -1245,7 +1080,7 @@ LoadMeshes(const cgltf_data* objects, std::unordered_map<const cgltf_material*, 
             }
 
             // Index buffer
-            auto indexBufferResult = CreateIndexBuffer(std::move(indexData), idx32bits, debugName.c_str(), dataUploader, device);
+            auto indexBufferResult = alm::gfx::CreateIndexBuffer(std::move(indexData), idx32bits, debugName.c_str(), dataUploader, device);
             if (indexBufferResult)
             {
                 mesh->SetIndexBuffer(indexBufferResult->first, alm::rhi::PrimitiveTopology::TriangleList, idx32bits ? sizeof(int32_t) : sizeof(int16_t));
@@ -1253,77 +1088,10 @@ LoadMeshes(const cgltf_data* objects, std::unordered_map<const cgltf_material*, 
             }
 
             // Vertex buffer
-            int vertexStride = 0;
-            constexpr int posElemSize = sizeof(decltype(vertexPosData)::value_type);
-            if (!vertexPosData.empty())
-                vertexStride += posElemSize;
-            constexpr int normalElemSize = sizeof(decltype(vertexNormalData)::value_type);
-            if (!vertexNormalData.empty())
-                vertexStride += normalElemSize;
-            constexpr int tangentElemSize = sizeof(decltype(vertexTangentData)::value_type);
-            if (!vertexTangentData.empty())
-                vertexStride += tangentElemSize;
-            constexpr int texCoordElemSize = sizeof(decltype(vertexTexCoordData)::value_type);
-            if (!vertexTexCoordData.empty())
-                vertexStride += texCoordElemSize;
-
-            alm::Blob vertexData{ (uint8_t*)malloc(vertexStride * vertexPosData.size()), vertexStride * vertexPosData.size() };
-
-            // Interleave
-            uint32_t vertexOffset = 0;
             alm::gfx::Mesh::VertexFormat vertexFormat;
-            // Positions
-            if (!vertexPosData.empty())
-            {
-                uint8_t* dstData = vertexData.data() + vertexOffset;
-                for (size_t v_idx = 0; v_idx < vertexPosData.size(); v_idx++)
-                {
-                    *(decltype(vertexPosData)::value_type*)dstData = vertexPosData[v_idx];
-                    dstData += vertexStride;
-                }
-                vertexFormat.PositionOffset = vertexOffset;
-                vertexOffset += posElemSize;
-            }
-            // Normals
-            if (!vertexNormalData.empty())
-            {
-                uint8_t* dstData = vertexData.data() + vertexOffset;
-                for (size_t v_idx = 0; v_idx < vertexNormalData.size(); v_idx++)
-                {
-                    *(decltype(vertexNormalData)::value_type*)dstData = vertexNormalData[v_idx];
-                    dstData += vertexStride;
-                }
-                vertexFormat.NormalOffset = vertexOffset;
-                vertexOffset += normalElemSize;
-            }
-            // Tangents
-            if (!vertexTangentData.empty())
-            {
-                uint8_t* dstData = vertexData.data() + vertexOffset;
-                for (size_t v_idx = 0; v_idx < vertexTangentData.size(); v_idx++)
-                {
-                    *(decltype(vertexTangentData)::value_type*)dstData = vertexTangentData[v_idx];
-                    dstData += vertexStride;
-                }
-                vertexFormat.TangentOffset = vertexOffset;
-                vertexOffset += tangentElemSize;
-            }
-            // TexCoords
-            if (!vertexTexCoordData.empty())
-            {
-                uint8_t* dstData = vertexData.data() + vertexOffset;
-                for (size_t v_idx = 0; v_idx < vertexTexCoordData.size(); v_idx++)
-                {
-                    *(decltype(vertexTexCoordData)::value_type*)dstData = vertexTexCoordData[v_idx];
-                    dstData += vertexStride;
-                }
-                vertexFormat.TexCoord0Offset = vertexOffset;
-                vertexOffset += texCoordElemSize;
-            }
-            vertexFormat.VertexStride = vertexOffset;
+            alm::Blob vertexData = alm::gfx::BuildInterleavedVertexData(vertexPosData, vertexNormalData, vertexTangentData, vertexTexCoordData, vertexFormat);
 
-            // Create vertex buffer
-            auto vertexBufferResult = CreateVertexBuffer(std::move(vertexData), vertexStride, debugName.c_str(), dataUploader, device);
+            auto vertexBufferResult = alm::gfx::CreateVertexBuffer(std::move(vertexData), (int)vertexFormat.VertexStride, debugName.c_str(), dataUploader, device);
             if (vertexBufferResult)
             {
                 mesh->SetVertexBuffer(vertexBufferResult->first, vertexFormat);

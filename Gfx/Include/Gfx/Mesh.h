@@ -57,12 +57,31 @@ public:
 
 	std::shared_ptr<TerrainMaterial> GetTerrainMaterial() const { return m_TerrainMaterial; }
 
-	void SetCpuPositions(std::vector<float3>&& posVec) { m_CpuPositions = std::move(posVec); m_CpuPositions.shrink_to_fit(); }
-	void SetCpuIndices(std::vector<uint32_t>&& indicesVec) { m_CpuIndices = std::move(indicesVec); m_CpuIndices.shrink_to_fit(); }
+	void SetCpuPositions(std::vector<float3>&& posVec)
+	{
+		m_CpuPositions = std::make_shared<std::vector<float3>>(std::move(posVec));
+		m_CpuPositions->shrink_to_fit();
+	}
+	void SetCpuIndices(std::vector<uint32_t>&& indicesVec)
+	{
+		m_CpuIndices = std::make_shared<std::vector<uint32_t>>(std::move(indicesVec));
+		m_CpuIndices->shrink_to_fit();
+	}
+	// Overloads to share CPU geometry between meshes (e.g. material variants of the same FBX mesh part)
+	void SetCpuPositions(std::shared_ptr<std::vector<float3>> posVec) { m_CpuPositions = std::move(posVec); }
+	void SetCpuIndices(std::shared_ptr<std::vector<uint32_t>> indicesVec) { m_CpuIndices = std::move(indicesVec); }
 
-	bool HasCpuGeometry() const { return !m_CpuPositions.empty() && !m_CpuIndices.empty(); }
-	const std::vector<float3>& GetCpuPositions() const { return m_CpuPositions; }
-	const std::vector<uint32_t>& GetCpuIndices() const { return m_CpuIndices; }
+	bool HasCpuGeometry() const { return m_CpuPositions && !m_CpuPositions->empty() && m_CpuIndices && !m_CpuIndices->empty(); }
+	const std::vector<float3>& GetCpuPositions() const
+	{
+		static const std::vector<float3> empty;
+		return m_CpuPositions ? *m_CpuPositions : empty;
+	}
+	const std::vector<uint32_t>& GetCpuIndices() const
+	{
+		static const std::vector<uint32_t> empty;
+		return m_CpuIndices ? *m_CpuIndices : empty;
+	}
 
 	const std::string& GetName() const { return m_Name; }
 
@@ -83,8 +102,8 @@ private:
 	MaterialRef m_MaterialRef;
 	std::shared_ptr<TerrainMaterial> m_TerrainMaterial;
 
-	std::vector<float3> m_CpuPositions;
-	std::vector<uint32_t> m_CpuIndices;
+	std::shared_ptr<std::vector<float3>> m_CpuPositions;
+	std::shared_ptr<std::vector<uint32_t>> m_CpuIndices;
 
 	rhi::Device* m_Device;
 };

@@ -31,6 +31,7 @@ target_include_directories(Gfx
 
 target_compile_definitions(Gfx PRIVATE
     SHADERS_SRC_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/Shaders"
+    UFBX_CONFIG_HEADER="Gfx/ufbxConfig.h"
 )
 
 # PCH
@@ -44,6 +45,11 @@ target_link_libraries(Gfx PUBLIC RHI)
 
 # Third-party: CGLTF
 target_include_directories(Gfx PRIVATE "${CMAKE_SOURCE_DIR}/3rdParty/Sources/cgltf")
+
+# Third-party: tinyexr
+target_include_directories(Gfx PRIVATE "${CMAKE_SOURCE_DIR}/3rdParty/Sources/tinyexr")
+target_include_directories(Gfx PRIVATE "${CMAKE_SOURCE_DIR}/3rdParty/Sources/tinyexr/deps/miniz")
+target_sources(Gfx PRIVATE "${CMAKE_SOURCE_DIR}/3rdParty/Sources/tinyexr/deps/miniz/miniz.c")
 
 # Third-party: SDL3
 target_include_directories(Gfx PUBLIC 
