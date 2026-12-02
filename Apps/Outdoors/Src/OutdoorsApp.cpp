@@ -265,6 +265,8 @@ public:
 				std::max(std::max(bbox.diagonal().x, bbox.diagonal().y) * 0.1f, 1.f));
 		}
 
+		CreateSun();
+
 		return true;
 	}
 
