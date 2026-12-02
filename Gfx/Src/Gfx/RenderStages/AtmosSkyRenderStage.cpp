@@ -8,6 +8,7 @@
 #include "Gfx/Scene.h"
 #include "Gfx/Camera.h"
 #include "Gfx/AtmosphereConfig.h"
+#include "Gfx/SceneLights.h"
 #include "Interop/RenderResources.h"
 #include "RHI/Device.h"
 
@@ -56,19 +57,17 @@ void alm::gfx::AtmosSkyRenderStage::Render(alm::rhi::CommandListHandle commandLi
 	if (!scene)
 		return;
 
+	const AtmosphereConfig* atmos = scene->GetAtmosphereConfig();
+	if (!atmos->Sun.is_valid())
+		return;
+
 	const auto& texDesc = m_RenderGraph->GetTexture(m_SceneColorTexture)->GetDesc();
 
 	commandList->SetPipelineState(m_PSO.get());
-
-	const AtmosphereConfig* atmos = scene->GetAtmosphereConfig();
-
 	interop::AtmosSkyData* skyData = (interop::AtmosSkyData*)m_ShaderCB.Map();
 	{
-		const float3 sunDir = alm::ElevationAzimuthRadToDir(
-			glm::radians(atmos->Sun.ElevationDeg), glm::radians(atmos->Sun.AzimuthDeg));
-
 		const float atmosScale = atmos->Sky.AtmosHeight / kAtmosRefHeight;
-		const float sunAngularRadiusRad = glm::radians(atmos->Sun.AngularSizeDeg / 2.f);
+		const float sunAngularRadiusRad = glm::radians(atmos->Sun->GetAngularSizeDeg() / 2.f);
 		const float sunSolidAngle = 4.0f * PI * square(glm::sin(sunAngularRadiusRad));		
 		
 		float verticalFOVRad = GetCamera()->GetVerticalFOV();
@@ -79,17 +78,17 @@ void alm::gfx::AtmosSkyRenderStage::Render(alm::rhi::CommandListHandle commandLi
 		const float3 rayleighScatteringCoefficients = ComputeRayleighScattering(
 			atmos->Sky.RayleighWaveLengths);
 
-		skyData->ToSunDirection = -sunDir;
+		skyData->ToSunDirection = -atmos->Sun->GetDirection();
 		skyData->AtmosRadius = atmos->EarthRadius + atmos->Sky.AtmosHeight;
-		skyData->SunColor = atmos->Sun.Color;
-		skyData->SunIntensity = atmos->Sun.Irradiance * 22.f;
+		skyData->SunColor = atmos->Sun->GetColor();
+		skyData->SunIntensity = atmos->Sun->GetIrradiance() * 22.f;
 		skyData->EarthCenter = atmos->EarthCenter;
 		skyData->EarthRadius = atmos->EarthRadius;
 		skyData->bR = rayleighScatteringCoefficients / atmosScale;
 		skyData->Hr = kRefRayleighScaleHeight * atmosScale;
 		skyData->bM = float3{ kMieBase / atmosScale * atmos->Sky.Turbidity };
 		skyData->Hm = kRefMieScaleHeight * atmosScale;
-		skyData->SunRadiance = atmos->Sun.Color * atmos->Sun.Irradiance / sunSolidAngle;
+		skyData->SunRadiance = atmos->Sun->GetColor() * atmos->Sun->GetIrradiance() / sunSolidAngle;
 		skyData->G = atmos->Sky.MieAnisotropy;
 		skyData->SunAngularRadius = sunAngularRadiusRad;
 		skyData->SunAngularRadiusCos = glm::cos(sunAngularRadiusRad);

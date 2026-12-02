@@ -6,6 +6,7 @@
 alm::gfx::SceneGraphNode::SceneGraphNode(const std::string& name) :
 	m_Graph{ nullptr },
 	m_Parent{ nullptr },
+	m_WorldMatrix{ 1.f },
 	m_ContentFlags{ SceneContentFlags::None },
 	m_DirtyFlags{ DirtyFlags::None },
 	m_Name{ name.empty() ? "<noname>" : name }
@@ -106,6 +107,19 @@ const float3& alm::gfx::SceneGraphNode::GetWorldPosition() const
 {
 	// Column major matrix
 	return *(float3*)&m_WorldMatrix[3];
+}
+
+bool alm::gfx::SceneGraphNode::IsWorldTransformDirty() const
+{
+	bool dirty = has_any_flag(m_DirtyFlags, DirtyFlags::LocalTransform);
+	const alm::gfx::SceneGraphNode* parent = m_Parent;
+	while (!dirty && parent)
+	{
+		dirty = has_any_flag(parent->m_DirtyFlags, DirtyFlags::LocalTransform);
+		parent = parent->m_Parent;
+	}
+	
+	return dirty;
 }
 
 bool alm::gfx::SceneGraphNode::HasBounds(SceneContentType type) const

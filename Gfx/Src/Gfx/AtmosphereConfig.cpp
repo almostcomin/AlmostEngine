@@ -5,6 +5,7 @@
 #include "Gfx/DataUploader.h"
 #include "Gfx/LoadedTexture.h"
 #include "Gfx/TextureLoader.h"
+#include "Gfx/SceneLights.h"
 #include "RHI/Texture.h"
 #include "RHI/Device.h"
 #include "Interop/RenderResources.h"
@@ -215,14 +216,6 @@ void alm::gfx::AtmosphereConfig::Update(float elapsedSec)
 	m_AnimTime += elapsedSec * CloudsShape.AnimationMult;
 	
 	m_CloudsShapeCBDirty = true;
-}
-
-float3 alm::gfx::AtmosphereConfig::GetSunDirection() const
-{
-	const float3 sunDir = alm::ElevationAzimuthRadToDir(
-		glm::radians(Sun.ElevationDeg), glm::radians(Sun.AzimuthDeg));
-
-	return sunDir;
 }
 
 alm::rhi::TextureHandle alm::gfx::AtmosphereConfig::GetCloudsShapeTexture() const

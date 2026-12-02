@@ -8,6 +8,7 @@
 #include "Gfx/Scene.h"
 #include "Gfx/Camera.h"
 #include "Gfx/AtmosphereConfig.h"
+#include "Gfx/SceneLights.h"
 #include "Interop/RenderResources.h"
 #include "RHI/Device.h"
 
@@ -27,6 +28,9 @@ void alm::gfx::SimpleSkyRenderStage::Render(alm::rhi::CommandListHandle commandL
 	auto scene = GetScene();
 	if (!scene)
 		return;
+	const auto& sun = scene->GetAtmosphereConfig()->Sun;
+	if (!sun.is_valid())
+		return;
 
 	commandList->BeginRenderPass(
 		m_RenderGraph->GetFrameBuffer(m_FB).get(),
@@ -38,19 +42,15 @@ void alm::gfx::SimpleSkyRenderStage::Render(alm::rhi::CommandListHandle commandL
 
 	interop::SimpleSkyData* skyData = (interop::SimpleSkyData*)m_ShaderCB.Map();
 	{
-		const gfx::AtmosphereConfig::SunParams& sunParams = scene->GetAtmosphereConfig()->Sun;
-
-		float lightAngularSize = glm::radians(glm::clamp(sunParams.AngularSizeDeg, 0.1f, 90.f));
+		float lightAngularSize = glm::radians(glm::clamp(sun->GetAngularSizeDeg(), 0.1f, 90.f));
 		float lightSolidAngle = 4 * PI * square(sinf(lightAngularSize * 0.5f));
-		float lightRadiance = sunParams.Irradiance / lightSolidAngle;
+		float lightRadiance = sun->GetIrradiance() / lightSolidAngle;
 		if (m_Params.maxLightRadiance > 0.f)
 			lightRadiance = std::min(lightRadiance, m_Params.maxLightRadiance);
-		const float3 sunDir = alm::ElevationAzimuthRadToDir(
-			glm::radians(sunParams.ElevationDeg), glm::radians(sunParams.AzimuthDeg));
 
-		skyData->directionToLight = -sunDir;
+		skyData->directionToLight = -sun->GetDirection();
 		skyData->angularSizeOfLight = lightAngularSize;
-		skyData->lightColor = lightRadiance * sunParams.Color;
+		skyData->lightColor = lightRadiance * sun->GetColor();
 		skyData->glowSize = glm::radians(glm::clamp(m_Params.glowSize, 0.f, 90.f));
 		skyData->skyColor = m_Params.skyColor * m_Params.brightness;
 		skyData->glowIntensity = glm::clamp(m_Params.glowIntensity, 0.f, 1.f);

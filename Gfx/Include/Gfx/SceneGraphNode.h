@@ -47,6 +47,14 @@ public:
 	alm::weak<SceneGraphLeaf> SetLeaf(alm::unique<SceneGraphLeaf>&& leaf);
 	void RemoveLeaf();
 
+	template<class T>
+	alm::weak<T> SetLeaf(alm::unique<T>&& leaf)
+	{
+		alm::unique<SceneGraphLeaf> baseLeaf = std::move(leaf);
+		auto weak_ptr = SetLeaf(std::move(baseLeaf));
+		return alm::static_pointer_cast<T>(weak_ptr);
+	}
+
 	void SetLocalTransform(const Transform& t);
 
 	size_t GetChildrenCount() const { return m_Children.size(); }
@@ -60,6 +68,8 @@ public:
 	const float4x4& GetWorldTransform() const { return m_WorldMatrix; }
 	const float3& GetWorldPosition() const;
 	
+	bool IsWorldTransformDirty() const;
+
 	bool HasBounds(SceneContentType type) const;
 	const alm::aabox3f& GetWorldBounds(SceneContentType type) const;
 

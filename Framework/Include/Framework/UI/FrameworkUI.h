@@ -41,7 +41,6 @@ public:
 
 	struct
 	{
-		//std::string RenderMode = "default";
 		std::string RequestedRenderMode;
 
 		struct
@@ -55,7 +54,14 @@ public:
 		int2 ShadowmapSize = { 0, 0 };
 
 		bool SunLightEnabled = true;
-		alm::gfx::AtmosphereConfig::SunParams SunParams;
+		struct
+		{
+			float  ElevationDeg = 60.f;
+			float  AzimuthDeg = -135.f;
+			float  Irradiance = 1.f;
+			float  AngularSizeDeg = 0.53f;
+			float3 Color = { 1.f, 1.f, 1.f };
+		} SunParams;
 		bool SunParamsUpdated = false;
 
 		alm::gfx::AtmosphereConfig::AmbientParams AmbientParams;

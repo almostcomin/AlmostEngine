@@ -1069,14 +1069,7 @@ LoadMeshes(const cgltf_data* objects, std::unordered_map<const cgltf_material*, 
             else
             {
                 LOG_WARNING("Geometry {} for mesh {} doesn't have a material.", prim_idx, debugName.c_str());
-
-                // glTF 2.0 spec: when a primitive defines no material, a default material
-                // MUST be used: baseColor (1,1,1,1), metallic 1, roughness 1
-                // https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#default-material
-                auto defaultMaterial = std::make_unique<alm::gfx::Material>("<default>", filename);
-                defaultMaterial->MetallicFactor = 1.f;
-                defaultMaterial->RoughnessFactor = 1.f;
-                mesh->SetMaterial(materialManager->GetOrCreateMaterial(std::move(defaultMaterial)));
+                mesh->SetMaterial(materialManager->GetEmptyMaterial());
             }
 
             // Index buffer

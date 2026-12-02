@@ -19,6 +19,14 @@ inline T saturate(T v)
     return std::clamp<T>(v, (T)0, (T)1);
 }
 
+// Sun/light direction convention:
+//
+// ElevationAzimuthRadToDir returns the direction of TRAVEL of the light (from the
+// sun towards the scene), NOT the direction pointing towards the sun. Elevation > 0
+// places the sun above the horizon; azimuth grows from +Z towards +X.
+// DirToElevationAzimuthRad is the exact inverse: elevation in [-PI/2, PI/2],
+// azimuth in (-PI, PI]. At |elevation| = PI/2 (poles) the azimuth is meaningless
+// and is returned as 0.
 inline float3 ElevationAzimuthRadToDir(float elevationRad, float azimuthRad)
 {
     float x = glm::cos(elevationRad) * glm::sin(azimuthRad);

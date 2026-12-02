@@ -8,6 +8,7 @@
 #include "Gfx/Scene.h"
 #include "Gfx/Camera.h"
 #include "Gfx/AtmosphereConfig.h"
+#include "Gfx/SceneLights.h"
 #include "Interop/RenderResources.h"
 #include "RHI/Device.h"
 
@@ -46,7 +47,7 @@ void alm::gfx::CloudsRenderStage::Render(alm::rhi::CommandListHandle commandList
 		return;
 	
 	gfx::AtmosphereConfig* atmos = GetScene()->GetAtmosphereConfig();
-	if (!atmos || !atmos->CloudsSubsystemInitialized())
+	if (!atmos || !atmos->Sun.is_valid() || !atmos->CloudsSubsystemInitialized())
 		return;
 
 	rhi::TextureHandle cloudsShape = atmos->GetCloudsShapeTexture();
@@ -87,15 +88,9 @@ void alm::gfx::CloudsRenderStage::Render(alm::rhi::CommandListHandle commandList
 	{
 		commandList->SetPipelineState(m_CloudsPSO.get());
 
-		const gfx::AtmosphereConfig::SunParams& sunParams = atmos->Sun;
 		const gfx::AtmosphereConfig::CloudsParams& cloudsParams = atmos->Clouds;
-
-		const float3 toSunDirection = -glm::normalize(alm::ElevationAzimuthRadToDir(
-			glm::radians(sunParams.ElevationDeg), glm::radians(sunParams.AzimuthDeg)));
-
-		//const float sunSolidAngle = 4.0f * PI * square(glm::sin(glm::radians(sunParams.AngularSizeDeg / 2.0f)));
-		//const float3 sunRadiance = sunParams.Color * sunParams.Irradiance / std::max(sunSolidAngle, 1e-6f);
-		const float3 sunRadiance = sunParams.Color * sunParams.Irradiance * 60.f;
+		const float3 toSunDirection = -atmos->Sun->GetDirection();
+		const float3 sunRadiance = atmos->Sun->GetColor() * atmos->Sun->GetIrradiance() * 60.f;
 
 		const float downscaleFactor = (float)m_RenderTargetDenom;
 

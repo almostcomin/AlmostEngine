@@ -7,6 +7,7 @@ namespace alm::gfx
 {
 
 class DeviceManager;
+class SceneDirectionalLight;
 
 class AtmosphereConfig
 {
@@ -36,15 +37,6 @@ public:
         float3 SkyColor = { 0.17f, 0.37f, 0.65f };
         float3 GroundColor = { 0.62f, 0.58f, 0.55f };
         float  Intensity = 0.22f;
-    };
-
-    struct SunParams
-    {
-        float  ElevationDeg = 60.f;
-        float  AzimuthDeg = -135.f;
-        float  Irradiance = 1.f;
-        float  AngularSizeDeg = 0.53f;
-        float3 Color = { 1.f, 1.f, 1.f };
     };
 
     struct CloudsShapeParams
@@ -127,7 +119,7 @@ public:
     // ------------------------------------------------------------
     AmbientParams   Ambient;
     bool            SunLightEnabled = true;
-    SunParams       Sun;
+    alm::weak<SceneDirectionalLight> Sun;
     CloudsShapeParams CloudsShape;
     CloudsParams    Clouds;
     SkyParams       Sky;
@@ -187,8 +179,6 @@ public:
     void Update(float elapsedSec);
 
     void SetEarthCenter(const float3& c) { EarthCenter = c; }
-    // Direction of light rays of the sun (from sun to camera)
-    float3 GetSunDirection() const;
 
     bool CloudsSubsystemInitialized() const { return m_CloudsSubsystemInitialized; }
 

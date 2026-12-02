@@ -33,6 +33,7 @@
 #include "Gfx/SceneImport.h"
 #include "Gfx/SceneGraph.h"
 #include "Gfx/MeshInstance.h"
+#include "Gfx/SceneLights.h"
 #include "Gfx/Mesh.h"
 #include "Gfx/Material.h"
 #include "Gfx/AtmosphereConfig.h"
@@ -173,7 +174,16 @@ void alm::fw::FrameworkApp::RefreshUIData()
 	const gfx::AtmosphereConfig* atmos = m_Scene->GetAtmosphereConfig();
 
 	data.SunLightEnabled = atmos->SunLightEnabled;
-	data.SunParams = atmos->Sun;
+	if (atmos->Sun.is_valid())
+	{
+		auto [elevationRad, azimuthRad] = DirToElevationAzimuthRad(atmos->Sun->GetDirection());
+		data.SunParams.ElevationDeg = glm::degrees(elevationRad);
+		data.SunParams.AzimuthDeg = glm::degrees(azimuthRad);
+		data.SunParams.Irradiance = atmos->Sun->GetIrradiance();
+		data.SunParams.AngularSizeDeg = atmos->Sun->GetAngularSizeDeg();
+		data.SunParams.Color = atmos->Sun->GetColor();
+	}
+
 	data.AmbientParams = atmos->Ambient;
 	data.AtmosSkyParams = atmos->Sky;
 
@@ -383,6 +393,43 @@ void alm::fw::FrameworkApp::ShowNormal(const uint2& screenPos)
 void alm::fw::FrameworkApp::HideNormal()
 {
 	HideArrow();
+}
+
+void alm::fw::FrameworkApp::SetSun(alm::weak<alm::gfx::SceneDirectionalLight> sunLight)
+{
+	m_Scene->GetAtmosphereConfig()->Sun = sunLight;
+	RefreshUIData();
+}
+
+alm::weak<alm::gfx::SceneDirectionalLight> alm::fw::FrameworkApp::CreateSun(const std::string& name)
+{
+	// Create leaf
+	auto light = alm::make_unique_with_weak<alm::gfx::SceneDirectionalLight>();
+	// Create node
+	auto node = alm::make_unique_with_weak<alm::gfx::SceneGraphNode>();
+	node->SetName(name.empty() ? "<generated_sun>" : name.c_str());
+	alm::weak<alm::gfx::SceneDirectionalLight> sunLeaf = node->SetLeaf(std::move(light));
+	// Add to the scene
+	m_Scene->GetSceneGraph()->GetRoot()->AddChild(std::move(node));
+	// Refresh graph
+	m_Scene->RefreshSceneGraph();
+
+	// Assign to atmos
+	m_Scene->GetAtmosphereConfig()->Sun = sunLeaf;
+
+	// Set light direction (from UI settings)
+	auto& data = m_FrameworkUI->FrameworkData;
+	{
+		sunLeaf->SetShadowsEnabled(true);
+		float3 dir = ElevationAzimuthRadToDir(
+			glm::radians(data.SunParams.ElevationDeg), glm::radians(data.SunParams.AzimuthDeg));
+		sunLeaf->SetDirection(dir);
+		sunLeaf->SetIrradiance(data.SunParams.Irradiance);
+		sunLeaf->SetAngularSizeDeg(data.SunParams.AngularSizeDeg);
+		sunLeaf->SetColor(data.SunParams.Color);
+	}
+
+	return sunLeaf;
 }
 
 void alm::fw::FrameworkApp::UpdateRenderStagesState()
@@ -925,6 +972,11 @@ void alm::fw::FrameworkApp::MainLoop()
 			.rightButton = mouseButtonFlags & SDL_BUTTON_RIGHT ? true : false
 		};
 
+		// Sync engine state into the UI data before the widgets are built, so edits
+		// done outside the settings windows (e.g. the World Outliner sun properties)
+		// are reflected on the sliders instead of being overwritten by stale values.
+		RefreshUIData();
+
 		auto renderResult = m_DeviceManager->Render(totalSec, elapsedSec, mouseState);
 		cpuIdleMs = renderResult.cpuIdleMs;
 
@@ -959,10 +1011,15 @@ void alm::fw::FrameworkApp::MainLoop()
 			if (shadowmapRS->GetSize() != data.ShadowmapSize)
 				shadowmapRS->SetSize(data.ShadowmapSize);
 
-			if (data.SunParamsUpdated)
+			if (data.SunParamsUpdated && atmos->Sun.is_valid())
 			{
 				atmos->SunLightEnabled = data.SunLightEnabled;
-				atmos->Sun = data.SunParams;
+				atmos->Sun->SetDirection(ElevationAzimuthRadToDir(
+					glm::radians(data.SunParams.ElevationDeg), glm::radians(data.SunParams.AzimuthDeg)));
+				atmos->Sun->SetIrradiance(data.SunParams.Irradiance);
+				atmos->Sun->SetAngularSizeDeg(data.SunParams.AngularSizeDeg);
+				atmos->Sun->SetColor(data.SunParams.Color);
+
 				data.SunParamsUpdated = false;
 			}
 			if (data.AmbientParamsUpdated)

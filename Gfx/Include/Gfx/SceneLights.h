@@ -18,23 +18,34 @@ public:
 
 public:
 
-	SceneLight() : m_Name{ "<noname>" }, m_Color{ 1.f }
+	SceneLight() : m_Enabled{ true }, m_ShadowsEnabled{ false }, m_Name { "<noname>" }, m_Color{ 1.f }
 	{}
 	
 	virtual LightType	GetLightType() const = 0;
 
+	// Direction of travel of the light (where it points at), in world space.
+	// The light points along the -Z axis of its node. Shared by all light types.
+	void				SetDirection(float3 worldDir);
+	float3				GetDirection() const;
+
 	// Setters
-	void				SetName(const std::string& name)		{ m_Name = name; }
-	void				SetColor(const float3& c)				{ m_Color = c; }
+	void				SetEnabled(bool b)					{ m_Enabled = b; }
+	void				SetShadowsEnabled(bool b)			{ m_ShadowsEnabled = b; }
+	void				SetColor(const float3& c)			{ m_Color = c; }
+	void				SetName(const std::string& name)	{ m_Name = name; }
 
 	// Getters
-	const std::string&	GetName() const							{ return m_Name; }
-	const float3&		GetColor() const						{ return m_Color; }
+	bool				IsEnabled() const					{ return m_Enabled; }
+	bool				ShadowsEnabled() const				{ return m_ShadowsEnabled; }
+	const float3&		GetColor() const					{ return m_Color; }
+	const std::string&	GetName() const						{ return m_Name; }
 
 protected:
 
-	std::string m_Name;
+	bool m_Enabled;
 	float3 m_Color;
+	bool m_ShadowsEnabled;
+	std::string m_Name;
 };
 
 class SceneDirectionalLight : public SceneLight
@@ -54,7 +65,6 @@ public:
 	void				SetAngularSizeDeg(float v)			{ m_AngularSizeDeg = v; }
 
 	// Getters
-	float3				GetDirection() const;
 	float				GetIrradiance() const				{ return m_Irradiance; }
 	float				GetAngularSizeDeg() const			{ return m_AngularSizeDeg; }
 
@@ -117,7 +127,6 @@ public:
 	void				SetOuterConeAngleRad(float v)		{ m_OuterAngleRad = v; }
 
 	// Getters
-	float3				GetDirection() const;
 	float				GetIntensity() const				{ return m_Intensity; }
 	float				GetRange() const					{ return m_Range; }
 	float				GetRadius() const					{ return m_Radius; }

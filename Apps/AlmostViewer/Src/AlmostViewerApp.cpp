@@ -16,6 +16,7 @@
 #include "Gfx/SceneImport.h"
 #include "Gfx/Scene.h"
 #include "Gfx/SceneGraph.h"
+#include "Gfx/SceneLights.h"
 #include "Gfx/Camera.h"
 #include "Gfx/MeshInstance.h"
 #include "Gfx/Material.h"
@@ -32,6 +33,38 @@ public:
 
 	AlmostViewerApp() : alm::fw::FrameworkApp{ "Almost Viewer", alm::fw::FrameworkApp::RenderStageSetMode::Default_All } {}
 	~AlmostViewerApp() override = default;
+
+	alm::weak<alm::gfx::SceneDirectionalLight> CreateOrSetSun()
+	{
+		// If we already have a valid sun, do nothing
+		if (m_Scene->GetAtmosphereConfig()->Sun.is_valid())
+			return m_Scene->GetAtmosphereConfig()->Sun;
+
+		auto node = m_Scene->GetSceneGraph()->GetRoot();
+
+		if (!alm::has_any_flag(node->GetContentFlags(), alm::gfx::SceneContentFlags::DirectionalLights) &&
+			!alm::has_any_flag(node->GetContentFlags(), alm::gfx::SceneContentFlags::PointLights) &&
+			!alm::has_any_flag(node->GetContentFlags(), alm::gfx::SceneContentFlags::SpotLights))
+		{
+			return CreateSun();
+		}
+		else
+		{
+			// The scene has lights but no sun alive: adopt the first directional light as the sun
+			const auto& dirLights = m_Scene->GetSceneGraph()->GetSceneDirLights();
+			assert(!dirLights.empty());
+			
+			auto* dirLight = *dirLights.begin();
+			alm::weak<alm::gfx::SceneDirectionalLight> sunLightLeaf =
+				alm::static_pointer_cast<alm::gfx::SceneDirectionalLight>(dirLight->GetNode()->GetLeaf());
+
+			// Since this light is gonna be the Sun, make have shadows enabled
+			sunLightLeaf->SetShadowsEnabled(true);
+			SetSun(sunLightLeaf);
+
+			return sunLightLeaf;
+		}
+	}
 
 	bool Initialize() override
 	{
@@ -70,17 +103,9 @@ public:
 				m_MainCamera->Frame(bounds);
 			}
 		}
-#if 0
-		{
-			alm::gfx::SceneIBL* sceneIBL = m_Scene->GetSceneIBL();
-			sceneIBL->SetEnabled(true);
-			auto panoramaResult = sceneIBL->SetPanorama("IBL/quattro_canti_4k.hdr");
-			if (!panoramaResult)
-				LOG_ERROR("{}", panoramaResult.error());
 
-			m_Scene->GetAtmosphereConfig()->SunLightEnabled = false;
-		}
-#endif
+		auto sun = CreateOrSetSun();
+
 		return true;
 	}
 
@@ -116,9 +141,10 @@ public:
 						rootNode->RemoveChild(rootNode->GetChild(0));
 					}
 				}
-				m_Scene->GetSceneGraph()->GetRoot()->AddChild(std::move(*importResult));
+				alm::weak<alm::gfx::SceneGraphNode> node =
+					m_Scene->GetSceneGraph()->GetRoot()->AddChild(std::move(*importResult));
 
-				m_Scene->RefreshSceneGraph(); // For bounds
+				m_Scene->RefreshSceneGraph(); // For bounds update
 
 				const alm::aabox3f& bounds = m_Scene->GetSceneGraph()->GetRoot()->GetWorldBounds(alm::gfx::SceneContentType::Meshes);
 				if (bounds.valid())
@@ -131,6 +157,8 @@ public:
 
 					m_CameraController.SetSpeed(radius * 1.f);
 				}
+
+				CreateOrSetSun();
 
 				m_Scene->GetSceneGraph()->LogGraph();
 			}

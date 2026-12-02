@@ -135,7 +135,22 @@ namespace
         ImGui::PopID();
     }
 
-    void PropertyRowFloat(const char* label, float value)
+    bool PropertyRowBool(const char* label, bool& value)
+    {
+        ImGui::TableNextRow();
+        // Label
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        TextRightAligned(label);
+        // Value
+        ImGui::TableNextColumn();
+        ImGui::PushID(label);
+        bool mod = ImGui::Checkbox("##value", &value);
+        ImGui::PopID();
+        return mod;
+    }
+
+    void PropertyRowFloatConst(const char* label, float value)
     {
         ImGui::TableNextRow();
         // Label
@@ -152,7 +167,23 @@ namespace
         ImGui::PopID();
     }
 
-    void PropertyRowFloat3(const char* label, const float3& value)
+    bool PropertyRowFloat(const char* label, float& value)
+    {
+        ImGui::TableNextRow();
+        // Label
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        TextRightAligned(label);
+        // Value
+        ImGui::TableNextColumn();
+        ImGui::PushID(label);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        bool mod = ImGui::InputFloat("##value", &value, 0.f, 0.f, "%.2f");
+        ImGui::PopID();
+        return mod;
+    }
+
+    void PropertyRowFloat3Const(const char* label, const float3& value)
     {
         ImGui::TableNextRow();
         // Label
@@ -167,6 +198,40 @@ namespace
         ImGui::InputFloat3("##value", (float*)&value.x, "%.2f", ImGuiInputTextFlags_ReadOnly);
         ImGui::EndDisabled();
         ImGui::PopID();
+    }
+
+    bool PropertyRowFloat3(const char* label, float3& value)
+    {
+        ImGui::TableNextRow();
+        // Label
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        TextRightAligned(label);
+        // Value
+        ImGui::TableNextColumn();
+        ImGui::PushID(label);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        bool mod = ImGui::InputFloat3("##value", (float*)&value.x, "%.2f");
+        ImGui::PopID();
+        return mod;
+    }
+
+    bool PropertyRowColor(const char* label, float3& color)
+    {
+        ImGui::TableNextRow();
+        // Label
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        TextRightAligned(label);
+        // Value
+        ImGui::TableNextColumn();
+        ImGui::PushID(label);
+        ImGui::PushStyleVar(ImGuiStyleVar_DisabledAlpha, 1.0f);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        bool mod = ImGui::ColorEdit3("", (float*)&color.x, ImGuiColorEditFlags_Float);
+        ImGui::PopStyleVar();
+        ImGui::PopID();
+        return mod;
     }
 
     void BuildMeshInstanceLeaf(alm::fw::FrameworkUI* ui, const alm::gfx::MeshInstance* leaf)
@@ -271,7 +336,7 @@ namespace
         }
     }
 
-    void BuildDirLightLeaf(const alm::gfx::SceneDirectionalLight* light)
+    void BuildDirLightLeaf(alm::gfx::SceneDirectionalLight* light)
     {
         if (ImGui::CollapsingHeader("DirectionalLight", ImGuiTreeNodeFlags_DefaultOpen))
         {
@@ -289,34 +354,35 @@ namespace
             ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 80.0f);
             ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
 
-            // Color
-            {
-                ImGui::TableNextRow();
-                // Label
-                ImGui::TableNextColumn();
-                ImGui::AlignTextToFramePadding();
-                TextRightAligned("Color");
-                // Value
-                ImGui::TableNextColumn();
-                ImGui::PushID("LightColor");
-                ImGui::PushStyleVar(ImGuiStyleVar_DisabledAlpha, 1.0f);
-                ImGui::BeginDisabled();
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::ColorEdit3("", (float*)&(light->GetColor().x), ImGuiColorEditFlags_Float);
-                ImGui::EndDisabled();
-                ImGui::PopStyleVar();
-                ImGui::PopID();
-            }
+            bool enabled = light->IsEnabled();
+            if (PropertyRowBool("Enabled", enabled))
+                light->SetEnabled(enabled);
 
-            PropertyRowFloat3("Direction", light->GetDirection());
-            PropertyRowFloat("Irradiance", light->GetIrradiance());
-            PropertyRowFloat("AngularSize", light->GetAngularSizeDeg());
+            bool shadowsEnabled = light->ShadowsEnabled();
+            if (PropertyRowBool("Shadows Enabled", shadowsEnabled))
+                light->SetShadowsEnabled(shadowsEnabled);
+
+            float3 color = light->GetColor();
+            if (PropertyRowColor("Color", color))
+                light->SetColor(color);
+
+            float3 dir = light->GetDirection();
+            if (PropertyRowFloat3("Direction", dir))
+                light->SetDirection(dir);
+
+            float irradiance = light->GetIrradiance();
+            if (PropertyRowFloat("Irradiance", irradiance))
+                light->SetIrradiance(irradiance);
+
+            float size = light->GetAngularSizeDeg();
+            if (PropertyRowFloat("AngularSize", size))
+                light->SetAngularSizeDeg(size);
 
             ImGui::EndTable();
         }
     }
 
-    void BuildPointLightLeaf(const alm::gfx::ScenePointLight* light)
+    void BuildPointLightLeaf(alm::gfx::ScenePointLight* light)
     {
         if (ImGui::CollapsingHeader("PointLight", ImGuiTreeNodeFlags_DefaultOpen))
         {
@@ -334,34 +400,35 @@ namespace
             ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 80.0f);
             ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
 
-            // Color
-            {
-                ImGui::TableNextRow();
-                // Label
-                ImGui::TableNextColumn();
-                ImGui::AlignTextToFramePadding();
-                TextRightAligned("Color");
-                // Value
-                ImGui::TableNextColumn();
-                ImGui::PushID("LightColor");
-                ImGui::PushStyleVar(ImGuiStyleVar_DisabledAlpha, 1.0f);
-                ImGui::BeginDisabled();
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::ColorEdit3("", (float*)&(light->GetColor().x), ImGuiColorEditFlags_Float);
-                ImGui::EndDisabled();
-                ImGui::PopStyleVar();
-                ImGui::PopID();
-            }
+            bool enabled = light->IsEnabled();
+            if (PropertyRowBool("Enabled", enabled))
+                light->SetEnabled(enabled);
 
-            PropertyRowFloat("Intensity", light->GetIntensity());
-            PropertyRowFloat("Range", light->GetRange());
-            PropertyRowFloat("Radius", light->GetRadius());
+            bool shadowsEnabled = light->ShadowsEnabled();
+            if (PropertyRowBool("Shadows Enabled", shadowsEnabled))
+                light->SetShadowsEnabled(shadowsEnabled);
+
+            float3 color = light->GetColor();
+            if (PropertyRowColor("Color", color))
+                light->SetColor(color);
+
+            float intensity = light->GetIntensity();
+            if (PropertyRowFloat("Intensity", intensity))
+                light->SetIntensity(intensity);
+
+            float range = light->GetRange();
+            if (PropertyRowFloat("Range", range))
+                light->SetRange(range);
+
+            float radius = light->GetRadius();
+            if (PropertyRowFloat("Radius", radius))
+                light->SetRadius(radius);
 
             ImGui::EndTable();
         }
     }
 
-    void BuildSpotLightLeaf(const alm::gfx::SceneSpotLight* light)
+    void BuildSpotLightLeaf(alm::gfx::SceneSpotLight* light)
     {
         if (ImGui::CollapsingHeader("SpotLight", ImGuiTreeNodeFlags_DefaultOpen))
         {
@@ -375,35 +442,45 @@ namespace
             ImGui::Separator();
             ImGui::Spacing();
 
-            ImGui::BeginTable("MeshProps", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoBordersInBody);
+            ImGui::BeginTable("LightProps", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoBordersInBody);
             ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 90.0f);
             ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
 
-            // Color
-            {
-                ImGui::TableNextRow();
-                // Label
-                ImGui::TableNextColumn();
-                ImGui::AlignTextToFramePadding();
-                TextRightAligned("Color");
-                // Value
-                ImGui::TableNextColumn();
-                ImGui::PushID("LightColor");
-                ImGui::PushStyleVar(ImGuiStyleVar_DisabledAlpha, 1.0f);
-                ImGui::BeginDisabled();
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::ColorEdit3("", (float*)&(light->GetColor().x), ImGuiColorEditFlags_Float);
-                ImGui::EndDisabled();
-                ImGui::PopStyleVar();
-                ImGui::PopID();
-            }
+            bool enabled = light->IsEnabled();
+            if (PropertyRowBool("Enabled", enabled))
+                light->SetEnabled(enabled);
 
-            PropertyRowFloat3("Direction", light->GetDirection());
-            PropertyRowFloat("Intensity", light->GetIntensity());
-            PropertyRowFloat("Range", light->GetRange());
-            PropertyRowFloat("Radius", light->GetRadius());
-            PropertyRowFloat("Inner Cone Angle", glm::degrees(light->GetInnerConeAngleRad()));
-            PropertyRowFloat("Outer Cone Angle", glm::degrees(light->GetOuterConeAngleRad()));
+            bool shadowsEnabled = light->ShadowsEnabled();
+            if (PropertyRowBool("Shadows Enabled", shadowsEnabled))
+                light->SetShadowsEnabled(shadowsEnabled);
+
+            float3 color = light->GetColor();
+            if (PropertyRowColor("Color", color))
+                light->SetColor(color);
+
+            float3 dir = light->GetDirection();
+            if (PropertyRowFloat3("Direction", dir))
+                light->SetDirection(dir);
+
+            float intensity = light->GetIntensity();
+            if (PropertyRowFloat("Intensity", intensity))
+                light->SetIntensity(intensity);
+
+            float range = light->GetRange();
+            if (PropertyRowFloat("Range", range))
+                light->SetRange(range);
+
+            float radius = light->GetRadius();
+            if (PropertyRowFloat("Radius", radius))
+                light->SetRadius(radius);
+
+            float innerConeAngle = glm::degrees(light->GetInnerConeAngleRad());
+            if (PropertyRowFloat("Inner Cone Angle", innerConeAngle))
+                light->SetInnerConeAngleRad(glm::radians(innerConeAngle));
+
+            float outerConeAngle = glm::degrees(light->GetOuterConeAngleRad());
+            if (PropertyRowFloat("Outer Cone Angle", outerConeAngle))
+                light->SetOuterConeAngleRad(glm::radians(outerConeAngle));
 
             ImGui::EndTable();
         }
@@ -710,7 +787,7 @@ void alm::fw::WorldOutlinerWindow::Build()
                 }
             }
 
-            const auto* leaf = node->GetLeaf() ? node->GetLeaf().get() : nullptr;
+            auto* leaf = node->GetLeaf() ? node->GetLeaf().get() : nullptr;
             if (leaf)
             {
                 switch (leaf->GetType())
@@ -722,13 +799,13 @@ void alm::fw::WorldOutlinerWindow::Build()
                     assert(0);
                     break;
                 case alm::gfx::SceneGraphLeaf::Type::DirectionalLight:
-                    BuildDirLightLeaf(alm::checked_cast<const alm::gfx::SceneDirectionalLight*>(leaf));
+                    BuildDirLightLeaf(alm::checked_cast<alm::gfx::SceneDirectionalLight*>(leaf));
                     break;
                 case alm::gfx::SceneGraphLeaf::Type::PointLight:
-                    BuildPointLightLeaf(alm::checked_cast<const alm::gfx::ScenePointLight*>(leaf));
+                    BuildPointLightLeaf(alm::checked_cast<alm::gfx::ScenePointLight*>(leaf));
                     break;
                 case alm::gfx::SceneGraphLeaf::Type::SpotLight:
-                    BuildSpotLightLeaf(alm::checked_cast<const alm::gfx::SceneSpotLight*>(leaf));
+                    BuildSpotLightLeaf(alm::checked_cast<alm::gfx::SceneSpotLight*>(leaf));
                     break;
                 case alm::gfx::SceneGraphLeaf::Type::Heightmap:
                     BuildHeightmapLeaf(alm::checked_cast<const alm::gfx::SceneHeightmap*>(leaf));

@@ -94,6 +94,7 @@ public:
     }
 
     bool expired() const { return flag.expired(); }
+    bool is_valid() const { return ptr != nullptr && !expired(); }
     T* get() const 
     { 
         assert(!expired()); 

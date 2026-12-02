@@ -16,6 +16,7 @@ namespace alm::gfx
     class Camera;
     class ImGuiRenderStage;
     class SceneGraphNode;
+    class SceneDirectionalLight;
 }
 
 namespace alm::fw
@@ -58,6 +59,9 @@ public:
 
     void ShowNormal(const uint2& screenPos);
     void HideNormal();
+
+    void SetSun(alm::weak<alm::gfx::SceneDirectionalLight> sunLight);
+    alm::weak<alm::gfx::SceneDirectionalLight> CreateSun(const std::string& name = {});
 
     void UpdateRenderStagesState();
 

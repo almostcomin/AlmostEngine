@@ -7,6 +7,7 @@
 #include "Gfx/AtmosphereConfig.h"
 #include "Gfx/Scene.h"
 #include "Gfx/RenderView.h"
+#include "Gfx/SceneLights.h"
 #include "RHI/Device.h"
 #include "Interop/RenderResources.h"
 
@@ -34,7 +35,7 @@ void alm::gfx::CloudsShadowmapRenderStage::Render(alm::rhi::CommandListHandle co
 		return;
 
 	gfx::AtmosphereConfig* atmos = GetScene()->GetAtmosphereConfig();
-	if (!atmos || !atmos->CloudsSubsystemInitialized())
+	if (!atmos || !atmos->Sun.is_valid() || !atmos->CloudsSubsystemInitialized())
 		return;
 
 	rhi::TextureHandle cloudsShape = atmos->GetCloudsShapeTexture();
@@ -59,7 +60,7 @@ void alm::gfx::CloudsShadowmapRenderStage::Render(alm::rhi::CommandListHandle co
 	cloudsShadowmapData->MatClipToTranslatedWorld = GetRenderView()->GetCloudsShadowMapClipToTranslatedWorldMatrix();
 	
 	cloudsShadowmapData->SunPos = GetRenderView()->GetCloudsShadowmapSunPosition();
-	cloudsShadowmapData->SunDir = atmos->GetSunDirection();
+	cloudsShadowmapData->SunDir = atmos->Sun->GetDirection();
 	cloudsShadowmapData->zNear = GetRenderView()->GetCloudsZNear();
 	cloudsShadowmapData->RayMarchStepCount = 128;
 

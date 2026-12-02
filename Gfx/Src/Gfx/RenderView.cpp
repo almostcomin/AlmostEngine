@@ -442,13 +442,24 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 
 		// Lights
 		{
-			const float3 sunDir = atmos->GetSunDirection();
-
-			sceneShaderConstant->mainDirLightEnabled = (uint)(mode == LightingMode::Atmosphere && atmos->SunLightEnabled);
-			sceneShaderConstant->mainDirLight.viewSpaceDirection = glm::normalize(m_Camera->GetViewMatrix() * float4 { sunDir, 0.f });
-			sceneShaderConstant->mainDirLight.irradiance = atmos->Sun.Irradiance;
-			sceneShaderConstant->mainDirLight.color = atmos->Sun.Color;
-			sceneShaderConstant->mainDirLight.tanHalfAngularSize = glm::tan(glm::radians(atmos->Sun.AngularSizeDeg) / 2.f);
+			if (atmos->Sun.is_valid())
+			{
+				sceneShaderConstant->mainDirLightEnabled =
+					(uint)(mode == LightingMode::Atmosphere && atmos->SunLightEnabled && atmos->Sun->IsEnabled());
+				sceneShaderConstant->mainDirLight.viewSpaceDirection =
+					glm::normalize(m_Camera->GetViewMatrix() * float4{ atmos->Sun->GetDirection(), 0.f });
+				sceneShaderConstant->mainDirLight.irradiance = atmos->Sun->GetIrradiance();
+				sceneShaderConstant->mainDirLight.color = atmos->Sun->GetColor();
+				sceneShaderConstant->mainDirLight.tanHalfAngularSize = glm::tan(glm::radians(atmos->Sun->GetAngularSizeDeg()) / 2.f);
+			}
+			else
+			{
+				sceneShaderConstant->mainDirLightEnabled = false;
+				sceneShaderConstant->mainDirLight.viewSpaceDirection = float3{ 0.f };
+				sceneShaderConstant->mainDirLight.irradiance = 0.f;
+				sceneShaderConstant->mainDirLight.color = float3{ 0.f };
+				sceneShaderConstant->mainDirLight.tanHalfAngularSize = 0.f;
+			}
 
 			sceneShaderConstant->dirLightCount = m_DirLightsVisibleCount;
 			sceneShaderConstant->dirLightsDataDI = m_DirLightsVisibleBuffer.GetReadOnlyView();
@@ -527,7 +538,9 @@ bool alm::gfx::RenderView::UpdateShadowmapData(rhi::ICommandList* commandList)
 		return false;
 
 	const AtmosphereConfig* atmos = m_Scene->GetAtmosphereConfig();
-	const double3 sunDir = atmos->GetSunDirection();
+	if (!atmos->Sun.is_valid() || !atmos->Sun->IsEnabled() || !atmos->Sun->ShadowsEnabled())
+		return false;
+	const double3 sunDir = atmos->Sun->GetDirection();
 
 	const alm::aabox3f& worldCasterBoundsF = m_Scene->GetWorldBounds(SceneContentType::ShadowCasters);
 	if (!worldCasterBoundsF.valid())
@@ -636,13 +649,11 @@ void alm::gfx::RenderView::UpdateDirLightsVisibleBuffer(rhi::ICommandList* comma
 	if (!m_Scene || !m_Scene->GetSceneGraph())
 		return;
 
-	const auto& visibleDirLights = m_Scene->GetSceneGraph()->GetSceneDirLights();
-	m_DirLightsVisibleCount = visibleDirLights.size();
-
-	if (m_DirLightsVisibleCount == 0)
+	const auto& dirLights = m_Scene->GetSceneGraph()->GetSceneDirLights();
+	if (dirLights.empty())
 		return;
 
-	uint32_t reqSize = m_DirLightsVisibleCount * sizeof(interop::DirLightData);
+	uint32_t reqSize = dirLights.size() * sizeof(interop::DirLightData);
 	m_DirLightsVisibleBuffer.Grow(reqSize);  // Exact size, since directional light do not cull
 
 	commandList->BeginMarker("DirLights Visible Buffer");
@@ -656,13 +667,17 @@ void alm::gfx::RenderView::UpdateDirLightsVisibleBuffer(rhi::ICommandList* comma
 	auto [data, offset] = uploadBuffer->RequestSpaceForBufferDataUpload(reqSize);
 
 	auto* ptr = (interop::DirLightData*)data;
-	for (const auto* dirLight : visibleDirLights)
+	for (const auto* dirLight : dirLights)
 	{
-		ptr->viewSpaceDirection = glm::normalize(m_Camera->GetViewMatrix() * float4{ dirLight->GetDirection(), 0.f });
-		ptr->irradiance = dirLight->GetIrradiance();
-		ptr->color = dirLight->GetColor();
-		ptr->tanHalfAngularSize = glm::tan(glm::radians(dirLight->GetAngularSizeDeg()) / 2.f);
-		ptr++;
+		if (dirLight->IsEnabled())
+		{
+			ptr->viewSpaceDirection = glm::normalize(m_Camera->GetViewMatrix() * float4 { dirLight->GetDirection(), 0.f });
+			ptr->irradiance = dirLight->GetIrradiance();
+			ptr->color = dirLight->GetColor();
+			ptr->tanHalfAngularSize = glm::tan(glm::radians(dirLight->GetAngularSizeDeg()) / 2.f);
+			ptr++;
+			m_DirLightsVisibleCount++;
+		}
 	}
 
 	// Copy to buffer
@@ -706,7 +721,7 @@ void alm::gfx::RenderView::UpdatePointLightsVisibleBuffer(rhi::ICommandList* com
 			if (leaf && leaf->GetType() == SceneGraphLeaf::Type::PointLight)
 			{
 				const auto* pointLight = alm::checked_cast<const alm::gfx::ScenePointLight*>(leaf.get());
-				if (testFrustum(node->GetWorldPosition(), pointLight->GetRange()))
+				if (pointLight->IsEnabled() && testFrustum(node->GetWorldPosition(), pointLight->GetRange()))
 				{
 					visiblePointLights.push_back(pointLight);
 				}
@@ -788,7 +803,7 @@ void alm::gfx::RenderView::UpdateSpotLightsVisibleBuffer(rhi::ICommandList* comm
 			if (leaf && leaf->GetType() == SceneGraphLeaf::Type::SpotLight)
 			{
 				const auto* spotLight = alm::checked_cast<const alm::gfx::SceneSpotLight*>(leaf.get());
-				if (testFrustum(node->GetWorldPosition(), spotLight->GetRange()))
+				if (spotLight->IsEnabled() && testFrustum(node->GetWorldPosition(), spotLight->GetRange()))
 				{
 					visibleSpotLights.push_back(spotLight);
 				}
@@ -969,6 +984,8 @@ alm::aabox3d alm::gfx::RenderView::BuildCloudsShadowVolume() const
 	ZoneScoped;
 
 	const AtmosphereConfig* atmos = m_Scene->GetAtmosphereConfig();
+	if (!atmos->Sun.is_valid() || !atmos->Sun->IsEnabled() || !atmos->Sun->ShadowsEnabled())
+		return aabox3d::get_empty();
 	if (!atmos->CloudsSubsystemInitialized())
 		return aabox3d::get_empty();
 
@@ -976,7 +993,7 @@ alm::aabox3d alm::gfx::RenderView::BuildCloudsShadowVolume() const
 	const double earthRadius = atmos->EarthRadius;
 	const double innerRadius = atmos->EarthRadius + atmos->CloudsShape.CloudsLayerMinH;
 	const double outerRadius = atmos->EarthRadius + atmos->CloudsShape.CloudsLayerMaxH;
-	const double3 sunDir = atmos->GetSunDirection();
+	const double3 sunDir = atmos->Sun->GetDirection();
 	const double3 cameraPos = m_Camera->GetPosition();
 
 	// Reach along the view direction: at least the cloud layer tangent over the
@@ -1069,7 +1086,8 @@ void alm::gfx::RenderView::BuildSunSpaceShadowMatrices(const aabox3d& shadowVolu
 	float3* opt_out_sunPos, float* opt_out_zNear) const
 {
 	const AtmosphereConfig* atmos = m_Scene->GetAtmosphereConfig();
-	const double3 sunDir = atmos->GetSunDirection();
+	assert(atmos->Sun.is_valid());
+	const double3 sunDir = atmos->Sun->GetDirection();
 
 	// Initial sun view matrix (sunPos will be slid later)
 	double3 sunPos = shadowVolumeWorld.center();
