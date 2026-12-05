@@ -150,6 +150,7 @@ public:
 	float GetCPUTimeMs() const { return m_CPUTime; }
 	float GetCPUIdleTimeMs() const { return m_CPUIdleTime; }
 	float GetGPUTimeMs() const { return m_GPUTime; }
+
 	// Opens a texture/buffer inspection window. Returns false if the window could
 	// not be created (invalid resource) or one with the same title was already
 	// open (it just gets focused); in both cases the caller is responsible for

@@ -1116,7 +1116,8 @@ bool alm::fw::FrameworkUI::BuildTextureWindow(UITextureWindow& tw)
             view = tw.arrayView;
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-        ShowImage(tw.texture, view, float2{ imageSize.x, imageSize.y }, { 0.f , 0.f }, { 1.f, 1.f }, tw.selectedMip, tw.selectedSlice, texFlags);
+        ShowImage(tw.texture, view, float2{ imageSize.x, imageSize.y },
+            { 0.f , 0.f }, { 1.f, 1.f }, tw.selectedMip, tw.selectedSlice, texFlags);
         ImGui::PopStyleVar();
     }
     ImGui::EndChild();
