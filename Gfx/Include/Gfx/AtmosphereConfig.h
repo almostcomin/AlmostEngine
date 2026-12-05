@@ -36,7 +36,7 @@ public:
     {
         float3 SkyColor = { 0.17f, 0.37f, 0.65f };
         float3 GroundColor = { 0.62f, 0.58f, 0.55f };
-        float  Intensity = 0.05f; // Fraction of the sun illuminance (ambient radiance in nits = tint * Intensity * illuminance).
+        float  Intensity = 0.2f; // Fraction of the sun illuminance (ambient radiance in nits = tint * Intensity * illuminance).
     };
 
     struct CloudsShapeParams

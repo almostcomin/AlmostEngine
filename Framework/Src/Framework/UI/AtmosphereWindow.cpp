@@ -172,6 +172,29 @@ void alm::fw::AtmosphereWindow::BuildCubemapSettings(float availWidth)
             ImGui::TextUnformatted("SkyBox background disabled - Set Sky Background to Panorama");
         }
 
+        // Environment lighting scale (nits multiplier). Poly Haven HDRIs are NOT
+        // photometrically calibrated: their values need ~x4000 to behave like a
+        // real daylight sky. Applied to both the shading and the sky background.
+        ImGui::SliderFloat("IBL intensity", &m_UI.FrameworkData.IBLIntensity, 0.001f, 10000.f,
+            "%.3f", ImGuiSliderFlags_Logarithmic);
+
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+        const float radianceAvg = sceneIBL->GetRadianceAvg();
+        if (radianceAvg > 0.f)
+        {
+            ImGui::Text("Panorama radiance: min %.3f / avg %.2f / max %.0f nits",
+                sceneIBL->GetRadianceMin(), radianceAvg, sceneIBL->GetRadianceMax());
+            ImGui::Text("Effective sky radiance: %.0f nits",
+                radianceAvg * m_UI.FrameworkData.IBLIntensity);
+        }
+        else
+        {
+            ImGui::TextUnformatted("Radiance stats unavailable - delete the IBL cache to rebake");
+        }
+        ImGui::PopStyleColor();
+
+        ImGui::Spacing();
+
         ImGui::SeparatorText("Panorama HDR Texture");
 
         std::string currentPanorama = sceneIBL->GetPanoramaPath();

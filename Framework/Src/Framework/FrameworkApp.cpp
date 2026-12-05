@@ -187,6 +187,9 @@ void alm::fw::FrameworkApp::RefreshUIData()
 	data.AmbientParams = atmos->Ambient;
 	data.AtmosSkyParams = atmos->Sky;
 
+	if (gfx::SceneIBL* sceneIBL = m_Scene->GetSceneIBL())
+		data.IBLIntensity = sceneIBL->GetIntensity();
+
 	if (simpleSkyRS)
 		data.SimpleSkyParams = simpleSkyRS->GetSkyParams();
 
@@ -1029,6 +1032,9 @@ void alm::fw::FrameworkApp::MainLoop()
 				data.AmbientParamsUpdated = false;
 			}
 			atmos->Sky = data.AtmosSkyParams;
+
+			if (gfx::SceneIBL* sceneIBL = m_Scene->GetSceneIBL())
+				sceneIBL->SetIntensity(data.IBLIntensity);
 
 			if (simpleSkyRS)
 			{

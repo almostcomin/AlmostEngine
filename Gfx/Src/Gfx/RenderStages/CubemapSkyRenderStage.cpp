@@ -44,6 +44,7 @@ void alm::gfx::CubemapSkyRenderStage::Render(alm::rhi::CommandListHandle command
 	shaderConstants.matClipToTranslatedWorld = GetCamera()->GetClipToTranslatedWorldMatrix();
 	shaderConstants.cubemapTextureDI = sceneIBL->GetSkySampledView();
 	shaderConstants.exposureFactorTextureDI = GetRenderView()->GetPrevExposureSampledView();
+	shaderConstants.IBLIntensity = sceneIBL->GetIntensity();
 
 	commandList->PushGraphicsConstants(0, shaderConstants);
 

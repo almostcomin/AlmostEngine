@@ -78,6 +78,7 @@ public:
 
 		alm::gfx::SkySource SkySourceOption = alm::gfx::SkySource::Simple;
 		bool CloudsShadowsEnabled = true;
+		float IBLIntensity = 1.f;
 
 		alm::gfx::DeferredLightingRenderStage::MaterialChannel MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::Disabled;
 

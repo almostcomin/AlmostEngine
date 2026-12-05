@@ -123,7 +123,7 @@ void ShadeSurfaceSceneLights(
         TextureCube ggxCube = ResourceDescriptorHeap[sceneData.IBLGGXCubemapTextureDI];
                 
         ShaderSurface_IBL(lambCube, ggxCube, sceneData.IBLGGXCubeMipCount, (float3x3)sceneData.invCamViewMatrix, surfaceMat, viewIncident,
-            iblDiffuse, iblSpecular);
+            sceneData.IBLIntensity, iblDiffuse, iblSpecular);
         
         out_diffuseRadiance += iblDiffuse * ambientOcclusion;
         out_specularRadiance += iblSpecular * specAO;

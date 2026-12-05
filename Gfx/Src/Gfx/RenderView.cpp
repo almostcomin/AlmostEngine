@@ -480,6 +480,7 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 			sceneShaderConstant->IBLLambCubemapTextureDI = sceneIBL->GetLambertSampledView();
 			sceneShaderConstant->IBLGGXCubemapTextureDI = sceneIBL->GetGGXSampledView();
 			sceneShaderConstant->IBLGGXCubeMipCount = sceneIBL->GetGGXTextureMipCount();
+			sceneShaderConstant->IBLIntensity = sceneIBL->GetIntensity();
 		}
 
 		// Data buffers
@@ -652,6 +653,9 @@ void alm::gfx::RenderView::UpdateDirLightsVisibleBuffer(rhi::ICommandList* comma
 	if (!m_Scene || !m_Scene->GetSceneGraph())
 		return;
 
+	const AtmosphereConfig* atmos = m_Scene->GetAtmosphereConfig();
+	const SceneDirectionalLight* sunLight = atmos->Sun.is_valid() ? atmos->Sun.get() : nullptr;
+
 	const auto& dirLights = m_Scene->GetSceneGraph()->GetSceneDirLights();
 	if (dirLights.empty())
 		return;
@@ -661,10 +665,6 @@ void alm::gfx::RenderView::UpdateDirLightsVisibleBuffer(rhi::ICommandList* comma
 
 	commandList->BeginMarker("DirLights Visible Buffer");
 
-	rhi::BufferHandle buffer = m_DirLightsVisibleBuffer.GetCurrentBuffer();
-	commandList->PushBarrier(
-		rhi::Barrier::Buffer(buffer.get(), rhi::ResourceState::SHADER_RESOURCE, rhi::ResourceState::COPY_DST));
-
 	// Copy to upload data
 	UploadBuffer* uploadBuffer = m_DeviceManager->GetUploadBuffer();
 	auto [data, offset] = uploadBuffer->RequestSpaceForBufferDataUpload(reqSize);
@@ -672,7 +672,7 @@ void alm::gfx::RenderView::UpdateDirLightsVisibleBuffer(rhi::ICommandList* comma
 	auto* ptr = (interop::DirLightData*)data;
 	for (const auto* dirLight : dirLights)
 	{
-		if (dirLight->IsEnabled())
+		if (dirLight != sunLight && dirLight->IsEnabled())
 		{
 			ptr->viewSpaceDirection = glm::normalize(m_Camera->GetViewMatrix() * float4 { dirLight->GetDirection(), 0.f });
 			ptr->illuminance = dirLight->GetIlluminance();
@@ -684,10 +684,19 @@ void alm::gfx::RenderView::UpdateDirLightsVisibleBuffer(rhi::ICommandList* comma
 	}
 
 	// Copy to buffer
-	commandList->CopyBufferToBuffer(buffer.get(), 0, uploadBuffer->GetBuffer().get(), offset, reqSize);
+	if (m_DirLightsVisibleCount > 0)
+	{
+		rhi::BufferHandle buffer = m_DirLightsVisibleBuffer.GetCurrentBuffer();
 
-	commandList->PushBarrier(
-		rhi::Barrier::Buffer(buffer.get(), rhi::ResourceState::COPY_DST, rhi::ResourceState::SHADER_RESOURCE));
+		commandList->PushBarrier(
+			rhi::Barrier::Buffer(buffer.get(), rhi::ResourceState::SHADER_RESOURCE, rhi::ResourceState::COPY_DST));
+
+		commandList->CopyBufferToBuffer(buffer.get(), 0, uploadBuffer->GetBuffer().get(),
+			offset, m_DirLightsVisibleCount * sizeof(interop::DirLightData));
+
+		commandList->PushBarrier(
+			rhi::Barrier::Buffer(buffer.get(), rhi::ResourceState::COPY_DST, rhi::ResourceState::SHADER_RESOURCE));
+	}
 
 	commandList->EndMarker();
 }

@@ -46,6 +46,14 @@ public:
 	// Raw windowed irradiance SH (3 bands). Use IBLBaker::PreprocessSHForShader for shader-ready coefficients.
 	const std::array<float3, 9>& GetSH() const { return m_Sh; }
 
+	float GetIntensity() const { return m_Intensity; }
+	void SetIntensity(float f) { m_Intensity = f; }
+
+	// Nits
+	float GetRadianceMin() const;
+	float GetRadianceMax() const;
+	float GetRadianceAvg() const;
+
 private:
 
 	DeviceManager* m_DeviceManager = nullptr;
@@ -56,9 +64,15 @@ private:
 
 	std::shared_ptr<LoadedTexture> m_LambertIrradiance;
 	std::shared_ptr<LoadedTexture> m_GGXPrefiltered;
-	bool m_Enabled = false;
 
+	float m_Intensity = 1.f;
 	std::string m_PanoramaPath;
+
+	float m_RadianceMin = 0.f;
+	float m_RadianceMax = 0.f;
+	float m_RadianceAvg = 0.f;
+
+	bool m_Enabled = false;
 };
 
 } // namespace alm::gfx

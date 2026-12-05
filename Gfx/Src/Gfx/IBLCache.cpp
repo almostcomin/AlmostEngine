@@ -21,7 +21,7 @@ namespace
 	using namespace alm::gfx;
 
 	constexpr const char* kCacheRoot = "_generated/IBL";
-	constexpr uint32_t kCacheVersion = 1;
+	constexpr uint32_t kCacheVersion = 2;
 
 	uint64_t Fnv1a64(const uint8_t* data, size_t size)
 	{
@@ -376,6 +376,16 @@ std::expected<IBLCacheEntry, std::string> alm::gfx::IBLCache::TryLoad(const std:
 	if (shIt == meta.end() || !ShFromString(shIt->second, entry.Sh))
 		return std::unexpected("cache meta SH data invalid.");
 
+	auto readFloatMeta = [&meta](const char* key, float& out)
+	{
+		auto it = meta.find(key);
+		if (it != meta.end())
+			out = std::strtof(it->second.c_str(), nullptr);
+	};
+	readFloatMeta("radianceMin", entry.RadianceMin);
+	readFloatMeta("radianceAvg", entry.RadianceAvg);
+	readFloatMeta("radianceMax", entry.RadianceMax);
+
 	return entry;
 }
 
@@ -400,6 +410,53 @@ std::expected<IBLCacheEntry, std::string> alm::gfx::IBLCache::Generate(const std
 	if (!bakeResult)
 		return std::unexpected(std::move(bakeResult.error()));
 	IBLBakeOutput& baked = *bakeResult;
+
+	// Radiance diagnostics: verify the source is physically scaled (nits). A "fake HDR"
+	// (tonemapped content inside a .hdr container) reports avg ~0.1-1 nits, while real
+	// skies average hundreds to thousands of nits. Values are persisted in the cache meta.
+	constexpr float3 kLumWeights = { 0.2127f, 0.7152f, 0.0722f }; // Rec.709, same as the exposure histogram
+	float panoramaMinLuminance = FLT_MAX;
+	float panoramaAvgLuminance = 0.f;
+	float panoramaMaxLuminance = 0.f;
+	{
+		const float* px = reinterpret_cast<const float*>(hdrResult->Data.data());
+		const size_t pixelCount = size_t(hdrResult->Width) * size_t(hdrResult->Height);
+
+		double luminanceSum = 0.0;
+		std::vector<float> sampledLuminance; // subsampled for percentiles
+		sampledLuminance.reserve(pixelCount / 97 + 1);
+		for (size_t i = 0; i < pixelCount; ++i, px += 4)
+		{
+			const float luminance = kLumWeights.x * px[0] + kLumWeights.y * px[1] + kLumWeights.z * px[2];
+			luminanceSum += luminance;
+			panoramaMinLuminance = std::min(panoramaMinLuminance, luminance);
+			panoramaMaxLuminance = std::max(panoramaMaxLuminance, luminance);
+			if (i % 97 == 0)
+				sampledLuminance.push_back(luminance);
+		}
+		panoramaAvgLuminance = float(luminanceSum / double(pixelCount));
+		std::sort(sampledLuminance.begin(), sampledLuminance.end());
+		const float p99 = sampledLuminance.empty() ? 0.f : sampledLuminance[size_t(sampledLuminance.size() * 0.99)];
+
+		const IBLCubemapLevel& lambert = baked.Lambert.front();
+		double lambertLuminanceSum = 0.0;
+		float lambertMaxLuminance = 0.f;
+		for (const auto& face : lambert.Faces)
+		{
+			for (const float3& c : face)
+			{
+				const float luminance = kLumWeights.x * c.x + kLumWeights.y * c.y + kLumWeights.z * c.z;
+				lambertLuminanceSum += luminance;
+				lambertMaxLuminance = std::max(lambertMaxLuminance, luminance);
+			}
+		}
+		const size_t lambertTexelCount = lambert.Faces.front().size() * 6;
+
+		LOG_INFO("IBL: '{}' radiance min {:.4f} nits, avg {:.2f} nits, p99 {:.2f} nits, max {:.2f} nits | lambert cubemap avg {:.2f} nits, max {:.2f} nits",
+			std::filesystem::path(hdrFilePath).filename().string(),
+			panoramaMinLuminance, panoramaAvgLuminance, p99, panoramaMaxLuminance,
+			lambertLuminanceSum / double(lambertTexelCount), lambertMaxLuminance);
+	}
 
 	const PanoramaStats stats = StatPanorama(hdrFilePath);
 	const EnvCachePaths env = GetEnvCachePaths(hdrFilePath);
@@ -435,6 +492,9 @@ std::expected<IBLCacheEntry, std::string> alm::gfx::IBLCache::Generate(const std
 		{ "karisClamp", std::to_string(uint32_t(params.KarisClamp)) },
 		{ "shBands", std::to_string(params.ShBands) },
 		{ "sh", ShToString(baked.Sh) },
+		{ "radianceMin", std::format("{:.9g}", panoramaMinLuminance) },
+		{ "radianceAvg", std::format("{:.9g}", panoramaAvgLuminance) },
+		{ "radianceMax", std::format("{:.9g}", panoramaMaxLuminance) },
 		}))
 	{
 		return std::unexpected(std::format("failed writing '{}'.", env.metaPath));
@@ -456,5 +516,8 @@ std::expected<IBLCacheEntry, std::string> alm::gfx::IBLCache::Generate(const std
 	entry.GgxDds = env.ggxDds;
 	entry.DfgDds = dfgDds;
 	entry.Sh = baked.Sh;
+	entry.RadianceMin = panoramaMinLuminance;
+	entry.RadianceAvg = panoramaAvgLuminance;
+	entry.RadianceMax = panoramaMaxLuminance;
 	return entry;
 }

@@ -23,7 +23,8 @@ float4 main(PS_INPUT input) : SV_Target
         
     TextureCube<float4> cubemap = ResourceDescriptorHeap[Constants.cubemapTextureDI];
     float3 color = cubemap.Sample(linearClampSampler, direction).rgb;
-    
+
+    color *= Constants.IBLIntensity;
     color = ApplyExposure(color, Constants.exposureFactorTextureDI);
          
     return float4(color, 1.0);

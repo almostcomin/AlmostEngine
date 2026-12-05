@@ -32,6 +32,11 @@ struct IBLCacheEntry
 	std::string GgxDds;
 	std::string DfgDds;
 	std::array<float3, 9> Sh{};
+
+	// Luminance stats of the source panorama (nits). 0 = unknown (cache predates version 2).
+	float RadianceMin = 0.f;
+	float RadianceAvg = 0.f;
+	float RadianceMax = 0.f;
 };
 
 class IBLCache

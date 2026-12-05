@@ -261,6 +261,7 @@ namespace interop
         TextureSampledViewIndex IBLLambCubemapTextureDI;
         TextureSampledViewIndex IBLGGXCubemapTextureDI;
         uint IBLGGXCubeMipCount;
+        float IBLIntensity;
     };
 
     struct DepthPrepassStageConstants
@@ -609,6 +610,7 @@ namespace interop
         float4x4 matClipToTranslatedWorld;
         TextureSampledViewIndex cubemapTextureDI;
         TextureSampledViewIndex exposureFactorTextureDI;
+        float IBLIntensity;
     };
 
     struct AtmosSkyData

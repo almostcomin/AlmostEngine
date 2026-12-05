@@ -26,7 +26,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
             
     float4 color = inputTexture[DTid.xy];
     color *= exposureRatioTexture[uint2(0, 0)];
-    color = min(color, 65000.0);
+    color = min(color, 65000.0); // FP16 max guard
     
     color.rgb = ACESFilm(color.rgb);
 

@@ -89,6 +89,9 @@ std::expected<void, std::string> alm::gfx::SceneIBL::SetPanorama(const std::stri
 	m_Sky = std::move(sky);
 	m_DfgLut = std::move(dfg);
 	m_Sh = entry->Sh;
+	m_RadianceMin = entry->RadianceMin;
+	m_RadianceAvg = entry->RadianceAvg;
+	m_RadianceMax = entry->RadianceMax;
 	m_Enabled = true;
 
 	m_PanoramaPath = hdrFilePath;
@@ -122,6 +125,22 @@ uint32_t alm::gfx::SceneIBL::GetGGXTextureMipCount() const
 		return m_GGXPrefiltered->texture->GetDesc().mipLevels;
 
 	return 0;
+}
+
+// Luminance stats of the source panorama (nits). 0 = unknown (cache predates version 2).
+float alm::gfx::SceneIBL::GetRadianceMin() const
+{
+	return m_RadianceMin;
+}
+
+float alm::gfx::SceneIBL::GetRadianceAvg() const
+{
+	return m_RadianceAvg;
+}
+
+float alm::gfx::SceneIBL::GetRadianceMax() const
+{
+	return m_RadianceMax;
 }
 
 alm::rhi::TextureSampledView alm::gfx::SceneIBL::GetSkySampledView() const
