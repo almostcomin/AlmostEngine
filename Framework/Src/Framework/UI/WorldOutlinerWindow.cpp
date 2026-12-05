@@ -573,107 +573,112 @@ void alm::fw::WorldOutlinerWindow::Build()
         BuildLeafTypeFilter(m_VisibleLeafTypeMask);
         ImGui::Separator();
 
-        // Nodes matching the filters (their ancestors are kept too, so the
-        // hierarchy stays navigable; sub-trees without matches are hidden).
-        const bool filter_active = m_Filter.IsActive() || (m_VisibleLeafTypeMask & kAllLeafTypesMask) != kAllLeafTypesMask;
-        std::unordered_set<const alm::gfx::SceneGraphNode*> visible_nodes;
-        if (filter_active)
+        // Tree area: scrolls independently so the filters above stay visible.
+        if (ImGui::BeginChild("##world_outliner_tree", ImVec2(0, 0), ImGuiChildFlags_None))
         {
-            alm::gfx::SceneGraph::Walker filter_walker(*m_UI.GetScene()->GetSceneGraph());
-            while (filter_walker)
+            // Nodes matching the filters (their ancestors are kept too, so the
+            // hierarchy stays navigable; sub-trees without matches are hidden).
+            const bool filter_active = m_Filter.IsActive() || (m_VisibleLeafTypeMask & kAllLeafTypesMask) != kAllLeafTypesMask;
+            std::unordered_set<const alm::gfx::SceneGraphNode*> visible_nodes;
+            if (filter_active)
             {
-                const alm::gfx::SceneGraphNode* node = *filter_walker;
-                const auto* leaf = node->GetLeaf() ? node->GetLeaf().get() : nullptr;
-                if (leaf &&
-                    (m_VisibleLeafTypeMask & (1u << (size_t)leaf->GetType())) != 0 &&
-                    m_Filter.PassFilter(node->GetName().c_str()))
+                alm::gfx::SceneGraph::Walker filter_walker(*m_UI.GetScene()->GetSceneGraph());
+                while (filter_walker)
                 {
-                    for (const alm::gfx::SceneGraphNode* n = node; n; n = n->GetParent())
-                        visible_nodes.insert(n);
+                    const alm::gfx::SceneGraphNode* node = *filter_walker;
+                    const auto* leaf = node->GetLeaf() ? node->GetLeaf().get() : nullptr;
+                    if (leaf &&
+                        (m_VisibleLeafTypeMask & (1u << (size_t)leaf->GetType())) != 0 &&
+                        m_Filter.PassFilter(node->GetName().c_str()))
+                    {
+                        for (const alm::gfx::SceneGraphNode* n = node; n; n = n->GetParent())
+                            visible_nodes.insert(n);
+                    }
+                    filter_walker.Next();
                 }
-                filter_walker.Next();
             }
-        }
 
-        if (ImGui::BeginTable("##tree", 1, ImGuiTableFlags_RowBg))
-        {
-            alm::gfx::SceneGraph::Walker walker(*m_UI.GetScene()->GetSceneGraph());
-            while (walker)
+            if (ImGui::BeginTable("##tree", 1, ImGuiTableFlags_RowBg))
             {
-                alm::gfx::SceneGraphNode* node = *walker;
-
-                // Hidden by the filters: skip the whole sub-tree. NextSibling may ascend
-                // (negative depth) when the node is the last child: pop the tree nodes of
-                // the ancestors being left behind.
-                if (filter_active && !visible_nodes.contains(node))
+                alm::gfx::SceneGraph::Walker walker(*m_UI.GetScene()->GetSceneGraph());
+                while (walker)
                 {
-                    const int depth = walker.NextSibling();
-                    for (int i = depth; i < 0; ++i)
+                    alm::gfx::SceneGraphNode* node = *walker;
+
+                    // Hidden by the filters: skip the whole sub-tree. NextSibling may ascend
+                    // (negative depth) when the node is the last child: pop the tree nodes of
+                    // the ancestors being left behind.
+                    if (filter_active && !visible_nodes.contains(node))
+                    {
+                        const int depth = walker.NextSibling();
+                        for (int i = depth; i < 0; ++i)
+                        {
+                            ImGui::TreePop();
+                            ImGui::PopID();
+                        }
+                        continue;
+                    }
+
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::PushID((const void*)node);
+
+                    // Force-expand ancestors so the selected row is actually rendered
+                    if (m_ScrollToSelectedNode && std::find(m_ExpandAncestors.begin(), m_ExpandAncestors.end(), node) != m_ExpandAncestors.end())
+                        ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+
+                    ImGuiTreeNodeFlags tree_flags = ImGuiTreeNodeFlags_None;
+                    tree_flags |= ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;// Standard opening mode as we are likely to want to add selection afterwards
+                    tree_flags |= ImGuiTreeNodeFlags_NavLeftJumpsToParent;  // Left arrow support
+                    tree_flags |= ImGuiTreeNodeFlags_SpanFullWidth;         // Span full width for easier mouse reach
+                    tree_flags |= ImGuiTreeNodeFlags_DrawLinesToNodes;      // Always draw hierarchy outlines
+                    tree_flags |= ImGuiTreeNodeFlags_DefaultOpen;
+                    if (m_SelectedNode && m_SelectedNode.get() == node)
+                        tree_flags |= ImGuiTreeNodeFlags_Selected;
+                    if (node->GetChildrenCount() == 0)
+                        tree_flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Bullet;
+
+                    bool node_open = ImGui::TreeNodeEx("", tree_flags, "%s", node->GetName().c_str());
+
+                    // Make an additional PopID here in case the node was no open because it will not be done in the depth 'while'
+                    if (!node_open)
+                        ImGui::PopID();
+
+                    if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
+                        SetSelectedNode(node->weak_from_this());
+
+                    if (m_ScrollToSelectedNode && node == m_SelectedNode.get())
+                    {
+                        ImGui::SetScrollHereY(0.5f);   // centra la fila; 0.f = arriba
+                        m_ScrollToSelectedNode = false;
+                        m_ExpandAncestors.clear();
+                    }
+
+                    if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+                    {
+                        auto camera = m_UI.GetUIRenderView()->GetCamera();
+                        const alm::aabox3f& bounds = m_SelectedNode->GetWorldBounds(gfx::SceneContentType::Meshes);
+                        camera->Frame(bounds);
+                    }
+
+                    int depth = 0;
+                    if (node_open)
+                        depth = walker.Next();
+                    else
+                        // plus one because TreeNodeEx returned false, was not pushed, therefore we want to avoid pop
+                        depth = walker.NextSibling() + 1;
+                    while (depth < 1)
                     {
                         ImGui::TreePop();
                         ImGui::PopID();
+                        ++depth;
                     }
-                    continue;
                 }
-
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::PushID((const void*)node);
-
-                // Force-expand ancestors so the selected row is actually rendered
-                if (m_ScrollToSelectedNode && std::find(m_ExpandAncestors.begin(), m_ExpandAncestors.end(), node) != m_ExpandAncestors.end())
-                    ImGui::SetNextItemOpen(true, ImGuiCond_Always);
-
-                ImGuiTreeNodeFlags tree_flags = ImGuiTreeNodeFlags_None;
-                tree_flags |= ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;// Standard opening mode as we are likely to want to add selection afterwards
-                tree_flags |= ImGuiTreeNodeFlags_NavLeftJumpsToParent;  // Left arrow support
-                tree_flags |= ImGuiTreeNodeFlags_SpanFullWidth;         // Span full width for easier mouse reach
-                tree_flags |= ImGuiTreeNodeFlags_DrawLinesToNodes;      // Always draw hierarchy outlines
-                tree_flags |= ImGuiTreeNodeFlags_DefaultOpen;
-                if (m_SelectedNode && m_SelectedNode.get() == node)
-                    tree_flags |= ImGuiTreeNodeFlags_Selected;
-                if (node->GetChildrenCount() == 0)
-                    tree_flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Bullet;
-
-                bool node_open = ImGui::TreeNodeEx("", tree_flags, "%s", node->GetName().c_str());
-
-                // Make an additional PopID here in case the node was no open because it will not be done in the depth 'while'
-                if (!node_open)
-                    ImGui::PopID();
-
-                if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
-                    SetSelectedNode(node->weak_from_this());
-
-                if (m_ScrollToSelectedNode && node == m_SelectedNode.get())
-                {
-                    ImGui::SetScrollHereY(0.5f);   // centra la fila; 0.f = arriba
-                    m_ScrollToSelectedNode = false;
-                    m_ExpandAncestors.clear();
-                }
-
-                if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-                {
-                    auto camera = m_UI.GetUIRenderView()->GetCamera();
-                    const alm::aabox3f& bounds = m_SelectedNode->GetWorldBounds(gfx::SceneContentType::Meshes);
-                    camera->Frame(bounds);
-                }
-
-                int depth = 0;
-                if (node_open)
-                    depth = walker.Next();
-                else
-                    // plus one because TreeNodeEx returned false, was not pushed, therefore we want to avoid pop
-                    depth = walker.NextSibling() + 1;
-                while (depth < 1)
-                {
-                    ImGui::TreePop();
-                    ImGui::PopID();
-                    ++depth;
-                }
+                ImGui::EndTable();
+                m_ScrollToSelectedNode = false;
             }
-            ImGui::EndTable();
-            m_ScrollToSelectedNode = false;
         }
+        ImGui::EndChild();
     }
     ImGui::EndChild();
 
