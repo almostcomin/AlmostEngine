@@ -15,7 +15,10 @@
 #include "Gfx/SceneCamera.h"
 #include "Gfx/SceneLights.h"
 #include "RHI/Device.h"
+#include <cstring>
+#include <fstream>
 #include <filesystem>
+#include <cmath>
 
 static_assert(sizeof(ufbx_real) == 4, "ufbx_real must be single precision, check UFBX_CONFIG_HEADER (ufbxConfig.h) is applied to every TU");
 
@@ -120,6 +123,186 @@ std::filesystem::path ResolveTexturePath(const std::string& referencedPathStr, F
     }
 
     return filePath; // keep the primary candidate for the error message
+}
+
+// Duplicates the texture-file selection of LoadTexture (layered textures fall back to their top
+// file layer) so callers can inspect the resolved file without loading it.
+std::filesystem::path ResolveTextureFile(const ufbx_texture* texture, FbxTextureCache& cache)
+{
+    if (!texture)
+        return {};
+
+    const ufbx_texture* fileTexture = texture;
+    if (texture->type == UFBX_TEXTURE_LAYERED)
+    {
+        if (texture->file_textures.count == 0)
+            return {};
+        fileTexture = texture->file_textures.data[texture->file_textures.count - 1];
+    }
+    else if (texture->type != UFBX_TEXTURE_FILE)
+    {
+        return {};
+    }
+
+    if (fileTexture->content.size > 0)
+        return {}; // embedded blob, nothing to probe on disk
+
+    if (fileTexture->relative_filename.length > 0 || fileTexture->filename.length > 0)
+    {
+        const char* referencedPath = fileTexture->relative_filename.length > 0
+            ? fileTexture->relative_filename.data
+            : fileTexture->filename.data;
+        return ResolveTexturePath(referencedPath, cache);
+    }
+    return {};
+}
+
+uint32_t ReadU32LE(const uint8_t* data)
+{
+    return uint32_t(data[0]) | (uint32_t(data[1]) << 8) | (uint32_t(data[2]) << 16) | (uint32_t(data[3]) << 24);
+}
+
+// Decodes the 16 alpha texels of one BC3 (DXT5) block
+void DecodeBC3AlphaBlock(const uint8_t* block, uint8_t out_alphas[16])
+{
+    const uint8_t a0 = block[0];
+    const uint8_t a1 = block[1];
+    uint64_t indices = 0;
+    std::memcpy(&indices, block + 2, 6); // 48 bits, 3-bit index per texel
+
+    uint8_t lut[8] = { a0, a1, 0, 0, 0, 0, 0, 0 };
+    if (a0 > a1)
+    {
+        for (int i = 0; i < 6; ++i)
+            lut[2 + i] = uint8_t(((7 - i) * a0 + (1 + i) * a1) / 7);
+    }
+    else
+    {
+        for (int i = 0; i < 4; ++i)
+            lut[2 + i] = uint8_t(((4 - i) * a0 + (1 + i) * a1) / 5);
+        lut[6] = 0;
+        lut[7] = 255;
+    }
+
+    for (int i = 0; i < 16; ++i)
+        out_alphas[i] = lut[(indices >> (3 * i)) & 0x7];
+}
+
+// Lightweight alpha-channel probe for texture files. Some assets (e.g. CryEngine-sourced ones
+// like the Bistro) carry no transparency info in the FBX material at all: the cutout mask of
+// the foliage or the translucency of glass lives in the alpha channel of the base color
+// texture. The probe samples the mip 0 alpha (BC2/BC3 are cheap to decode) to classify the
+// alpha usage without paying a full texture decode.
+enum class AlphaProbe
+{
+    None,    // no alpha channel or uniformly opaque alpha: keep the material opaque
+    Mask,    // binary cutout mask: material can be alpha tested
+    Semi,    // mid-range alpha: material is translucent
+    Unknown, // unsupported format or read failure: no domain promotion
+};
+
+AlphaProbe ProbeTextureAlpha(const std::filesystem::path& filePath)
+{
+    std::ifstream file(filePath, std::ios::binary);
+    if (!file)
+        return AlphaProbe::Unknown;
+
+    uint8_t header[148] = {};
+    file.read(reinterpret_cast<char*>(header), sizeof(header));
+    if (file.gcount() < 128 || ReadU32LE(header) != 0x20534444u)
+        return AlphaProbe::Unknown;
+
+    const uint32_t width = ReadU32LE(header + 16);
+    const uint32_t height = ReadU32LE(header + 12);
+    const char* fourCC = reinterpret_cast<const char*>(header + 84);
+
+    size_t dataOffset = 128;
+    enum class AlphaLayout { None, Bc2, Bc3, Raw4Bytes, Unsupported };
+    AlphaLayout layout = AlphaLayout::Unsupported;
+
+    if (std::memcmp(fourCC, "DX10", 4) == 0)
+    {
+        dataOffset = 148;
+        switch (ReadU32LE(header + 128))
+        {
+        case 70: case 71:                     layout = AlphaLayout::None; break;      // BC1
+        case 74: case 75:                     layout = AlphaLayout::Bc2; break;       // BC2
+        case 77: case 78:                     layout = AlphaLayout::Bc3; break;       // BC3
+        case 28: case 29:                     layout = AlphaLayout::Raw4Bytes; break; // R8G8B8A8
+        case 87: case 91:                     layout = AlphaLayout::Raw4Bytes; break; // B8G8R8A8
+        case 80: case 81: case 83: case 84:   layout = AlphaLayout::None; break;      // BC4, BC5
+        case 95: case 96:                     layout = AlphaLayout::None; break;      // BC6H
+        default:                              layout = AlphaLayout::Unsupported;      // BC7 & friends
+        }
+    }
+    else if (std::memcmp(fourCC, "DXT1", 4) == 0)
+    {
+        layout = AlphaLayout::None;
+    }
+    else if (std::memcmp(fourCC, "DXT2", 4) == 0 || std::memcmp(fourCC, "DXT3", 4) == 0)
+    {
+        layout = AlphaLayout::Bc2;
+    }
+    else if (std::memcmp(fourCC, "DXT4", 4) == 0 || std::memcmp(fourCC, "DXT5", 4) == 0)
+    {
+        layout = AlphaLayout::Bc3;
+    }
+
+    if (layout == AlphaLayout::Unsupported || width == 0 || height == 0)
+        return AlphaProbe::Unknown;
+    if (layout == AlphaLayout::None)
+        return AlphaProbe::None;
+
+    // Sample a grid covering the whole mip 0, aiming for ~1k samples
+    const bool raw = layout == AlphaLayout::Raw4Bytes;
+    const uint32_t cols = raw ? width : (width + 3) / 4;
+    const uint32_t rows = raw ? height : (height + 3) / 4;
+    const size_t elemSize = raw ? 4 : 16;
+    const uint32_t step = std::max(1u, uint32_t(std::sqrt(double(uint64_t(cols) * rows) / 1024.0)));
+
+    uint8_t minAlpha = 255, maxAlpha = 0;
+    std::vector<uint8_t> elem(elemSize);
+    for (uint32_t y = 0; y < rows; y += step)
+    {
+        for (uint32_t x = 0; x < cols; x += step)
+        {
+            file.seekg(std::streamoff(dataOffset + (uint64_t(y) * cols + x) * elemSize), std::ios::beg);
+            if (!file.read(reinterpret_cast<char*>(elem.data()), std::streamsize(elemSize)))
+                return AlphaProbe::Unknown;
+
+            if (raw)
+            {
+                minAlpha = std::min(minAlpha, elem[3]);
+                maxAlpha = std::max(maxAlpha, elem[3]);
+            }
+            else
+            {
+                uint8_t alphas[16];
+                if (layout == AlphaLayout::Bc3)
+                {
+                    DecodeBC3AlphaBlock(elem.data(), alphas);
+                }
+                else // Bc2: 4-bit alphas in the first 8 bytes
+                {
+                    for (int i = 0; i < 16; ++i)
+                        alphas[i] = uint8_t(((elem[i / 2] >> (4 * (i % 2))) & 0xF) * 17);
+                }
+                for (const uint8_t a : alphas)
+                {
+                    minAlpha = std::min(minAlpha, a);
+                    maxAlpha = std::max(maxAlpha, a);
+                }
+            }
+        }
+    }
+
+    if (maxAlpha <= 64)
+        return AlphaProbe::None; // fully transparent, render opaque rather than invisible
+    if (minAlpha > 192)
+        return AlphaProbe::None; // uniformly opaque alpha
+    if (minAlpha <= 64 && maxAlpha >= 192)
+        return AlphaProbe::Mask; // binary cutout mask
+    return AlphaProbe::Semi;     // mid-range alpha, translucent
 }
 
 std::shared_ptr<LoadedTexture> LoadTexture(const ufbx_texture* texture, bool sRGB, bool normalMap,
@@ -299,13 +482,32 @@ std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx
             }
         }
 
+        // Translucency/cutout info may live in the base color's alpha channel instead of the
+        // material (common in CryEngine-sourced assets: binary foliage cutout masks, glass
+        // translucency), while the FBX material itself carries no usable transparency for them.
+        AlphaProbe alphaProbe = AlphaProbe::None;
+        if (mat->BaseColorTexture)
+            alphaProbe = ProbeTextureAlpha(ResolveTextureFile(baseColor.texture, cache));
+
         if (useTransmission)
         {
             mat->Domain = opacity < 1.f ? MaterialDomain::TransmissiveAlphaBlended : MaterialDomain::TransmissiveOpaque;
         }
         else
         {
-            mat->Domain = opacity < 1.f ? MaterialDomain::AlphaBlended : MaterialDomain::Opaque;
+            switch (alphaProbe)
+            {
+            case AlphaProbe::Mask:
+                mat->AlphaCutoff = 0.5f;
+                mat->Domain = MaterialDomain::AlphaTested;
+                break;
+            case AlphaProbe::Semi:
+                mat->Domain = MaterialDomain::AlphaBlended;
+                break;
+            default:
+                mat->Domain = opacity < 1.f ? MaterialDomain::AlphaBlended : MaterialDomain::Opaque;
+                break;
+            }
         }
 
         // Dedupe, FBX files commonly reference the same material many times
