@@ -28,9 +28,10 @@ void alm::gfx::SimpleSkyRenderStage::Render(alm::rhi::CommandListHandle commandL
 	auto scene = GetScene();
 	if (!scene)
 		return;
-	const auto& sun = scene->GetAtmosphereConfig()->Sun;
-	if (!sun.is_valid())
+	const auto* atmos = scene->GetAtmosphereConfig();
+	if (!atmos->SunLightAvailable())
 		return;
+	const auto& sun = scene->GetAtmosphereConfig()->Sun;
 
 	commandList->BeginRenderPass(
 		m_RenderGraph->GetFrameBuffer(m_FB).get(),

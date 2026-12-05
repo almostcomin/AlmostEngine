@@ -33,6 +33,7 @@ public:
 	float3 BaseColor = float3{ 1.f };
 	float Opacity = 1.f;
 	float3 EmissiveColor = float3{ 0.f };
+	float EmissiveIntensity = 1.f;
 	float MetallicFactor = 0.f;
 	float RoughnessFactor = 0.5f;
 	float2 NormalTextureScale = float2{ 1.f };

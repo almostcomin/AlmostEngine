@@ -75,7 +75,7 @@ PS_OUTPUT main(PS_INPUT input, bool isFrontFace : SV_IsFrontFace)
     float3 color = diffuseRadiance * (1.0 - surfaceMat.transmission)
                  + specularRadiance + surfaceMat.emissiveColor;
     color = ApplyExposure(color, StageConstants.exposureFactorTextureDI);
-    color = min(color, 65000.0); // FP16 max guard
+    color = ClampFP16(color); // FP16 max guard
     
     PS_OUTPUT output;
     

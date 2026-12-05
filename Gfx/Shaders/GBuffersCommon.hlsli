@@ -34,7 +34,7 @@ GBufferData EncodeGBuffers(in MaterialSample mat)
     outData.GBuffer0 = float4(mat.diffuseAlbedo, mat.opacity);
     outData.GBuffer1 = float4(mat.specularF0, mat.occlusion);
     outData.GBuffer2 = float4(EncodeNormal(mat.normal), mat.roughness, mat.metalness);
-    outData.GBuffer3 = float4(mat.emissiveColor, 0.0);
+    outData.GBuffer3 = float4(ClampFP16(mat.emissiveColor), 0.0);
     
     return outData;    
 }    

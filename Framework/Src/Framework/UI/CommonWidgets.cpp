@@ -104,7 +104,7 @@ void alm::fw::DirectionalLightWidget::Build(float availWidth)
 		m_UI.FrameworkData.SunParamsUpdated |= ImGui::ColorEdit3(
 			"Color", &m_UI.FrameworkData.SunParams.Color.x, ImGuiColorEditFlags_Float);
 		m_UI.FrameworkData.SunParamsUpdated |= ImGui::SliderFloat(
-			"Illuminance", &m_UI.FrameworkData.SunParams.Illuminance, 0.f, 200000.f, "%.0f", ImGuiSliderFlags_Logarithmic);
+			"Illuminance", &m_UI.FrameworkData.SunParams.Illuminance, 0.f, 200000.f, "%.2f", ImGuiSliderFlags_Logarithmic);
 		m_UI.FrameworkData.SunParamsUpdated |= ImGui::SliderFloat(
 			"Angular Size", &m_UI.FrameworkData.SunParams.AngularSizeDeg, 0.0f, 20.f);
 	}

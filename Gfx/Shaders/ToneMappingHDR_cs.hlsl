@@ -1,5 +1,6 @@
 #include "Interop/RenderResources.h"
 #include "BindlessRS.hlsli"
+#include "Common.hlsli"
 
 float3 HDRHighlightRolloff(float3 x, float knee, float maxNits)
 {
@@ -25,7 +26,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
     
     float4 color = inputTexture[DTid.xy];
     color *= exposureRatioTexture[uint2(0, 0)];
-    color = min(color, 65000.0); // FP16 max guard
+    color = ClampFP16(color); // FP16 max guard
     
     color.rgb = HDRHighlightRolloff(color.rgb, 5000.0, 10000.0);
         

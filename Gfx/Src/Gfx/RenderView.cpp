@@ -420,7 +420,7 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 	// Scene data
 	if (m_Scene)
 	{
-		const LightingMode mode = m_Scene->GetLightingMode();
+		const LightingMode lightingMode = m_Scene->GetLightingMode();
 		const AtmosphereConfig* atmos = m_Scene->GetAtmosphereConfig();
 		// ShadowMap matrices
 		{
@@ -434,9 +434,12 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 			sceneShaderConstant->CloudsShadowmapSunPosition = m_CloudsShadowmapSunPosition;
 		}
 
+		const bool sunEnabled = atmos->Sun.is_valid() && atmos->Sun->IsEnabled() && 
+								(lightingMode == LightingMode::Atmosphere) && atmos->SunLightEnabled;
+
 		// Ambient
 		{
-			const float sunIlluminance = atmos->Sun.is_valid() ? atmos->Sun->GetIlluminance() : 0.f;
+			const float sunIlluminance = sunEnabled ? atmos->Sun->GetIlluminance() : 0.f;
 			sceneShaderConstant->ambientTop =
 				float4{ atmos->Ambient.SkyColor * atmos->Ambient.Intensity * sunIlluminance, 0.f };
 			sceneShaderConstant->ambientBottom =
@@ -445,10 +448,9 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 
 		// Lights
 		{
-			if (atmos->Sun.is_valid())
+			if (sunEnabled)
 			{
-				sceneShaderConstant->mainDirLightEnabled =
-					(uint)(mode == LightingMode::Atmosphere && atmos->SunLightEnabled && atmos->Sun->IsEnabled());
+				sceneShaderConstant->mainDirLightEnabled = true;
 				sceneShaderConstant->mainDirLight.viewSpaceDirection =
 					glm::normalize(m_Camera->GetViewMatrix() * float4{ atmos->Sun->GetDirection(), 0.f });
 				sceneShaderConstant->mainDirLight.illuminance = atmos->Sun->GetIlluminance();
@@ -475,7 +477,7 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 		// IBL
 		{
 			const SceneIBL* sceneIBL = m_Scene->GetSceneIBL();
-			sceneShaderConstant->IBLEnabled = (mode == LightingMode::Environment) &&
+			sceneShaderConstant->IBLEnabled = (lightingMode == LightingMode::Environment) &&
 				sceneIBL->IsValid() ? 1 : 0;
 			sceneShaderConstant->IBLLambCubemapTextureDI = sceneIBL->GetLambertSampledView();
 			sceneShaderConstant->IBLGGXCubemapTextureDI = sceneIBL->GetGGXSampledView();

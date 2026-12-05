@@ -50,7 +50,7 @@ void alm::gfx::GBuffersRenderStage::Setup(RenderGraphBuilder& builder)
 		// GBuffer3
 		//	RGB = Emissive color
 		//	A = unused
-		m_GBuffer3Texture = builder.CreateColorTarget("GBuffer3", 1, RenderGraph::SizeSpace::SceneViewport, 1, rhi::Format::RGBA8_UNORM);
+		m_GBuffer3Texture = builder.CreateColorTarget("GBuffer3", 1, RenderGraph::SizeSpace::SceneViewport, 1, rhi::Format::RGBA16_FLOAT);
 
 		m_SceneDepthTexture = builder.GetTextureHandle("SceneDepth");
 	}

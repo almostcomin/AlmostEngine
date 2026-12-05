@@ -65,6 +65,7 @@ float4 main(PS_INPUT input) : SV_Target
     
     float3 color = diffuseRadiance + specularRadiance + surfaceMat.emissiveColor;
     color = ApplyExposure(color, sceneData.exposureFactorTextureDI);
+    color = ClampFP16(color); // FP16 max guard
     
     return float4(color, 1.0);
 }

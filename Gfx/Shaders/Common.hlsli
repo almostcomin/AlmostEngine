@@ -201,4 +201,10 @@ float3 ApplyExposure(float3 color, uint exposureTexDI)
     return color;
 }
 
+template<typename T>
+T ClampFP16(T value)
+{
+    return min(value, 65504.0);
+}
+
 #endif // __COMMON_HLSLI__

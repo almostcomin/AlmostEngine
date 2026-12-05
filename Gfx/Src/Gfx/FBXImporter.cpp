@@ -394,7 +394,8 @@ std::shared_ptr<LoadedTexture> LoadTexture(const ufbx_texture* texture, bool sRG
 }
 
 std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx_scene* scene, FbxTextureCache& cache,
-    MaterialManager* materialManager, const std::string& filename, std::vector<alm::SignalListener>& out_handlesToWait)
+    MaterialManager* materialManager, const std::string& filename, const alm::gfx::ImportFBXParams& importParams,
+    std::vector<alm::SignalListener>& out_handlesToWait)
 {
     std::unordered_map<const ufbx_material*, MaterialRef> matMap;
 
@@ -444,7 +445,13 @@ std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx
         mat->EmissiveTexture = LoadTexture(emission.texture, true, false, cache, out_handlesToWait);
         // Same as base color: FBX multiplies EmissiveColor by EmissiveFactor, ufbx does not fold it
         const float emissionFactor = (float)srcMat->pbr.emission_factor.value_real;
-        mat->EmissiveColor = float3{ (float)emission.value_vec3.x, (float)emission.value_vec3.y, (float)emission.value_vec3.z } * emissionFactor;
+        mat->EmissiveColor = float3{ 
+            (float)emission.value_vec3.x,
+            (float)emission.value_vec3.y,
+            (float)emission.value_vec3.z } * emissionFactor;
+        // Assign the physical default only when the material actually emits
+        if (mat->EmissiveColor.x + mat->EmissiveColor.y + mat->EmissiveColor.z > 0.f || mat->EmissiveTexture)
+            mat->EmissiveIntensity = importParams.DefaultEmissiveIntensityNits;
 
         // Normal map, falling back to the bump map (treated as a normal map approximation)
         const ufbx_material_map* normalMap = &srcMat->pbr.normal_map;
@@ -851,7 +858,7 @@ std::unordered_map<const ufbx_mesh*, std::vector<std::vector<FbxMeshVariant>>> L
 } // namespace
 
 std::expected<alm::unique<alm::gfx::SceneGraphNode>, std::string>
-    ImportFBX(const char* path, alm::gfx::DeviceManager* device)
+    ImportFBX(const char* path, alm::gfx::DeviceManager* device, const ImportFBXParams& importParams)
 {
     ufbx_load_opts opts = { };
 
@@ -884,7 +891,7 @@ std::expected<alm::unique<alm::gfx::SceneGraphNode>, std::string>
     std::vector<alm::SignalListener> handlesToWait;
 
     // Materials
-    auto matMap = GetMaterialsMap(scene, texCache, device->GetMaterialManager(), filename, handlesToWait);
+    auto matMap = GetMaterialsMap(scene, texCache, device->GetMaterialManager(), filename, importParams, handlesToWait);
 
     // Meshes
     auto meshMap = LoadMeshes(scene, matMap, filename, device->GetDataUploader(), device->GetMaterialManager(), device->GetDevice(), handlesToWait);

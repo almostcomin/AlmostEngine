@@ -186,6 +186,8 @@ public:
     rhi::TextureHandle GetCloudsDetailTexture() const;
     alm::rhi::BufferUniformView GetCloudsShapeUniformView() const;
 
+    bool SunLightAvailable() const;
+
 private:
 
     bool m_CloudsSubsystemInitialized = false;

@@ -53,7 +53,7 @@ static void SerializeMaterial(const alm::gfx::Material* mat, interop::MaterialDa
 
 	dest->normalScale = mat->NormalTextureScale;
 	dest->baseColor = { mat->BaseColor.x, mat->BaseColor.y, mat->BaseColor.z, mat->Opacity };
-	dest->emissiveColor = mat->EmissiveColor;
+	dest->emissiveColor = mat->EmissiveColor * mat->EmissiveIntensity;
 	dest->occlusion = mat->OcclusionStrengh;
 	dest->metalness = mat->MetallicFactor;
 	dest->roughness = mat->RoughnessFactor;

@@ -319,7 +319,7 @@ void main(uint3 dispatchID : SV_DispatchThreadID)
     float3 sceneColor = colorTex[pixelPos].rgb;
     float3 inscattered = ApplyExposure(scatter.inscattering, Constants.exposureFactorTextureDI);
     float3 finalColor = sceneColor * scatter.transmittance + inscattered;
-    finalColor = min(finalColor, 65000.0); // FP16 max guard
+    finalColor = ClampFP16(finalColor);
     
     colorTex[pixelPos] = float4(finalColor, 1.0);
 }

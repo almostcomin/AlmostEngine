@@ -174,6 +174,13 @@ void alm::fw::MaterialsWindow::Build()
                 matDirty = true;
             }
 
+            float emissiveIntensity = mat->EmissiveIntensity;
+            if (ImGui::SliderFloat("Emissive Intensity##mat", &emissiveIntensity, 0.f, 1000.f))
+            {
+                mat->EmissiveIntensity = emissiveIntensity;
+                matDirty = true;
+            }
+
             float opacity = mat->Opacity;
             if (ImGui::SliderFloat("Opacity##mat", &opacity, 0.f, 1.f))
             {

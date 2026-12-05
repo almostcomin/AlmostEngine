@@ -13,10 +13,15 @@ namespace alm::gfx
 namespace alm::gfx
 {
 
+struct ImportFBXParams
+{
+	float DefaultEmissiveIntensityNits = 1000.f;
+};
+
 std::expected<alm::unique<SceneGraphNode>, std::string>
 ImportGlTF(const char* path, alm::gfx::DeviceManager* device);
 
 std::expected<alm::unique<SceneGraphNode>, std::string>
-ImportFBX(const char* path, alm::gfx::DeviceManager* device);
+ImportFBX(const char* path, alm::gfx::DeviceManager* device, const ImportFBXParams& importParams = {});
 
 }

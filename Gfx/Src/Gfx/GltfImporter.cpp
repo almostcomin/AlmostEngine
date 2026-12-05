@@ -612,6 +612,7 @@ GetMaterialsMap(const cgltf_data* objects, LoadTexCache& loadCache, const cgltf_
         mat->BaseColor = *(float3*)srcMat.pbr_metallic_roughness.base_color_factor;
         mat->Opacity = srcMat.pbr_metallic_roughness.base_color_factor[3];
         mat->EmissiveColor = *(float3*)srcMat.emissive_factor;
+        mat->EmissiveIntensity = srcMat.has_emissive_strength ? srcMat.emissive_strength.emissive_strength : 1.f;
         mat->MetallicFactor = srcMat.pbr_metallic_roughness.metallic_factor;
         mat->RoughnessFactor = srcMat.pbr_metallic_roughness.roughness_factor;
         mat->OcclusionStrengh = srcMat.occlusion_texture.scale;

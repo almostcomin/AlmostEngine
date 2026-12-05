@@ -271,3 +271,8 @@ alm::rhi::BufferUniformView alm::gfx::AtmosphereConfig::GetCloudsShapeUniformVie
 
 	return m_CloudsShapeCB.GetUniformView();
 }
+
+bool alm::gfx::AtmosphereConfig::SunLightAvailable() const
+{
+	return SunLightEnabled && Sun.is_valid() && Sun->IsEnabled();
+}

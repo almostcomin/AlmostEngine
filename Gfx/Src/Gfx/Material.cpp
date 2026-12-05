@@ -18,6 +18,7 @@ bool alm::gfx::Material::operator==(const Material& other) const
 		AlmostEqual(BaseColor, other.BaseColor) &&
 		AlmostEqual(Opacity, other.Opacity) &&
 		AlmostEqual(EmissiveColor, other.EmissiveColor) &&
+		AlmostEqual(EmissiveIntensity, other.EmissiveIntensity) &&
 		AlmostEqual(MetallicFactor, other.MetallicFactor) &&
 		AlmostEqual(RoughnessFactor, other.RoughnessFactor) &&
 		AlmostEqual(NormalTextureScale, other.NormalTextureScale) &&

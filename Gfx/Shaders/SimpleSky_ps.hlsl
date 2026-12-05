@@ -48,7 +48,7 @@ float4 main(PS_INPUT input) : SV_Target
     float3 color = ProceduralSky(skyData, direction, angularSizeOfPixel);
 
     color = ApplyExposure(color, Constants.exposureFactorTextureDI);
-    color = min(color, 65000.0); // FP16 max guard
+    color = ClampFP16(color); // FP16 max guard
          
     return float4(color, 1.0);
 }
