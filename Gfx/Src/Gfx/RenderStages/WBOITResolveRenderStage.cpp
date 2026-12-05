@@ -37,7 +37,6 @@ void alm::gfx::WBOITResolveRenderStage::Render(alm::rhi::CommandListHandle comma
 	interop::WBOITResolveStageConstants shaderConstants;
 	shaderConstants.accumDI = m_RenderGraph->GetTextureSampledView(m_AccumWOITTexture);
 	shaderConstants.revealageDI = m_RenderGraph->GetTextureSampledView(m_RevealageWOITTexture);
-	shaderConstants.exposureFactorTextureDI = GetRenderView()->GetPrevExposureSampledView();
 
 	commandList->PushGraphicsConstants(0, shaderConstants);
 

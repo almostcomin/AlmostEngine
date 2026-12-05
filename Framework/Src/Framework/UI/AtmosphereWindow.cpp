@@ -130,7 +130,7 @@ void alm::fw::AtmosphereWindow::BuildSimpleSkySettings()
             ImGui::ColorEdit3("Sky color##Sky", &params.skyColor.x, ImGuiColorEditFlags_Float);
             ImGui::ColorEdit3("Horizon color##Sky", &params.horizonColor.x, ImGuiColorEditFlags_Float);
             ImGui::ColorEdit3("Ground color##Sky", &params.groundColor.x, ImGuiColorEditFlags_Float);
-            ImGui::SliderFloat("Brightness scaler", &params.brightness, 0.f, 10.f);
+            ImGui::SliderFloat("Sky brightness", &params.brightness, 0.f, 1.f, "%.2f", ImGuiSliderFlags_Logarithmic);
 
             float horizonSizeRad = glm::radians(params.horizonSize);
             if (ImGui::SliderAngle("Horizon size", &horizonSizeRad, 0.f, 90.f))
@@ -145,7 +145,7 @@ void alm::fw::AtmosphereWindow::BuildSimpleSkySettings()
 
             ImGui::SliderFloat("Glow intensity", &params.glowIntensity, 0.f, 1.f);
             ImGui::SliderFloat("Glow sharpness", &params.glowSharpness, 1.f, 10.f);
-            ImGui::InputFloat("Max radiance", &params.maxLightRadiance);
+            ImGui::InputFloat("Max disc radiance", &params.maxDiscRadiance);
         }
         else
         {

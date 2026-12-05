@@ -15,6 +15,7 @@
 #include "Gfx/Camera.h"
 #include "Gfx/RenderStages/DeferredLightingRenderStage.h"
 #include "Gfx/RenderStages/BloomRenderStage.h"
+#include "Gfx/RenderStages/ExposureRenderStage.h"
 #include "RHI/Device.h"
 
 void alm::fw::SettingsWindow::Build()
@@ -255,39 +256,72 @@ void alm::fw::SettingsWindow::BuildExposureSettings(float availWidth)
     {
         auto& exposure = m_UI.FrameworkData.Exposure;
 
-        // Luminance
-
-        const float minLogLuminance = -20.f;
-        const float maxLogLuminance = 0.f;
-        ImGui::SliderScalar("Min log luminance", ImGuiDataType_Float, &exposure.MinLogLuminance,
-            &minLogLuminance, &maxLogLuminance, "%.3f");
-
-        const float minLogRange = 0.f;
-        const float maxLogRange = 36.f;
-        ImGui::SliderScalar("Log luminance range", ImGuiDataType_Float, &exposure.LogLuminanceRange,
-            &minLogRange, &maxLogRange, "%.3f");
-
-        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
-        const float minLum = exp2(exposure.MinLogLuminance);
-        const float maxLum = minLum * std::exp2(exposure.LogLuminanceRange);
-        ImGui::Text("Luminance [%1.6f .. %1.6f]", minLum, maxLum);
-        ImGui::PopStyleColor();
-
+        if (ImGui::RadioButton("Manual##Exposure", exposure.ModeIdx == 0))
+            exposure.ModeIdx = 0;
+        ImGui::SameLine(0.f, availWidth / 4);
+        if (ImGui::RadioButton("Auto##Exposure", exposure.ModeIdx == 1))
+            exposure.ModeIdx = 1;
         ImGui::Spacing();
+
+        if (exposure.ModeIdx == 0) // manual
+        {
+            ImGui::SliderFloat("EV100##Exposure", &exposure.EV100, -6.f, 16.f, "%.1f");
+
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+
+            // Readout: scene middle gray luminance for this EV100 and the resulting exposure scalar
+            const float sceneMiddleGrayNits = 0.125f * exp2(exposure.EV100);
+            ImGui::Text("Scene middle gray: %.1f nits", sceneMiddleGrayNits);
+            ImGui::Text("Exposure: %g", (exposure.MiddleGrayNits / m_UI.FrameworkData.Tonemapping.PaperWhiteNits)
+                / sceneMiddleGrayNits);
+            ImGui::PopStyleColor();
+            ImGui::Spacing();
+        }
+
+        // Luminance
+        if (exposure.ModeIdx == 1) // auto
+        {
+            const float minLogLuminance = -20.f;
+            const float maxLogLuminance = 0.f;
+            ImGui::SliderScalar("Min log luminance", ImGuiDataType_Float, &exposure.MinLogLuminance,
+                &minLogLuminance, &maxLogLuminance, "%.3f");
+
+            const float minLogRange = 0.f;
+            const float maxLogRange = 36.f;
+            ImGui::SliderScalar("Log luminance range", ImGuiDataType_Float, &exposure.LogLuminanceRange,
+                &minLogRange, &maxLogRange, "%.3f");
+
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+            const float minLum = exp2(exposure.MinLogLuminance);
+            const float maxLum = minLum * std::exp2(exposure.LogLuminanceRange);
+            ImGui::Text("Luminance [%1.6f .. %1.6f]", minLum, maxLum);
+            ImGui::PopStyleColor();
+
+            ImGui::Spacing();
+
+            // Readout: EV100 the auto exposure is effectively using (inverse of L = 0.125 * 2^EV100)
+            auto exposureRS = m_UI.GetUIRenderView()->GetRenderGraph()->GetRenderStage<alm::gfx::ExposureRenderStage>();
+            if (exposureRS)
+            {
+                const alm::gfx::ExposureRenderStage::Stats& stats = exposureRS->GetStats();
+                const float ev100 = std::log2(std::max(stats.avgLuminance, 1e-8f) * 8.f);
+                ImGui::Text("Effective EV100: %.2f", ev100);
+                ImGui::Text("Exposure: %g", (exposure.MiddleGrayNits / m_UI.FrameworkData.Tonemapping.PaperWhiteNits)
+                    / std::max(stats.avgLuminance, 1e-8f));
+            }
+
+            ImGui::Spacing();
+        }
 
         ImGui::SliderFloat("Middle Gray Nits", &exposure.MiddleGrayNits, 0.f, 1000.f);
-
-        const float minExposureBias = 0.f;
-        const float maxExposureBias = 1.f;
-        ImGui::SliderScalar("SDR Exposure Bias", ImGuiDataType_Float, &exposure.SdrExposureBias,
-            &minExposureBias, &maxExposureBias, "%.3f");
-
         ImGui::Spacing();
 
-        ImGui::InputFloat("Dark to light adaptation speed", &exposure.AdaptationUpSpeed);
-        ImGui::InputFloat("Light to dark adaptation speed", &exposure.AdaptationDownSpeed);
-
-        ImGui::Spacing();
+        if (exposure.ModeIdx == 1) // auto
+        {
+            ImGui::InputFloat("Dark to light adaptation speed", &exposure.AdaptationUpSpeed);
+            ImGui::InputFloat("Light to dark adaptation speed", &exposure.AdaptationDownSpeed);
+            ImGui::Spacing();
+        }
 
         if (ImGui::Button("View Histogram"))
         {

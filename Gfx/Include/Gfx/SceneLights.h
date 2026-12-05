@@ -61,16 +61,18 @@ public:
 	LightType			GetLightType()		const override	{ return LightType::Directional; }
 
 	// Setters
-	void				SetIrradiance(float v)				{ m_Irradiance = v; }
+	void				SetIlluminance(float v)				{ m_Illuminance = v; }
 	void				SetAngularSizeDeg(float v)			{ m_AngularSizeDeg = v; }
 
 	// Getters
-	float				GetIrradiance() const				{ return m_Irradiance; }
+	float				GetIlluminance() const				{ return m_Illuminance; }
 	float				GetAngularSizeDeg() const			{ return m_AngularSizeDeg; }
 
 private:
 
-	float				m_Irradiance = 1.f;	// Lux (lumen per square meter)
+	// Illuminance on a surface perpendicular to the light (lux = lm/m^2)
+	float				m_Illuminance = 1.f;
+
 	float				m_AngularSizeDeg = 0.53f;
 };
 
@@ -144,4 +146,4 @@ private:
 	alm::aabox3f m_Bounds;
 };
 
-} // namespace st::gfx
+} // namespace alm::gfx

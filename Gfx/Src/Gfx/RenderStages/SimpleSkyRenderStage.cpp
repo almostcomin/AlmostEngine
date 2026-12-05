@@ -43,20 +43,20 @@ void alm::gfx::SimpleSkyRenderStage::Render(alm::rhi::CommandListHandle commandL
 	interop::SimpleSkyData* skyData = (interop::SimpleSkyData*)m_ShaderCB.Map();
 	{
 		float lightAngularSize = glm::radians(glm::clamp(sun->GetAngularSizeDeg(), 0.1f, 90.f));
-		float lightSolidAngle = 4 * PI * square(sinf(lightAngularSize * 0.5f));
-		float lightRadiance = sun->GetIrradiance() / lightSolidAngle;
-		if (m_Params.maxLightRadiance > 0.f)
-			lightRadiance = std::min(lightRadiance, m_Params.maxLightRadiance);
+		float lightSolidAngle = 4.f * PI * square(sinf(lightAngularSize * 0.5f));
+		float discRadiance = sun->GetIlluminance() / lightSolidAngle;
+		if (m_Params.maxDiscRadiance > 0.f)
+			discRadiance = std::min(discRadiance, m_Params.maxDiscRadiance);
 
 		skyData->directionToLight = -sun->GetDirection();
 		skyData->angularSizeOfLight = lightAngularSize;
-		skyData->lightColor = lightRadiance * sun->GetColor();
+		skyData->discColor = discRadiance * sun->GetColor();
 		skyData->glowSize = glm::radians(glm::clamp(m_Params.glowSize, 0.f, 90.f));
-		skyData->skyColor = m_Params.skyColor * m_Params.brightness;
+		skyData->skyColor = m_Params.skyColor * m_Params.brightness * sun->GetIlluminance();
 		skyData->glowIntensity = glm::clamp(m_Params.glowIntensity, 0.f, 1.f);
-		skyData->horizonColor = m_Params.horizonColor * m_Params.brightness;
+		skyData->horizonColor = m_Params.horizonColor * m_Params.brightness * sun->GetIlluminance();
 		skyData->horizonSize = glm::radians(glm::clamp(m_Params.horizonSize, 0.f, 90.f));
-		skyData->groundColor = m_Params.groundColor * m_Params.brightness;
+		skyData->groundColor = m_Params.groundColor * m_Params.brightness * sun->GetIlluminance();
 		skyData->glowSharpness = glm::clamp(m_Params.glowSharpness, 1.f, 10.f);
 		skyData->directionUp = glm::normalize(m_Params.directionUp);
 		skyData->resolution = float2(

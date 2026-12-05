@@ -34,7 +34,7 @@ public:
 	AlmostViewerApp() : alm::fw::FrameworkApp{ "Almost Viewer", alm::fw::FrameworkApp::RenderStageSetMode::Default_All } {}
 	~AlmostViewerApp() override = default;
 
-	alm::weak<alm::gfx::SceneDirectionalLight> CreateOrSetSun()
+	alm::weak<alm::gfx::SceneDirectionalLight> CreateOrSetSun(bool forceSun)
 	{
 		// If we already have a valid sun, do nothing
 		if (m_Scene->GetAtmosphereConfig()->Sun.is_valid())
@@ -42,15 +42,20 @@ public:
 
 		auto node = m_Scene->GetSceneGraph()->GetRoot();
 
-		if (!alm::has_any_flag(node->GetContentFlags(), alm::gfx::SceneContentFlags::DirectionalLights) &&
+		const bool noDirLights = !alm::has_any_flag(node->GetContentFlags(), alm::gfx::SceneContentFlags::DirectionalLights);
+		const bool noLights = noDirLights &&
 			!alm::has_any_flag(node->GetContentFlags(), alm::gfx::SceneContentFlags::PointLights) &&
-			!alm::has_any_flag(node->GetContentFlags(), alm::gfx::SceneContentFlags::SpotLights))
+			!alm::has_any_flag(node->GetContentFlags(), alm::gfx::SceneContentFlags::SpotLights);
+
+		const bool createSun = noLights || (noDirLights && forceSun);
+
+		if (createSun)
 		{
 			return CreateSun();
 		}
-		else
+		else if(!noDirLights)
 		{
-			// The scene has lights but no sun alive: adopt the first directional light as the sun
+			// Adopt the first directional light as the sun
 			const auto& dirLights = m_Scene->GetSceneGraph()->GetSceneDirLights();
 			assert(!dirLights.empty());
 			
@@ -64,6 +69,8 @@ public:
 
 			return sunLightLeaf;
 		}
+
+		return {};
 	}
 
 	bool Initialize() override
@@ -104,7 +111,7 @@ public:
 			}
 		}
 
-		auto sun = CreateOrSetSun();
+		auto sun = CreateOrSetSun(false);
 
 		return true;
 	}
@@ -158,7 +165,8 @@ public:
 					m_CameraController.SetSpeed(radius * 1.f);
 				}
 
-				CreateOrSetSun();
+				CreateOrSetSun(false);
+				RefreshUIData();
 
 				m_Scene->GetSceneGraph()->LogGraph();
 			}

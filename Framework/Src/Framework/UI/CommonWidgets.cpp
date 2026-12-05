@@ -104,7 +104,7 @@ void alm::fw::DirectionalLightWidget::Build(float availWidth)
 		m_UI.FrameworkData.SunParamsUpdated |= ImGui::ColorEdit3(
 			"Color", &m_UI.FrameworkData.SunParams.Color.x, ImGuiColorEditFlags_Float);
 		m_UI.FrameworkData.SunParamsUpdated |= ImGui::SliderFloat(
-			"Irradiance", &m_UI.FrameworkData.SunParams.Irradiance, 0.f, 100.f, "%.2f", ImGuiSliderFlags_Logarithmic);
+			"Illuminance", &m_UI.FrameworkData.SunParams.Illuminance, 0.f, 200000.f, "%.0f", ImGuiSliderFlags_Logarithmic);
 		m_UI.FrameworkData.SunParamsUpdated |= ImGui::SliderFloat(
 			"Angular Size", &m_UI.FrameworkData.SunParams.AngularSizeDeg, 0.0f, 20.f);
 	}
@@ -120,8 +120,11 @@ void alm::fw::AmbientLightWidget::Build(float availWidth)
 			return;
 		}
 
-		m_UI.FrameworkData.AmbientParamsUpdated |= ImGui::SliderFloat("Intensity", &m_UI.FrameworkData.AmbientParams.Intensity, 0.f, 1.f);
-		m_UI.FrameworkData.AmbientParamsUpdated |= ImGui::ColorEdit3("Sky Color", &m_UI.FrameworkData.AmbientParams.SkyColor.x, ImGuiColorEditFlags_Float);
-		m_UI.FrameworkData.AmbientParamsUpdated |= ImGui::ColorEdit3("Ground Color", &m_UI.FrameworkData.AmbientParams.GroundColor.x, ImGuiColorEditFlags_Float);
+		m_UI.FrameworkData.AmbientParamsUpdated |= ImGui::SliderFloat(
+			"Intensity", &m_UI.FrameworkData.AmbientParams.Intensity, 0.f, 1.f, "%.3f", ImGuiSliderFlags_Logarithmic);
+		m_UI.FrameworkData.AmbientParamsUpdated |= ImGui::ColorEdit3(
+			"Sky Color", &m_UI.FrameworkData.AmbientParams.SkyColor.x, ImGuiColorEditFlags_Float);
+		m_UI.FrameworkData.AmbientParamsUpdated |= ImGui::ColorEdit3(
+			"Ground Color", &m_UI.FrameworkData.AmbientParams.GroundColor.x, ImGuiColorEditFlags_Float);
 	}
 }

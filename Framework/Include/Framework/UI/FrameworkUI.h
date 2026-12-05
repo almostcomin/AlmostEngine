@@ -58,7 +58,7 @@ public:
 		{
 			float  ElevationDeg = 60.f;
 			float  AzimuthDeg = -135.f;
-			float  Irradiance = 1.f;
+			float  Illuminance = 100000.f;
 			float  AngularSizeDeg = 0.53f;
 			float3 Color = { 1.f, 1.f, 1.f };
 		} SunParams;
@@ -92,12 +92,13 @@ public:
 
 		struct
 		{
-			float MinLogLuminance = -10.f;
-			float LogLuminanceRange = 12.f;
+			int ModeIdx = 0;
+			float EV100 = 15.f;
+			float MinLogLuminance = -12.f;
+			float LogLuminanceRange = 28.f;
 			float AdaptationUpSpeed = 2.f;
 			float AdaptationDownSpeed = 0.5f;
-			float MiddleGrayNits = 0.18f;
-			float SdrExposureBias = 0.5f;
+			float MiddleGrayNits = 36.5f;
 		} Exposure;
 
 		struct

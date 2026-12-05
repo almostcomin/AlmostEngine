@@ -81,14 +81,14 @@ void alm::gfx::AtmosSkyRenderStage::Render(alm::rhi::CommandListHandle commandLi
 		skyData->ToSunDirection = -atmos->Sun->GetDirection();
 		skyData->AtmosRadius = atmos->EarthRadius + atmos->Sky.AtmosHeight;
 		skyData->SunColor = atmos->Sun->GetColor();
-		skyData->SunIntensity = atmos->Sun->GetIrradiance() * 22.f;
+		skyData->SunIlluminance = atmos->Sun->GetIlluminance();
 		skyData->EarthCenter = atmos->EarthCenter;
 		skyData->EarthRadius = atmos->EarthRadius;
 		skyData->bR = rayleighScatteringCoefficients / atmosScale;
 		skyData->Hr = kRefRayleighScaleHeight * atmosScale;
 		skyData->bM = float3{ kMieBase / atmosScale * atmos->Sky.Turbidity };
 		skyData->Hm = kRefMieScaleHeight * atmosScale;
-		skyData->SunRadiance = atmos->Sun->GetColor() * atmos->Sun->GetIrradiance() / sunSolidAngle;
+		skyData->SunRadiance = atmos->Sun->GetColor() * atmos->Sun->GetIlluminance() / sunSolidAngle;
 		skyData->G = atmos->Sky.MieAnisotropy;
 		skyData->SunAngularRadius = sunAngularRadiusRad;
 		skyData->SunAngularRadiusCos = glm::cos(sunAngularRadiusRad);

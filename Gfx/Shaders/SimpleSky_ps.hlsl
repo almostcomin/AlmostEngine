@@ -25,7 +25,7 @@ float3 ProceduralSky(interop::SimpleSkyData params, float3 direction, float angu
     lightIntensity = pow(lightIntensity, 4.0);
     float glowInput = saturate(2.0 * (1.0 - smoothstep(halfAngularSize - params.glowSize, halfAngularSize + params.glowSize, angleToLight)));
     float glowIntensity = params.glowIntensity * pow(glowInput, params.glowSharpness);
-    float3 light = max(lightIntensity, glowIntensity) * params.lightColor;
+    float3 light = max(lightIntensity, glowIntensity) * params.discColor;
     
     return environment + light;
 }
@@ -48,6 +48,7 @@ float4 main(PS_INPUT input) : SV_Target
     float3 color = ProceduralSky(skyData, direction, angularSizeOfPixel);
 
     color = ApplyExposure(color, Constants.exposureFactorTextureDI);
+    color = min(color, 65000.0); // FP16 max guard
          
     return float4(color, 1.0);
 }

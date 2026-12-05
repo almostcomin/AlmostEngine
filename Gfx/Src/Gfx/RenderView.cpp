@@ -436,8 +436,11 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 
 		// Ambient
 		{
-			sceneShaderConstant->ambientTop = float4{ atmos->Ambient.SkyColor * atmos->Ambient.Intensity, 0.f };
-			sceneShaderConstant->ambientBottom = float4{ atmos->Ambient.GroundColor * atmos->Ambient.Intensity, 0.f };
+			const float sunIlluminance = atmos->Sun.is_valid() ? atmos->Sun->GetIlluminance() : 0.f;
+			sceneShaderConstant->ambientTop =
+				float4{ atmos->Ambient.SkyColor * atmos->Ambient.Intensity * sunIlluminance, 0.f };
+			sceneShaderConstant->ambientBottom =
+				float4{ atmos->Ambient.GroundColor * atmos->Ambient.Intensity * sunIlluminance, 0.f };
 		}
 
 		// Lights
@@ -448,7 +451,7 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 					(uint)(mode == LightingMode::Atmosphere && atmos->SunLightEnabled && atmos->Sun->IsEnabled());
 				sceneShaderConstant->mainDirLight.viewSpaceDirection =
 					glm::normalize(m_Camera->GetViewMatrix() * float4{ atmos->Sun->GetDirection(), 0.f });
-				sceneShaderConstant->mainDirLight.irradiance = atmos->Sun->GetIrradiance();
+				sceneShaderConstant->mainDirLight.illuminance = atmos->Sun->GetIlluminance();
 				sceneShaderConstant->mainDirLight.color = atmos->Sun->GetColor();
 				sceneShaderConstant->mainDirLight.tanHalfAngularSize = glm::tan(glm::radians(atmos->Sun->GetAngularSizeDeg()) / 2.f);
 			}
@@ -456,7 +459,7 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 			{
 				sceneShaderConstant->mainDirLightEnabled = false;
 				sceneShaderConstant->mainDirLight.viewSpaceDirection = float3{ 0.f };
-				sceneShaderConstant->mainDirLight.irradiance = 0.f;
+				sceneShaderConstant->mainDirLight.illuminance = 0.f;
 				sceneShaderConstant->mainDirLight.color = float3{ 0.f };
 				sceneShaderConstant->mainDirLight.tanHalfAngularSize = 0.f;
 			}
@@ -672,7 +675,7 @@ void alm::gfx::RenderView::UpdateDirLightsVisibleBuffer(rhi::ICommandList* comma
 		if (dirLight->IsEnabled())
 		{
 			ptr->viewSpaceDirection = glm::normalize(m_Camera->GetViewMatrix() * float4 { dirLight->GetDirection(), 0.f });
-			ptr->irradiance = dirLight->GetIrradiance();
+			ptr->illuminance = dirLight->GetIlluminance();
 			ptr->color = dirLight->GetColor();
 			ptr->tanHalfAngularSize = glm::tan(glm::radians(dirLight->GetAngularSizeDeg()) / 2.f);
 			ptr++;

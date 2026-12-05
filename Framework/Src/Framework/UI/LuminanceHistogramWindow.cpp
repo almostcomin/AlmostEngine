@@ -45,7 +45,7 @@ void alm::fw::LuminanceHistogramWindow::Build()
         return;
     }
 
-    alm::gfx::ExposureRenderStage::Stats stats = exposureRS->GetStats();
+    const alm::gfx::ExposureRenderStage::Stats& stats = exposureRS->GetStats();
     alm::rhi::BufferHandle buffer = renderGraph->GetBufferViewBuffer(m_BufferTicket);
     if (buffer)
     {

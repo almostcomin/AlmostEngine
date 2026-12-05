@@ -24,12 +24,12 @@ void ShaderSurface_IBL(TextureCube lambCube, TextureCube ggxCube, uint ggxCubeMi
 void ShadeSurface_DirLight(interop::DirLightData dirLight, MaterialSample surfaceMaterial, float3 surfacePos, float3 viewIncident,
     out float3 out_diffuseRadiance, out float3 out_specularRadiance)
 {       
-    out_diffuseRadiance = BRDF_Diffuse(surfaceMaterial.normal, dirLight.viewSpaceDirection) * surfaceMaterial.diffuseAlbedo * dirLight.irradiance *
-        dirLight.color;
+    out_diffuseRadiance = BRDF_Diffuse(surfaceMaterial.normal, dirLight.viewSpaceDirection)
+        * surfaceMaterial.diffuseAlbedo * dirLight.illuminance * dirLight.color;
     
     out_specularRadiance = BRDF_Specular_NDotL(surfaceMaterial.normal, viewIncident, dirLight.viewSpaceDirection, surfaceMaterial.specularF0,
         surfaceMaterial.roughness, dirLight.tanHalfAngularSize);
-    out_specularRadiance *= dirLight.irradiance * dirLight.color;
+    out_specularRadiance *= dirLight.illuminance * dirLight.color;
 }
 
 void ShadeSurface_PointLight(interop::PointLightData pointLight, MaterialSample surfaceMaterial, float3 surfacePos, float3 viewIncident,

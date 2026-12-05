@@ -179,7 +179,7 @@ void alm::fw::FrameworkApp::RefreshUIData()
 		auto [elevationRad, azimuthRad] = DirToElevationAzimuthRad(atmos->Sun->GetDirection());
 		data.SunParams.ElevationDeg = glm::degrees(elevationRad);
 		data.SunParams.AzimuthDeg = glm::degrees(azimuthRad);
-		data.SunParams.Irradiance = atmos->Sun->GetIrradiance();
+		data.SunParams.Illuminance = atmos->Sun->GetIlluminance();
 		data.SunParams.AngularSizeDeg = atmos->Sun->GetAngularSizeDeg();
 		data.SunParams.Color = atmos->Sun->GetColor();
 	}
@@ -208,12 +208,13 @@ void alm::fw::FrameworkApp::RefreshUIData()
 
 	if (exposureRS)
 	{
+		data.Exposure.ModeIdx = (int)exposureRS->GetMode();
+		data.Exposure.EV100 = exposureRS->GetEV100();
 		data.Exposure.MinLogLuminance = exposureRS->GetMinLogLuminance();
 		data.Exposure.LogLuminanceRange = exposureRS->GetLogLuminanceRange();
 		data.Exposure.AdaptationUpSpeed = exposureRS->GetAdaptationUpSpeed();
 		data.Exposure.AdaptationDownSpeed = exposureRS->GetAdaptationDownSpeed();
 		data.Exposure.MiddleGrayNits = exposureRS->GetMiddleGray() * compositeRS->GetPaperWhiteNits();
-		data.Exposure.SdrExposureBias = exposureRS->GetSDRExposureBias();
 	}
 	
 	if (tonemappingRS && compositeRS)
@@ -424,7 +425,7 @@ alm::weak<alm::gfx::SceneDirectionalLight> alm::fw::FrameworkApp::CreateSun(cons
 		float3 dir = ElevationAzimuthRadToDir(
 			glm::radians(data.SunParams.ElevationDeg), glm::radians(data.SunParams.AzimuthDeg));
 		sunLeaf->SetDirection(dir);
-		sunLeaf->SetIrradiance(data.SunParams.Irradiance);
+		sunLeaf->SetIlluminance(data.SunParams.Illuminance);
 		sunLeaf->SetAngularSizeDeg(data.SunParams.AngularSizeDeg);
 		sunLeaf->SetColor(data.SunParams.Color);
 	}
@@ -1016,7 +1017,7 @@ void alm::fw::FrameworkApp::MainLoop()
 				atmos->SunLightEnabled = data.SunLightEnabled;
 				atmos->Sun->SetDirection(ElevationAzimuthRadToDir(
 					glm::radians(data.SunParams.ElevationDeg), glm::radians(data.SunParams.AzimuthDeg)));
-				atmos->Sun->SetIrradiance(data.SunParams.Irradiance);
+				atmos->Sun->SetIlluminance(data.SunParams.Illuminance);
 				atmos->Sun->SetAngularSizeDeg(data.SunParams.AngularSizeDeg);
 				atmos->Sun->SetColor(data.SunParams.Color);
 
@@ -1064,13 +1065,14 @@ void alm::fw::FrameworkApp::MainLoop()
 
 			if (exposureRS)
 			{
+				exposureRS->SetMode((alm::gfx::ExposureRenderStage::Mode)data.Exposure.ModeIdx);
+				exposureRS->SetEV100(data.Exposure.EV100);
 				exposureRS->SetMinLogLuminance(data.Exposure.MinLogLuminance);
 				exposureRS->SetLogLuminanceRange(data.Exposure.LogLuminanceRange);
 				exposureRS->SetAdaptationUpSpeed(data.Exposure.AdaptationUpSpeed);
 				exposureRS->SetAdaptationDownSpeed(data.Exposure.AdaptationDownSpeed);
 				// Scene middlegray is middle_gray_nits / paper_white_nits
 				exposureRS->SetMiddleGray(data.Exposure.MiddleGrayNits / data.Tonemapping.PaperWhiteNits);
-				exposureRS->SetSDRExposureBias(data.Exposure.SdrExposureBias);
 			}
 
 			if (tonemappingRS && compositeRS)

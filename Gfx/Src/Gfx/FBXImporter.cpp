@@ -795,7 +795,7 @@ std::expected<alm::unique<alm::gfx::SceneGraphNode>, std::string>
             {
                 auto leaf = alm::make_unique_with_weak<alm::gfx::SceneDirectionalLight>();
                 leaf->SetColor(lightColor);
-                leaf->SetIrradiance(lightIntensity);
+                leaf->SetIlluminance(lightIntensity);
                 leaf->SetAngularSizeDeg(0.53f);
                 leaf->SetVisible(!hidden);
                 dstNode->SetLeaf(std::move(leaf));

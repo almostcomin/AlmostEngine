@@ -201,7 +201,7 @@ ScatterResult Scatter(float3 rayOriginLocal, float3 rayDir, float sceneDepth, Co
 
     // Final sky color: sum of Rayleigh and Mie in-scattering, weighted by sun intensity
     // and their respective scattering coefficients (bR, bM) and phase functions.
-    float3 color = skyData.SunIntensity * (skyData.bR * phaseR * accumR + skyData.bM * phaseM * accumM);
+    float3 color = skyData.SunIlluminance * (skyData.bR * phaseR * accumR + skyData.bM * phaseM * accumM);
 
     // Atmospheric transmittance along the full view ray.
     // Computed once and reused for both the sun disk and the ScatterResult output.
@@ -319,6 +319,7 @@ void main(uint3 dispatchID : SV_DispatchThreadID)
     float3 sceneColor = colorTex[pixelPos].rgb;
     float3 inscattered = ApplyExposure(scatter.inscattering, Constants.exposureFactorTextureDI);
     float3 finalColor = sceneColor * scatter.transmittance + inscattered;
+    finalColor = min(finalColor, 65000.0); // FP16 max guard
     
     colorTex[pixelPos] = float4(finalColor, 1.0);
 }

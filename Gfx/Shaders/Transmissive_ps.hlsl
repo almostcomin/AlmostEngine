@@ -72,10 +72,14 @@ PS_OUTPUT main(PS_INPUT input, bool isFrontFace : SV_IsFrontFace)
     float NdotV = saturate(-dot(surfaceMat.normal, viewIncident));
     float fresnel = 0.04 + 0.96 * pow(1.0 - NdotV, 5.0);
     
+    float3 color = diffuseRadiance * (1.0 - surfaceMat.transmission)
+                 + specularRadiance + surfaceMat.emissiveColor;
+    color = ApplyExposure(color, StageConstants.exposureFactorTextureDI);
+    color = min(color, 65000.0); // FP16 max guard
+    
     PS_OUTPUT output;
     
-    output.color = float4(diffuseRadiance * (1.0 - surfaceMat.transmission)
-                        + specularRadiance + surfaceMat.emissiveColor, 1.0);
+    output.color = float4(color, 1.0);
     output.blendFactor = float4(surfaceMat.transmission * (1.0 - fresnel)
                         * surfaceMat.baseColor * (1.0 - surfaceMat.metalness), 1.0);
     

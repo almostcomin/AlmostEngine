@@ -154,7 +154,7 @@ namespace interop
     struct DirLightData
     {
         float3 viewSpaceDirection;
-        float irradiance;
+        float illuminance;
         float3 color;
         float tanHalfAngularSize; // tan of the half angular size of the light source (e.g. the sun disc)
     };
@@ -294,13 +294,13 @@ namespace interop
         TextureSampledViewIndex CloudsShadowmapDI;
         BufferReadOnlyIndex instancesDI;    // array of uint32 (indices to SceneConstants::instanceBufferDI)
         BufferReadOnlyIndex payloadDI;      // InstancePayload
+        TextureSampledViewIndex exposureFactorTextureDI;
     };
 
     struct WBOITResolveStageConstants
     {
         TextureSampledViewIndex accumDI;
         TextureSampledViewIndex revealageDI;
-        TextureSampledViewIndex exposureFactorTextureDI;
     };
 
     struct TransmissiveStageConstants
@@ -312,6 +312,7 @@ namespace interop
         TextureSampledViewIndex CloudsShadowmapDI;
         BufferReadOnlyIndex instancesDI;    // array of uint32 (indices to SceneConstants::instanceBufferDI)
         BufferReadOnlyIndex payloadDI;      // InstancePayload
+        TextureSampledViewIndex exposureFactorTextureDI;
     };
 
     struct WireframeStageConstats
@@ -506,13 +507,14 @@ namespace interop
         TextureStorageViewIndex outputExposureRatioTextureDI;
         BufferReadWriteIndex outputStatsBufferDI;
         uint pixelCount;
+        uint autoExposure; // bool
+        float EV100;
         float minLogLuminance;
         float logLuminanceRange;
         float timeDelta;
         float adaptionSpeedUp;
         float adaptionSpeedDown;
         float middleGray;
-        float sdrExposureBias;
     };
 
     struct TonemappingStatsBuffer
@@ -582,7 +584,7 @@ namespace interop
     {
         float3 directionToLight;
         float angularSizeOfLight;
-        float3 lightColor;
+        float3 discColor;
         float glowSize;
         float3 skyColor;
         float glowIntensity;
@@ -614,7 +616,7 @@ namespace interop
         float3 ToSunDirection;
         float AtmosRadius;
         float3 SunColor;
-        float SunIntensity;         // Atmospheric scattering arbitrary 
+        float SunIlluminance;       // Sun illuminance in lux (drives Rayleigh/Mie in-scattering)
         float3 EarthCenter;
         float EarthRadius;
         float3 bR;                  // Rayleigh scattering coefficients at sea level (per meter)

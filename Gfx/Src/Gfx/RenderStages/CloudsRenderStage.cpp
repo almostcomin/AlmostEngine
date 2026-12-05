@@ -90,7 +90,7 @@ void alm::gfx::CloudsRenderStage::Render(alm::rhi::CommandListHandle commandList
 
 		const gfx::AtmosphereConfig::CloudsParams& cloudsParams = atmos->Clouds;
 		const float3 toSunDirection = -atmos->Sun->GetDirection();
-		const float3 sunRadiance = atmos->Sun->GetColor() * atmos->Sun->GetIrradiance() * 60.f;
+		const float3 sunRadiance = atmos->Sun->GetColor() * atmos->Sun->GetIlluminance() * 60.f;
 
 		const float downscaleFactor = (float)m_RenderTargetDenom;
 

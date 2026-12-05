@@ -10,21 +10,25 @@
 
 alm::gfx::ExposureRenderStage::ExposureRenderStage()
 {
-	// [-10..+2] log range
-	m_MinLogLuminance = -10.f;			// exp2(-10) = 0.0009765625 -> min luminance
-	m_LogLuminanceRange = 12;			// exp2(-10 + 12) = exp2(2) = 4 -> max luminance
+	// [-12..+16] log range
+	m_MinLogLuminance = -12.f;			// exp2(-12) = 0.000244 -> min luminance (nits)
+	m_LogLuminanceRange = 28.f;			// exp2(-12 + 28) = exp2(16) = 65536 -> max luminance (nits)
 }
 
-alm::gfx::ExposureRenderStage::Stats alm::gfx::ExposureRenderStage::GetStats()
+const alm::gfx::ExposureRenderStage::Stats& alm::gfx::ExposureRenderStage::GetStats()
 {
-	Stats result = {};
+	DeviceManager* deviceManager = GetDeviceManager();
+	const uint64_t currentFrameIdx = deviceManager->GetFrameIndex();
+
+	if (m_StatsFrameIdx == currentFrameIdx)
+		return m_Stats;
 
 	const auto* ptr = (interop::TonemappingStatsBuffer*)m_StatsBufferReadBack->Map();
 
-	result.minLuminance = ptr->minLuminance;
-	result.maxLuminance = ptr->maxLuminance;
-	result.avgLuminance = ptr->avgLuminance;
-	result.avgBin = ptr->avgBin;
+	m_Stats.minLuminance = ptr->minLuminance;
+	m_Stats.maxLuminance = ptr->maxLuminance;
+	m_Stats.avgLuminance = ptr->avgLuminance;
+	m_Stats.avgBin = ptr->avgBin;
 
 	m_StatsBufferReadBack->Unmap();
 
@@ -32,9 +36,10 @@ alm::gfx::ExposureRenderStage::Stats alm::gfx::ExposureRenderStage::GetStats()
 	const uint32_t width = outputTexture->GetDesc().width;
 	const uint32_t height = outputTexture->GetDesc().height;
 
-	result.totalPixels = width * height;
+	m_Stats.totalPixels = width * height;
 
-	return result;
+	m_StatsFrameIdx = currentFrameIdx;
+	return m_Stats;
 }
 
 void alm::gfx::ExposureRenderStage::Setup(RenderGraphBuilder& builder)
@@ -81,11 +86,15 @@ void alm::gfx::ExposureRenderStage::Render(alm::rhi::CommandListHandle commandLi
 
 	if (m_ExposureTextureIndex < 0)
 	{
-		commonResources->ClearTexture2D_R(commandList.get(), m_ExposureTexture[0].get(), 1.f,
+		// Initialize pre-adapted to the default EV100 to avoid a first-frame flash:
+		// L = 0.125 * 2^EV100 (ISO-100), exposure = middleGray / L
+		const float initialLuminance = 0.125f * std::exp2(m_EV100);
+
+		commonResources->ClearTexture2D_R(commandList.get(), m_ExposureTexture[0].get(), m_MiddleGray / initialLuminance,
 			rhi::ResourceState::SHADER_RESOURCE, rhi::ResourceState::SHADER_RESOURCE);
-		commonResources->ClearTexture2D_R(commandList.get(), m_ExposureTexture[1].get(), 1.f,
+		commonResources->ClearTexture2D_R(commandList.get(), m_ExposureTexture[1].get(), m_MiddleGray / initialLuminance,
 			rhi::ResourceState::SHADER_RESOURCE, rhi::ResourceState::SHADER_RESOURCE);
-		commonResources->ClearTexture2D_R(commandList.get(), avgLuminanceTexture.get(), 1.f,
+		commonResources->ClearTexture2D_R(commandList.get(), avgLuminanceTexture.get(), initialLuminance,
 			rhi::ResourceState::UNORDERED_ACCESS, rhi::ResourceState::UNORDERED_ACCESS);
 		m_ExposureTextureIndex = 0;
 	}
@@ -178,13 +187,14 @@ void alm::gfx::ExposureRenderStage::Render(alm::rhi::CommandListHandle commandLi
 		shaderConstants.outputExposureRatioTextureDI = m_RenderGraph->GetTextureStorageView(m_ExposureRatioTexture);
 		shaderConstants.outputStatsBufferDI = m_StatsBuffer->GetReadWriteView();
 		shaderConstants.pixelCount = width * height;
+		shaderConstants.autoExposure = m_Mode == Mode::Auto ? 1 : 0;
+		shaderConstants.EV100 = m_EV100;
 		shaderConstants.minLogLuminance = m_MinLogLuminance;
 		shaderConstants.logLuminanceRange = m_LogLuminanceRange;
 		shaderConstants.timeDelta = GetRenderView()->GetTimeDelta();
 		shaderConstants.adaptionSpeedUp = m_AdaptationUpSpeed;
 		shaderConstants.adaptionSpeedDown = m_AdaptationDownSpeed;
 		shaderConstants.middleGray = m_MiddleGray;
-		shaderConstants.sdrExposureBias = (deviceManager->GetColorSpace() == rhi::ColorSpace::SRGB) ? m_SdrExposureBias : 1.f;
 
 		commandList->PushComputeConstants(0, shaderConstants);
 		commandList->Dispatch(1, 1, 1);

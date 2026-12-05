@@ -1318,7 +1318,7 @@ ImportGlTF(const char* path, alm::gfx::DeviceManager* device)
             {
                 auto leaf = alm::make_unique_with_weak<alm::gfx::SceneDirectionalLight>();
                 leaf->SetColor(*(float3*)&srcNode->light->color);
-                leaf->SetIrradiance(srcNode->light->intensity);
+                leaf->SetIlluminance(srcNode->light->intensity);
                 leaf->SetAngularSizeDeg(0.53f);
                 dstNode->SetLeaf(std::move(leaf));
             } break;

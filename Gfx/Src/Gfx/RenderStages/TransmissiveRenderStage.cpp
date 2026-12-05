@@ -95,6 +95,7 @@ void alm::gfx::TransmissiveRenderStage::Render(alm::rhi::CommandListHandle comma
 		m_RenderGraph->GetTextureSampledView(m_CloudsShadowmapTexture) : rhi::TextureSampledView{};
 	shaderConstants.instancesDI = GetRenderView()->GetCameraVisiblityBufferROView();
 	shaderConstants.payloadDI = m_RenderGraph->GetBufferReadOnlyView(m_PayloadBuffer);
+	shaderConstants.exposureFactorTextureDI = GetRenderView()->GetPrevExposureSampledView();
 
 	commandList->PushGraphicsConstants(0, shaderConstants);
 

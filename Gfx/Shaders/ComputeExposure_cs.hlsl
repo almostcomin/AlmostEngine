@@ -38,25 +38,36 @@ void main(uint groupIndex : SV_GroupIndex)
 
     if (groupIndex == 0)
     {
-        // HistogramShared[0] = SUM(count_i * i)
-        // countForThisBin = count of bin 0, discarded pixels
-        // Substract 1 because bin 0 is ignored
-        float avgBin = (HistogramShared[0] / max((float)Constants.pixelCount - countForThisBin, 1.0)) - 1.0;
-                
-        float targetLuminance = exp2(((avgBin / 254.0) * Constants.logLuminanceRange) + Constants.minLogLuminance);
         float prevExposure = prevExposureTex[uint2(0, 0)];
-        targetLuminance /= max(prevExposure, 1e-8);
+        float avgBin = 0.0;
+        float newLuminance;
         
-        float oldLuminance = luminanceOutput[uint2(0, 0)];
-        float adaptionSpeed = targetLuminance > oldLuminance ?
-            Constants.adaptionSpeedUp : Constants.adaptionSpeedDown;
+        if (Constants.autoExposure)
+        {            
+            // HistogramShared[0] = SUM(count_i * i)
+            // countForThisBin = count of bin 0, discarded pixels
+            // Substract 1 because bin 0 is ignored
+            avgBin = (HistogramShared[0] / max((float)Constants.pixelCount - countForThisBin, 1.0)) - 1.0;
+                
+            float targetLuminance = exp2(((avgBin / 254.0) * Constants.logLuminanceRange) + Constants.minLogLuminance);
+            targetLuminance /= max(prevExposure, 1e-8);
+        
+            float oldLuminance = luminanceOutput[uint2(0, 0)];
+            float adaptionSpeed = targetLuminance > oldLuminance ?
+                Constants.adaptionSpeedUp : Constants.adaptionSpeedDown;
 
-        float newLuminance = oldLuminance + (targetLuminance - oldLuminance) * (1 - exp(-Constants.timeDelta * adaptionSpeed));        
-        float exposure = Constants.middleGray / max(newLuminance, 0.001) * Constants.sdrExposureBias;
+            newLuminance = oldLuminance + (targetLuminance - oldLuminance) * (1 - exp(-Constants.timeDelta * adaptionSpeed));        
+        }
+        else
+        {
+            // EV100 -> middle gray luminance (nits, ISO-100): L = 0.125 * 2^EV100
+            newLuminance = 0.125 * exp2(Constants.EV100);
+        }
+        float exposure = Constants.middleGray / max(newLuminance, 1e-8);
         
         luminanceOutput[uint2(0, 0)] = newLuminance;
         exposureOut[uint2(0, 0)] = exposure;
-        exposureRatioOut[uint2(0, 0)] = exposure / prevExposure; // lo que multiplica el tonemapper        
+        exposureRatioOut[uint2(0, 0)] = exposure / prevExposure; // what the tonemapper multiplies by
                 
         // Output stats
         statsBuffer[0].avgLuminance = newLuminance;

@@ -58,6 +58,8 @@ PS_OUTPUT main(PS_INPUT input, bool isFrontFace : SV_IsFrontFace)
         specularRadiance);
 
     float4 color = float4(diffuseRadiance + specularRadiance + surfaceMat.emissiveColor, surfaceMat.opacity);
+    color.rgb = ApplyExposure(color.rgb, StageConstants.exposureFactorTextureDI);
+    color.rgb = min(color.rgb, 65000.0); // FP16 max guard    
     
     // Calc output value
     float z = abs(surfacePosView.z);

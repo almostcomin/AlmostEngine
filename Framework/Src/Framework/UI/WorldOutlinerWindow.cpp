@@ -370,9 +370,9 @@ namespace
             if (PropertyRowFloat3("Direction", dir))
                 light->SetDirection(dir);
 
-            float irradiance = light->GetIrradiance();
-            if (PropertyRowFloat("Irradiance", irradiance))
-                light->SetIrradiance(irradiance);
+            float illuminance = light->GetIlluminance();
+            if (PropertyRowFloat("Illuminance", illuminance))
+                light->SetIlluminance(illuminance);
 
             float size = light->GetAngularSizeDeg();
             if (PropertyRowFloat("AngularSize", size))
