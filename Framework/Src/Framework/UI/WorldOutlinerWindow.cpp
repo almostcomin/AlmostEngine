@@ -840,10 +840,23 @@ void alm::fw::WorldOutlinerWindow::BuildViewportPicking()
         if (!sceneGraph || !camera)
             return {};
 
-        const ImVec2 displaySize = ImGui::GetIO().DisplaySize;
+        // The 3D viewport is the dockspace central node, NOT the whole OS window:
+        // docked panels and the status bar shift/shrink it. The camera aspect is
+        // also built from this rect (RenderView::SetBackbufferViewport), so the ray
+        // must be built in the very same space.
+        auto centralViewport = m_UI.GetCentralViewport();
+        if (!centralViewport)
+            return {};
+
+        const auto& [viewportOrigin, viewportSize] = *centralViewport;
+        const float2 localPos = mousePos - float2{ (float)viewportOrigin.x, (float)viewportOrigin.y };
+        if (localPos.x < 0.f || localPos.y < 0.f ||
+            localPos.x >= (float)viewportSize.x || localPos.y >= (float)viewportSize.y)
+            return {}; // Click outside the 3D viewport
+
         auto [origin, dir] = camera->ScreenToWorldRay(
-            uint2{ (uint32_t)mousePos.x, (uint32_t)mousePos.y },
-            uint2{ (uint32_t)displaySize.x, (uint32_t)displaySize.y });
+            uint2{ (uint32_t)localPos.x, (uint32_t)localPos.y },
+            uint2{ (uint32_t)viewportSize.x, (uint32_t)viewportSize.y });
 
         gfx::RaycastHit hit{};
         if (!sceneGraph->Raycast(origin, dir, hit))
@@ -859,7 +872,7 @@ void alm::fw::WorldOutlinerWindow::BuildViewportPicking()
         !ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow))
     {
         float mouseX = 0.f, mouseY = 0.f;
-        SDL_GetMouseState(&mouseX, &mouseY); // window-relative, same space as ScreenToWorldRay
+        SDL_GetMouseState(&mouseX, &mouseY); // window-relative; trySelectAt converts it to viewport space
         auto hitResult = trySelectAt({ (int)mouseX, (int)mouseY });
         if (hitResult)
         {
