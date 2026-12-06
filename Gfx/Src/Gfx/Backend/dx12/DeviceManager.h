@@ -1,9 +1,9 @@
 #pragma once
 #include "Gfx/DeviceManager.h"
-#include <dxgi1_6.h>
 #include "RHI/dx12/d3d12_headers.h"
 #include "RHI/Texture.h"
 #include "Core/ComPtr.h"
+#include <dxgi1_6.h>
 
 namespace alm::gfx::dx12
 {
@@ -37,25 +37,25 @@ public:
 	bool ResizeViewportSwapChain(ViewportSwapChainId id) override;
 	void DestroyViewportSwapChain(ViewportSwapChainId id) override;
 
-	rhi::ColorSpace GetColorSpace() const override;
+	rhi::ColorSpace GetColorSpace() const;
 	const std::string& GetBackEndHWName() const override { return m_RendererString; }
 
 	void ReportLiveObjects() override;
 
 private:
 
-	InitResult InternalInit(const DeviceParams& params) override;
+	InternalInitResult InternalInit(const DeviceParams& params) override;
 	void InternalShutdown() override;
 
 	bool CreateDevice();
-	bool CreateSwapChain();
+	std::optional<DisplayColorCaps> CreateSwapChain();
 
 	bool CreateRenderTargets();
 	void ReleaseRenderTargets();
 
 	void EnableDRED();
 
-	bool CheckHDRSupport();
+	DisplayColorCaps GatherColorCaps();
 	void SetColorSpace(DXGI_FORMAT swapChainFormat, bool allowHdr);
 
 	bool CreateViewportRenderTargets(ViewportSwapChain* vs);

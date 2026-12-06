@@ -8,6 +8,7 @@
 #include "RHI/Framebuffer.h"
 #include "Gfx/ViewportSwapChain.h"
 #include "Gfx/MouseState.h"
+#include "Gfx/DisplaySettings.h"
 
 struct SDL_Window;
 
@@ -21,6 +22,7 @@ namespace alm::gfx
     class GpuSceneBuffers;
     class RenderView;
     class MaterialManager;
+    class DisplaySettings;
 }
 
 namespace alm::rhi
@@ -58,6 +60,14 @@ class DeviceManager : alm::noncopyable_nonmovable
 {
 public:
 
+    enum InitResult
+    {
+        Succeeded,
+        BindlessNotSupported,
+        GPUDrivenNotSupported,
+        GenericError
+    };
+
     struct DeviceParams
     {
         SDL_Window* WindowHandle = nullptr;
@@ -83,9 +93,10 @@ public:
         int SwapChainSampleCount = 1;
         int SwapChainSampleQuality = 0;
         int SwapChainBufferCount = 3;
-        // Format can be forced setting it here. If UNKNOWN then will be set automatically to SRGBA8_UNORM (sdr) or R10G10B10A2_UNORM (hdr)
+        // Format can be forced setting it here. If UNKNOWN then will be set
+        // automatically to SRGBA8_UNORM (sdr) or R10G10B10A2_UNORM (hdr)
         alm::rhi::Format SwapChainFormat = alm::rhi::Format::UNKNOWN;
-        bool ForceSDR = false; // Force SDR or allow hdr. Only if SwapChainFormat is set to UNKNOWN
+        bool ForceSDR = false; // Force SDR. Only works if SwapChainFormat is set to UNKNOWN.
 
         uint32_t RefreshRate = 0;           // 0 forces the native display's refresh rate
 
@@ -95,14 +106,6 @@ public:
     struct RenderResult
     {
         float cpuIdleMs;
-    };
-
-    enum InitResult
-    {
-        Succeeded,
-        BindlessNotSupported,
-        GPUDrivenNotSupported,
-        GenericError
     };
 
 public:
@@ -161,12 +164,12 @@ public:
     alm::gfx::CommonResources*      GetCommonResources()        { return m_CommonResources.get(); }
     alm::gfx::UploadBuffer*         GetUploadBuffer()           { return m_UploadBuffer.get(); }
     alm::gfx::GpuSceneBuffers*      GetGpuSceneBuffers()        { return m_GpuSceneBuffers.get(); }
+    alm::gfx::DisplaySettings*      GetDisplaySettings()        { return m_DisplaySettings.get(); }
 
     uint32_t GetFramesInFlightCount() const { return m_SwapChainFramebuffers.size(); }
     uint64_t GetFrameIndex() const { return m_FrameIndex; }
     uint32_t GetFrameModuleIndex() const;
 
-    virtual rhi::ColorSpace GetColorSpace() const = 0;
     virtual const std::string& GetBackEndHWName() const = 0;
 
     float GetGPUFrameTime(); // Millisec
@@ -176,8 +179,6 @@ public:
     alm::rhi::Device* GetDevice() { return m_Device.get(); }
 
 protected:
-
-    DeviceManager();
 
     DeviceParams m_DeviceParams;
 
@@ -193,9 +194,18 @@ protected:
 
     std::unique_ptr<alm::rhi::Device> m_Device;
 
-private:
+    struct InternalInitResult
+    {
+        InitResult Result;
+        DisplayColorCaps ColorCaps;
+        rhi::ColorSpace ColorSpace;
+    };
 
-    virtual InitResult InternalInit(const DeviceParams& params) = 0;
+protected:
+
+    DeviceManager();
+
+    virtual InternalInitResult InternalInit(const DeviceParams& params) = 0;
     virtual void InternalShutdown() = 0;
 
 private:
@@ -207,6 +217,7 @@ private:
     std::unique_ptr<alm::gfx::CommonResources> m_CommonResources;
     std::unique_ptr<alm::gfx::UploadBuffer> m_UploadBuffer;
     std::unique_ptr<alm::gfx::GpuSceneBuffers> m_GpuSceneBuffers;
+    std::unique_ptr<alm::gfx::DisplaySettings> m_DisplaySettings;
 
     alm::unique_vector<alm::weak<RenderView>> m_RenderViews;
 

@@ -17,15 +17,10 @@ public:
 
 	CompositeRenderStage() = default;
 
-	float GetPaperWhiteNits() const { return m_PaperWhiteNits; }
-	void SetPaperWhiteNits(float v) { m_PaperWhiteNits = v; }
-
 private:
 
 	RGTextureHandle m_ToneMappedTexture;
 	RGTextureHandle m_ImGuiTexture;
-
-	float m_PaperWhiteNits = 203.f;
 
 	rhi::ShaderOwner m_PS;
 	rhi::GraphicsPipelineStateOwner m_PSO;

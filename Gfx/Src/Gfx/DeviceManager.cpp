@@ -35,8 +35,8 @@ alm::gfx::DeviceManager* alm::gfx::DeviceManager::Create(alm::gfx::GraphicsAPI a
 
 alm::gfx::DeviceManager::InitResult alm::gfx::DeviceManager::Init(const DeviceParams& params)
 {
-	InitResult result = InternalInit(params);
-	if (result == InitResult::Succeeded)
+	InternalInitResult result = InternalInit(params);
+	if (result.Result == InitResult::Succeeded)
 	{
 		m_ShaderFactory = std::make_unique<alm::gfx::ShaderFactory>(params.ShadersDebug, m_Device.get());
 		m_DataUploader = std::make_unique<alm::gfx::DataUploader>(m_ShaderFactory.get(), m_Device.get());
@@ -45,6 +45,7 @@ alm::gfx::DeviceManager::InitResult alm::gfx::DeviceManager::Init(const DevicePa
 		m_CommonResources = std::make_unique<alm::gfx::CommonResources>(m_ShaderFactory.get(), m_MaterialManager.get(), m_Device.get());
 		m_UploadBuffer = std::make_unique<alm::gfx::UploadBuffer>(m_FrameIndex, MiB(8), m_Device.get());		
 		m_GpuSceneBuffers = std::make_unique<alm::gfx::GpuSceneBuffers>(this);
+		m_DisplaySettings = std::make_unique<alm::gfx::DisplaySettings>(params.WindowHandle, result.ColorCaps, result.ColorSpace);
 
 		m_BeginCommandLists.resize(params.SwapChainBufferCount);
 		m_EndCommandLists.resize(params.SwapChainBufferCount);
@@ -55,7 +56,7 @@ alm::gfx::DeviceManager::InitResult alm::gfx::DeviceManager::Init(const DevicePa
 		}
 	}
 
-	return result;
+	return result.Result;
 }
 
 void alm::gfx::DeviceManager::Shutdown()
@@ -78,6 +79,7 @@ void alm::gfx::DeviceManager::Shutdown()
 		m_Device->ReleaseImmediately(std::move(commandList));
 	}
 
+	m_DisplaySettings.reset();
 	m_GpuSceneBuffers.reset();
 	m_UploadBuffer.reset();
 	m_CommonResources.reset();

@@ -185,7 +185,7 @@ bool alm::gfx::dx12::DeviceManager::Present(uint32_t* opt_microSec)
     return SUCCEEDED(result);
 }
 
-alm::gfx::dx12::DeviceManager::InitResult alm::gfx::dx12::DeviceManager::InternalInit(const DeviceParams& params)
+alm::gfx::dx12::DeviceManager::InternalInitResult alm::gfx::dx12::DeviceManager::InternalInit(const DeviceParams& params)
 {
     m_DeviceParams = params;
 
@@ -194,20 +194,20 @@ alm::gfx::dx12::DeviceManager::InitResult alm::gfx::dx12::DeviceManager::Interna
     {
         LOG_ERROR("ERROR in CreateDXGIFactory2.\n"
             "For more info, get log from debug D3D runtime: (1) Install DX SDK, and enable Debug D3D from DX Control Panel Utility. (2) Install and start DbgView. (3) Try running the program again.\n");
-        return InitResult::GenericError;
+        return { InitResult::GenericError };
     }
 
     bool bOk = CreateDevice();
     if(!bOk)
-        return InitResult::GenericError;
+        return { InitResult::GenericError };
     if (!m_Device->SupportBindless())
-        return InitResult::BindlessNotSupported;
+        return { InitResult::BindlessNotSupported };
     if(params.GPUDriven && !m_Device->SupportGPUDriven())
-        return InitResult::GPUDrivenNotSupported;
+        return { InitResult::GPUDrivenNotSupported };
 
-    bOk = CreateSwapChain();
-    if(!bOk)
-        return InitResult::GenericError;
+    auto swapChainResult = CreateSwapChain();
+    if(!swapChainResult)
+        return { InitResult::GenericError };
 
     // reset the back buffer size state to enforce a resize event
     m_BackBufferWidth = 0;
@@ -221,7 +221,7 @@ alm::gfx::dx12::DeviceManager::InitResult alm::gfx::dx12::DeviceManager::Interna
         m_Device->SetDebugCaptureWindow((void*)hWnd);
     }
 
-    return InitResult::Succeeded;
+    return { InitResult::Succeeded, *swapChainResult, GetColorSpace() };
 };
 
 void alm::gfx::dx12::DeviceManager::InternalShutdown()
@@ -399,12 +399,12 @@ bool alm::gfx::dx12::DeviceManager::CreateDevice()
     return true;
 }
 
-bool alm::gfx::dx12::DeviceManager::CreateSwapChain()
+std::optional<alm::gfx::DisplayColorCaps> alm::gfx::dx12::DeviceManager::CreateSwapChain()
 {
     if (SDL_GetWindowSize(m_DeviceParams.WindowHandle, (int*)&m_BackBufferWidth, (int*)&m_BackBufferHeight) == false)
     {
         LOG_ERROR("SDL_GetWindowSize failed");
-        return false;
+        return std::nullopt;
     }
 
     if (m_DeviceParams.SwapChainFormat == rhi::Format::UNKNOWN)
@@ -464,26 +464,26 @@ bool alm::gfx::dx12::DeviceManager::CreateSwapChain()
 
     ComPtr<IDXGISwapChain1> pSwapChain1;
     HRESULT hr = m_DxgiFactory2->CreateSwapChainForHwnd(m_GraphicsQueue.Get(), hWnd, &m_SwapChainDesc, &m_FullScreenDesc, nullptr, &pSwapChain1);
-    HR_RETURN(hr, false);
+    HR_RETURN(hr, std::nullopt);
 
     hr = pSwapChain1->QueryInterface(IID_PPV_ARGS(&m_SwapChain));
-    HR_RETURN(hr, false);
+    HR_RETURN(hr, std::nullopt);
 
-    const bool hdr = !m_DeviceParams.ForceSDR && CheckHDRSupport();
-    SetColorSpace(m_SwapChainDesc.Format, hdr);
+    DisplayColorCaps colorCaps = GatherColorCaps();
+    SetColorSpace(m_SwapChainDesc.Format, !m_DeviceParams.ForceSDR && colorCaps.HDR);
 
     if (!CreateRenderTargets())
-        return false;
+        return std::nullopt;
 
     hr = m_D3d12Device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&m_FrameFence));
-    HR_RETURN(hr, false);
+    HR_RETURN(hr, std::nullopt);
 
     for (UINT bufferIndex = 0; bufferIndex < m_SwapChainDesc.BufferCount; bufferIndex++)
     {
         m_FrameFenceEvents.push_back({ CreateEvent(nullptr, true, true, nullptr), 0 });
     }
 
-    return true;
+    return colorCaps;
 }
 
 alm::rhi::ColorSpace alm::gfx::dx12::DeviceManager::GetColorSpace() const
@@ -719,28 +719,39 @@ void alm::gfx::dx12::DeviceManager::EnableDRED()
     }
 }
 
-bool alm::gfx::dx12::DeviceManager::CheckHDRSupport()
+alm::gfx::DisplayColorCaps alm::gfx::dx12::DeviceManager::GatherColorCaps()
 {
     // HDR display query: https://docs.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-range
 
     ComPtr<IDXGIOutput> dxgiOutput;
-    if (SUCCEEDED(m_SwapChain->GetContainingOutput(&dxgiOutput)))
+    if (FAILED(m_SwapChain->GetContainingOutput(&dxgiOutput)))
     {
-        ComPtr<IDXGIOutput6> output6;
-        if(SUCCEEDED(dxgiOutput->QueryInterface(IID_PPV_ARGS(&output6))))
-        {
-            DXGI_OUTPUT_DESC1 desc1;
-            if (SUCCEEDED(output6->GetDesc1(&desc1)))
-            {
-                if (desc1.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020)
-                {
-                    return true;
-                }
-            }
-        }
+        LOG_ERROR("Error getting IDXGIOutput interface.");
+        return {};
     }
 
-    return false;
+    ComPtr<IDXGIOutput6> output6;
+    if (FAILED(dxgiOutput->QueryInterface(IID_PPV_ARGS(&output6))))
+    {
+        LOG_ERROR("Error quering IDXGIOutput6 interface.");
+        return {};
+    }
+
+    DXGI_OUTPUT_DESC1 desc1;
+    if (FAILED(output6->GetDesc1(&desc1)))
+    {
+        LOG_ERROR("Error getting DXGI_OUTPUT_DESC1.");
+        return {};
+    }
+
+    DisplayColorCaps caps;
+    caps.HDR = (desc1.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020);
+    caps.MinLuminanceNits = desc1.MinLuminance;
+    caps.MaxLuminanceNits = desc1.MaxLuminance;
+    caps.MaxFullFrameLuminanceNits = desc1.MaxFullFrameLuminance;
+    caps.WhitePoint = float2{ desc1.WhitePoint[0], desc1.WhitePoint[1] };
+    
+    return caps;
 }
 
 void alm::gfx::dx12::DeviceManager::SetColorSpace(DXGI_FORMAT swapChainFormat, bool allowHdr)

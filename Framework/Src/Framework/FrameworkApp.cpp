@@ -156,6 +156,8 @@ void alm::fw::FrameworkApp::RefreshUIData()
 		return;
 
 	alm::gfx::RenderGraph* renderGraph = m_MainRenderView->GetRenderGraph().get();
+	alm::gfx::DisplaySettings* displaySettings = m_DeviceManager->GetDisplaySettings();
+
 	auto shadowmapRS = renderGraph->GetRenderStage<alm::gfx::ShadowmapRenderStage>();
 	auto simpleSkyRS = renderGraph->GetRenderStage<alm::gfx::SimpleSkyRenderStage>();
 	auto atmosSkyRS = renderGraph->GetRenderStage<alm::gfx::AtmosSkyRenderStage>();
@@ -217,12 +219,12 @@ void alm::fw::FrameworkApp::RefreshUIData()
 		data.Exposure.LogLuminanceRange = exposureRS->GetLogLuminanceRange();
 		data.Exposure.AdaptationUpSpeed = exposureRS->GetAdaptationUpSpeed();
 		data.Exposure.AdaptationDownSpeed = exposureRS->GetAdaptationDownSpeed();
-		data.Exposure.MiddleGrayNits = exposureRS->GetMiddleGray() * compositeRS->GetPaperWhiteNits();
+		data.Exposure.MiddleGrayNits = exposureRS->GetMiddleGray() * displaySettings->GetPaperWhiteNits();
 	}
 	
 	if (tonemappingRS && compositeRS)
 	{
-		data.Tonemapping.PaperWhiteNits = compositeRS->GetPaperWhiteNits();
+		data.Tonemapping.PaperWhiteNits = displaySettings->GetPaperWhiteNits();
 	}
 }
 
@@ -493,6 +495,22 @@ alm::gfx::RenderStageTypeID alm::fw::FrameworkApp::GetUIRenderStageType() const
 
 bool alm::fw::FrameworkApp::InitInternal()
 {
+	LOG_INFO("Parsing startup arguments...");
+
+	const bool vSync = GetStartupArgBool("vsync").value_or(true);
+	const int fpsCap = GetStartupArgInt("fps_cap").value_or(0);
+	const bool graphicsDebug = GetStartupArgBool("gd").value_or(false);
+	const bool shadersDebug = GetStartupArgBool("shaders_debug").value_or(false);
+	const bool gpuDriven = GetStartupArgBool("gpu_driven").value_or(true);
+	const int displayID = GetStartupArgInt("display_id").value_or(-1);
+
+	LOG_INFO("   vsync:         {}", vSync);
+	LOG_INFO("   fps_cap:       {}", fpsCap);
+	LOG_INFO("   gd:            {}", graphicsDebug);
+	LOG_INFO("   shaders_debug: {}", shadersDebug);
+	LOG_INFO("   gpu_driven:    {}", gpuDriven);
+	LOG_INFO("   display_id:	{}", displayID);
+
 	LOG_INFO("Init SDL...");
 	{
 		// Initialize SDL
@@ -504,6 +522,47 @@ bool alm::fw::FrameworkApp::InitInternal()
 	}
 	LOG_INFO("Init SDL: Done");
 
+	LOG_INFO("Enumerating displays...");
+	auto displays = alm::gfx::DisplaySettings::EnumerateDisplays();
+	for (const auto& d : displays)
+	{
+		LOG_INFO("\t\"{}\", ID {}, {}x{} {}Hz, Primary: {}",
+			d.Name, d.ID, d.Width, d.Height, d.RefreshRate, d.IsPrimary ? "YES" : "NO");
+	}
+
+	int displayIdx = -1;
+	if(displayID != -1)
+	{
+		for (int i = 0; i < displays.size(); ++i)
+		{
+			if (displays[i].ID == displayID)
+			{
+				displayIdx = i;
+				break;
+			}
+		}
+		if (displayIdx == -1)
+		{
+			LOG_WARNING("Could not find display with ID '{}'. Fallback to primary display.", displayID);
+		}
+	}
+	if (displayIdx == -1)
+	{
+		for (int i = 0; i < displays.size(); ++i)
+		{
+			if (displays[i].IsPrimary)
+			{
+				displayIdx = i;
+				break;
+			}
+		}
+	}
+	if (displayIdx == -1)
+	{
+		LOG_ERROR("Could not find primary display.");
+		return false;
+	}
+
 	LOG_INFO("Creating SDL Window...");
 	{
 		// Create a window
@@ -513,6 +572,12 @@ bool alm::fw::FrameworkApp::InitInternal()
 			SDL_Quit();
 			return false; // Window creation failed
 		}
+
+		SDL_SetWindowPosition(
+			m_Window,
+			SDL_WINDOWPOS_CENTERED_DISPLAY(displays[displayIdx].ID),
+			SDL_WINDOWPOS_CENTERED_DISPLAY(displays[displayIdx].ID)
+		);
 
 		// Assign icon		
 		SDL_Surface* iconSurface = SDL_LoadPNG("icon.png");
@@ -525,22 +590,6 @@ bool alm::fw::FrameworkApp::InitInternal()
 		SDL_ShowWindow(m_Window);
 	}
 	LOG_INFO("Creating SDL Window: Done");
-
-	LOG_INFO("Parsing startup arguments...");
-
-	const bool vSync = GetStartupArgBool("vsync").value_or(true);
-	const int fpsCap = GetStartupArgInt("fps_cap").value_or(0);
-	const bool graphicsDebug = GetStartupArgBool("gd").value_or(false);
-	const bool shadersDebug = GetStartupArgBool("shaders_debug").value_or(false);
-	const bool gpuDriven = GetStartupArgBool("gpu_driven").value_or(true);
-
-	LOG_INFO("Parsing startup arguments: Done");
-
-	LOG_INFO("   vsync:         {}", vSync);
-	LOG_INFO("   fps_cap:       {}", fpsCap);
-	LOG_INFO("   gd:            {}", graphicsDebug);
-	LOG_INFO("   shaders_debug: {}", shadersDebug);
-	LOG_INFO("   gpu_driven:    {}", gpuDriven);
 
 	LOG_INFO("Init device manager...");
 	{
@@ -1077,14 +1126,14 @@ void alm::fw::FrameworkApp::MainLoop()
 				exposureRS->SetLogLuminanceRange(data.Exposure.LogLuminanceRange);
 				exposureRS->SetAdaptationUpSpeed(data.Exposure.AdaptationUpSpeed);
 				exposureRS->SetAdaptationDownSpeed(data.Exposure.AdaptationDownSpeed);
-				// Scene middlegray is middle_gray_nits / paper_white_nits
-				exposureRS->SetMiddleGray(data.Exposure.MiddleGrayNits / data.Tonemapping.PaperWhiteNits);
+				exposureRS->SetMiddleGray(0.18f * std::exp2(data.Exposure.CompensationStops));
 			}
 
-			if (tonemappingRS && compositeRS)
+			if (tonemappingRS)
 			{
 				tonemappingRS->SetTonemappingEnabled(data.Tonemapping.Enabled);
 			}
+			m_DeviceManager->GetDisplaySettings()->SetPaperWhiteNits(data.Tonemapping.PaperWhiteNits);
 		}
 		UpdateRenderStagesState();
 

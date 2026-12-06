@@ -40,8 +40,8 @@ void alm::gfx::CompositeRenderStage::Render(alm::rhi::CommandListHandle commandL
 	interop::CompositeConstants shaderConstants;
 	shaderConstants.sceneTextureDI = m_RenderGraph->GetTextureSampledView(m_ToneMappedTexture);
 	shaderConstants.uiTextureDI = m_RenderGraph->GetTextureSampledView(m_ImGuiTexture);
-	shaderConstants.colorSpace = (uint)m_RenderGraph->GetDeviceManager()->GetColorSpace();
-	shaderConstants.paperWhiteNits = m_PaperWhiteNits;
+	shaderConstants.colorSpace = (uint)m_RenderGraph->GetDeviceManager()->GetDisplaySettings()->GetColorSpace();
+	shaderConstants.paperWhiteNits = m_RenderGraph->GetDeviceManager()->GetDisplaySettings()->GetPaperWhiteNits();
 	shaderConstants.viewportOrigin = float2{ vpOrigin.x, vpOrigin.y } / fbSize;
 	shaderConstants.viewportSize = float2{ vpSize.x, vpSize.y } / fbSize;
 

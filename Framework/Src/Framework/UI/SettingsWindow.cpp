@@ -313,7 +313,15 @@ void alm::fw::SettingsWindow::BuildExposureSettings(float availWidth)
             ImGui::Spacing();
         }
 
-        ImGui::SliderFloat("Middle Gray Nits", &exposure.MiddleGrayNits, 0.f, 1000.f);
+        if (exposure.ModeIdx == 1) // auto
+        {
+            ImGui::SliderFloat("Exposure Compensation (EV)", &exposure.CompensationStops, -4.f, 4.f, "%.1f");
+            ImGui::Spacing();
+        }
+
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+        ImGui::Text("Display middle gray: %.1f nits", exposure.MiddleGrayNits);
+        ImGui::PopStyleColor();
         ImGui::Spacing();
 
         if (exposure.ModeIdx == 1) // auto
@@ -337,7 +345,7 @@ void alm::fw::SettingsWindow::BuildTonemappingSettings(float availWidth)
     {
         ImGui::Checkbox("Enabled##Tonemapping", &m_UI.FrameworkData.Tonemapping.Enabled);
 
-        alm::rhi::ColorSpace colorSpace = m_UI.GetDeviceManager()->GetColorSpace();
+        alm::rhi::ColorSpace colorSpace = m_UI.GetDeviceManager()->GetDisplaySettings()->GetColorSpace();
         ImGui::SameLine(0.f, availWidth / 8);
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
         TextRightAligned("Color Space: %s", colorSpace == alm::rhi::ColorSpace::HDR10_ST2084 ? "HDR10" : "SDR");
@@ -347,7 +355,8 @@ void alm::fw::SettingsWindow::BuildTonemappingSettings(float availWidth)
         ImGui::Separator();
         ImGui::Spacing();
 
-        ImGui::SliderFloat("Paper White Nits", &m_UI.FrameworkData.Tonemapping.PaperWhiteNits, 0.f, 1000.f);
+        ImGui::SliderFloat("Paper White Nits", &m_UI.FrameworkData.Tonemapping.PaperWhiteNits, 0.f,
+            m_UI.GetDeviceManager()->GetDisplaySettings()->GetColorCaps().MaxFullFrameLuminanceNits);
     }
 }
 

@@ -99,6 +99,7 @@ public:
 			float LogLuminanceRange = 28.f;
 			float AdaptationUpSpeed = 2.f;
 			float AdaptationDownSpeed = 0.5f;
+			float CompensationStops = 0.f;
 			float MiddleGrayNits = 36.5f;
 		} Exposure;
 

@@ -485,6 +485,8 @@ namespace interop
         TextureStorageViewIndex OutputTextureDI;
         uint _padding0;
         uint2 TextureDims;
+        float HighlightKnee;
+        float HighlightMax;
     };
 
     struct BuildLuminanceHistogramConstants

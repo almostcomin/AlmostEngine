@@ -22,12 +22,13 @@ void main(uint3 DTid : SV_DispatchThreadID)
     Texture2D<float> exposureRatioTexture = ResourceDescriptorHeap[Constants.InputExposureRatioTextureDI];
     RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Constants.OutputTextureDI];
     
-    if (any(DTid.xy > Constants.TextureDims))
+    if (any(DTid.xy >= Constants.TextureDims))
         return;
             
     float4 color = inputTexture[DTid.xy];
-    color *= exposureRatioTexture[uint2(0, 0)];
-    color = ClampFP16(color); // FP16 max guard
+    color.rgb *= exposureRatioTexture[uint2(0, 0)];
+    color.rgb = ClampFP16(color.rgb); // FP16 max guard
+    color.rgb = max(color.rgb, 0.0);
     
     color.rgb = ACESFilm(color.rgb);
 

@@ -34,6 +34,7 @@ void alm::gfx::ToneMappingRenderStage::Setup(RenderGraphBuilder& builder)
 void alm::gfx::ToneMappingRenderStage::Render(alm::rhi::CommandListHandle commandList)
 {
 	DeviceManager* deviceManager = GetDeviceManager();
+	DisplaySettings* displaySettings = deviceManager->GetDisplaySettings();
 	CommonResources* commonResources = deviceManager->GetCommonResources();
 
 	alm::rhi::TextureHandle inputTexture = m_RenderGraph->GetTexture(m_BloomResultTexture);
@@ -58,14 +59,15 @@ void alm::gfx::ToneMappingRenderStage::Render(alm::rhi::CommandListHandle comman
 		commandList->Dispatch(DivRoundUp(width, 16u), DivRoundUp(height, 16u), 1);
 	}
 	else
-	{
-		switch (deviceManager->GetColorSpace())
+	{		
+		switch (displaySettings->GetColorSpace())
 		{
 		case rhi::ColorSpace::SRGB:
 			commandList->BeginMarker("Tonemapping SDR");
 			commandList->SetPipelineState(m_TonemappingSDR_PSO.get());
 			break;
 		case rhi::ColorSpace::HDR10_ST2084:
+		case rhi::ColorSpace::HDR_LINEAR:
 			commandList->BeginMarker("Tonemapping HDR");
 			commandList->SetPipelineState(m_TonemappingHDR_PSO.get());
 			break;
@@ -73,11 +75,18 @@ void alm::gfx::ToneMappingRenderStage::Render(alm::rhi::CommandListHandle comman
 			assert(0);
 		}
 
+		const float paperWhite = displaySettings->GetPaperWhiteNits();
+		const float displayMax = displaySettings->GetColorCaps().MaxLuminanceNits;
+		const float maxOut = std::max(displayMax / paperWhite, 1.0f);
+		const float knee = 0.5f * maxOut;
+
 		interop::TonemapConstants shaderConstants;
 		shaderConstants.InputColorTextureDI = inputTexture->GetSampledView();
 		shaderConstants.InputExposureRatioTextureDI = exposureRatioTexture->GetSampledView();
 		shaderConstants.OutputTextureDI = outputTexture->GetStorageView();
 		shaderConstants.TextureDims = uint2{ width, height };
+		shaderConstants.HighlightKnee = knee;
+		shaderConstants.HighlightMax = maxOut;
 
 		commandList->PushComputeConstants(0, shaderConstants);
 		commandList->Dispatch(DivRoundUp(width, 16u), DivRoundUp(height, 16u), 1);
