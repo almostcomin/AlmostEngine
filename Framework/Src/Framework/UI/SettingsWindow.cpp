@@ -370,6 +370,9 @@ void alm::fw::SettingsWindow::BuildTonemappingSettings(float availWidth)
         ImGui::Separator();
         ImGui::Spacing();
 
+        const char* tonemappers[2] = { "ACES", "GT7" };
+        ImGui::Combo("Tonemapper", &m_UI.FrameworkData.Tonemapping.TonemapperIdx, tonemappers, 2);
+
         if (colorSpace != alm::rhi::ColorSpace::SRGB)
         {
             ImGui::SliderFloat("Paper White Nits", &m_UI.FrameworkData.Tonemapping.PaperWhiteNits, 0.f,

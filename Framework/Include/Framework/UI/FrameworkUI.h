@@ -106,6 +106,7 @@ public:
 		struct
 		{
 			bool Enabled = true;
+			int TonemapperIdx = 0; // ToneMappingRenderStage::Tonemapper (ACES, GT7)
 			float PaperWhiteNits = 203.f;
 		} Tonemapping;
 

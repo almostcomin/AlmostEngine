@@ -62,11 +62,10 @@ void alm::gfx::ToneMappingRenderStage::Render(alm::rhi::CommandListHandle comman
 	{
 		const bool hdr = m_ODTMode != 0;
 		commandList->BeginMarker(hdr ? "Tonemapping HDR" : "Tonemapping SDR");
-		commandList->SetPipelineState(m_TonemappingPSO[m_ODTMode].get());
+		commandList->SetPipelineState(m_TonemappingPSO.get());
 
-		// The paper white acts as a creative white exposure trim for the HDR paths: the ACES
-		// ODTs anchor mid gray at 10 nits, we anchor it at 18% of the paper white instead
-		// (36.5 nits with the 203 default), matching the engine's SDR brightness convention
+		// The paper white, normalized to the fixed 203 nits reference white (BT.2408):
+		// creative white exposure offset for ACES, physical anchor for GT7
 		const float paperWhite = displaySettings->GetPaperWhiteNits();
 
 		interop::TonemapConstants shaderConstants;
@@ -74,7 +73,7 @@ void alm::gfx::ToneMappingRenderStage::Render(alm::rhi::CommandListHandle comman
 		shaderConstants.InputExposureRatioTextureDI = exposureRatioTexture->GetSampledView();
 		shaderConstants.OutputTextureDI = outputTexture->GetStorageView();
 		shaderConstants.TextureDims = uint2{ width, height };
-		shaderConstants.CreativeWhiteScale = paperWhite * 0.18f / 10.0f;
+		shaderConstants.PaperWhiteScale = paperWhite / 203.0f;
 
 		commandList->PushComputeConstants(0, shaderConstants);
 		commandList->Dispatch(DivRoundUp(width, 16u), DivRoundUp(height, 16u), 1);
@@ -85,42 +84,15 @@ void alm::gfx::ToneMappingRenderStage::Render(alm::rhi::CommandListHandle comman
 
 void alm::gfx::ToneMappingRenderStage::OnAttached()
 {
-	DeviceManager* deviceManager = GetDeviceManager();
-	alm::gfx::ShaderFactory* shaderFactory = deviceManager->GetShaderFactory();
-	rhi::Device* device = deviceManager->GetDevice();
-
-	// Load shaders
-	{
-		for (uint32_t i = 0; i < 4; ++i)
-		{
-			m_TonemappingShader[i] = shaderFactory->LoadShader("ToneMapping_cs", rhi::ShaderType::Compute,
-				{ std::format("ODT_MODE={}", i) });
-		}
-	}
-
-	// Create PSOs
-	{
-		static constexpr const char* psoNames[4] = { 
-			"TonemappingSDR_PSO",
-			"Tonemapping1000Nits_PSO",
-			"Tonemapping2000Nits_PSO",
-			"Tonemapping4000Nits_PSO" };
-
-		for (uint32_t i = 0; i < 4; ++i)
-		{
-			m_TonemappingPSO[i] = device->CreateComputePipelineState(
-				rhi::ComputePipelineStateDesc{ m_TonemappingShader[i].get_weak() }, psoNames[i]);
-		}
-	}
-
 	UpdateODTMode();
+	RecreateTonemappingPSO();
 }
 
 void alm::gfx::ToneMappingRenderStage::UpdateODTMode()
 {
 	DisplaySettings* displaySettings = GetDeviceManager()->GetDisplaySettings();
-	m_ODTMode = 0;
 
+	uint32_t odtMode = 0;
 	if (displaySettings->GetColorSpace() != rhi::ColorSpace::SRGB)
 	{
 		// Pick the ACES HDR ODT variant (1000/2000/4000 nits) closest to the display's peak luminance
@@ -139,7 +111,47 @@ void alm::gfx::ToneMappingRenderStage::UpdateODTMode()
 			}
 		}
 
-		m_ODTMode = bestIdx + 1;
+		odtMode = bestIdx + 1;
+	}
+
+	if (odtMode != m_ODTMode)
+	{
+		m_ODTMode = odtMode;
+		RecreateTonemappingPSO();
+	}
+}
+
+void alm::gfx::ToneMappingRenderStage::RecreateTonemappingPSO()
+{
+	DeviceManager* deviceManager = GetDeviceManager();
+	rhi::Device* device = deviceManager->GetDevice();
+
+	// Load the new variant and create its PSO first, so a failure keeps the current one
+	auto shader = deviceManager->GetShaderFactory()->LoadShader("ToneMapping_cs", rhi::ShaderType::Compute,
+		{ std::format("ODT_MODE={}", m_ODTMode), std::format("TONEMAPPER={}", (uint32_t)m_Tonemapper) });
+	if (!shader)
+		return;
+
+	auto pso = device->CreateComputePipelineState(rhi::ComputePipelineStateDesc{ shader.get_weak() },
+		std::format("Tonemapping_{}_ODT{}_PSO", m_Tonemapper == Tonemapper::ACES ? "ACES" : "GT7", m_ODTMode));
+	if (!pso)
+		return;
+
+	if (m_TonemappingPSO)
+		device->ReleaseQueued(std::move(m_TonemappingPSO));
+	if (m_TonemappingShader)
+		device->ReleaseQueued(std::move(m_TonemappingShader));
+
+	m_TonemappingShader = std::move(shader);
+	m_TonemappingPSO = std::move(pso);
+}
+
+void alm::gfx::ToneMappingRenderStage::SetTonemapper(Tonemapper t)
+{
+	if (t != m_Tonemapper)
+	{
+		m_Tonemapper = t;
+		RecreateTonemappingPSO();
 	}
 }
 
@@ -152,9 +164,11 @@ void alm::gfx::ToneMappingRenderStage::OnBackbufferResize()
 
 void alm::gfx::ToneMappingRenderStage::OnDetached()
 {
-	for (uint32_t i = 0; i < 4; ++i)
-	{
-		m_TonemappingPSO[i] = nullptr;
-		m_TonemappingShader[i] = nullptr;
-	}
+	DeviceManager* deviceManager = GetDeviceManager();
+	rhi::Device* device = deviceManager->GetDevice();
+
+	if (m_TonemappingPSO)
+		device->ReleaseQueued(std::move(m_TonemappingPSO));
+	if (m_TonemappingShader)
+		device->ReleaseQueued(std::move(m_TonemappingShader));
 }

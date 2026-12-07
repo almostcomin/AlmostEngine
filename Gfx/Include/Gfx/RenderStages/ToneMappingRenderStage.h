@@ -13,9 +13,18 @@ class ToneMappingRenderStage : public RenderStage
 
 public:
 
+	enum class Tonemapper
+	{
+		ACES,
+		GT7
+	};
+
 	ToneMappingRenderStage();
 
 	void SetTonemappingEnabled(bool v) { m_TonemappingEnabled = v; }
+
+	void SetTonemapper(Tonemapper t);
+	Tonemapper GetTonemapper() const { return m_Tonemapper; }
 
 private:
 
@@ -25,8 +34,13 @@ private:
 	void OnDetached() override;
 	void OnBackbufferResize() override;
 
-	// Picks the ODT variant (SDR or HDR peak) from the current display capabilities
+	// Picks the ODT variant (SDR or HDR peak) from the current display capabilities,
+	// recreating the tonemapping PSO if it changed
 	void UpdateODTMode();
+
+	// Loads the shader variant for the current (tonemapper, ODT mode) combination and
+	// creates its PSO, releasing the previous ones deferred. Only one variant resident
+	void RecreateTonemappingPSO();
 
 private:
 
@@ -34,12 +48,13 @@ private:
 	RGTextureHandle m_BloomResultTexture;
 	RGTextureHandle m_ExposureRatioTexture;
 
-	rhi::ShaderOwner m_TonemappingShader[4];          // ODT_MODE 0..3 variants
-	rhi::ComputePipelineStateOwner m_TonemappingPSO[4];
+	rhi::ShaderOwner m_TonemappingShader;
+	rhi::ComputePipelineStateOwner m_TonemappingPSO;
 
+	Tonemapper m_Tonemapper = Tonemapper::ACES;
 	uint32_t m_ODTMode = 0;
 
 	bool m_TonemappingEnabled = true;
 };
 
-} // namespace st::gfx
+} // namespace alm::gfx

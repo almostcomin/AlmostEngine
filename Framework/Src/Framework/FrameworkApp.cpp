@@ -165,7 +165,6 @@ void alm::fw::FrameworkApp::RefreshUIData()
 	auto SSAORS = renderGraph->GetRenderStage<alm::gfx::SSAORenderStage>();
 	auto exposureRS = renderGraph->GetRenderStage<alm::gfx::ExposureRenderStage>();
 	auto tonemappingRS = renderGraph->GetRenderStage<alm::gfx::ToneMappingRenderStage>();
-	auto compositeRS = renderGraph->GetRenderStage<alm::gfx::CompositeRenderStage>();
 	auto& data = m_FrameworkUI->FrameworkData;
 
 	if (shadowmapRS)
@@ -222,8 +221,9 @@ void alm::fw::FrameworkApp::RefreshUIData()
 		data.Exposure.MiddleGrayNits = exposureRS->GetMiddleGray() * displaySettings->GetPaperWhiteNits();
 	}
 	
-	if (tonemappingRS && compositeRS)
+	if (tonemappingRS)
 	{
+		data.Tonemapping.TonemapperIdx = (int)tonemappingRS->GetTonemapper();
 		data.Tonemapping.PaperWhiteNits = displaySettings->GetPaperWhiteNits();
 	}
 }
@@ -1135,6 +1135,7 @@ void alm::fw::FrameworkApp::MainLoop()
 			if (tonemappingRS)
 			{
 				tonemappingRS->SetTonemappingEnabled(data.Tonemapping.Enabled);
+				tonemappingRS->SetTonemapper((alm::gfx::ToneMappingRenderStage::Tonemapper)data.Tonemapping.TonemapperIdx);
 			}
 			m_DeviceManager->GetDisplaySettings()->SetPaperWhiteNits(data.Tonemapping.PaperWhiteNits);
 		}

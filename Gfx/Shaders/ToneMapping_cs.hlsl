@@ -1,9 +1,11 @@
-// ALM_REQUIRE_VARIANT(ODT_MODE=0)
+// ALM_REQUIRE_VARIANT(ODT_MODE=0, TONEMAPPER=0)
 // ODT_MODE: 0 = SDR (sRGB fit), 1..3 = HDR ODT peaks 1000/2000/4000 nits
+// TONEMAPPER: 0 = ACES output transform, 1 = GT7 tone mapping
 
 #include "Interop/RenderResources.h"
 #include "BindlessRS.hlsli"
 #include "Common.hlsli"
+#include "Color.hlsli"
 
 //**********************************************************************
 // ACES 1.x output transform
@@ -436,6 +438,144 @@ float3 ODT_Rec2020_ToLinear(float3 oces)
 }
 
 //**********************************************************************
+// GT7 tone mapping
+//
+// Port of Polyphony Digital's sample implementation "gt7_tone_mapping.cpp"
+// (MIT, (c) 2025 Polyphony Digital Inc.), from the SIGGRAPH 2025 course
+// "Driving Toward Reality: Physically Based Tone Mapping and Perceptual
+// Fidelity in Gran Turismo 7". A color volume mapping operator: per-channel
+// curve blended with a hue-preserving UCS (ICtCp) scaled result.
+//
+// Frame-buffer convention: 1.0 = 100 nits of physical luminance.
+//**********************************************************************
+
+static const float GT7_REF_LUMINANCE = 100.0;   // cd/m^2 <-> 1.0 frame-buffer
+static const float GT7_CURVE_ALPHA = 0.25;
+static const float GT7_CURVE_GRAY_POINT = 0.538;
+static const float GT7_CURVE_LINEAR_SECTION = 0.444;
+static const float GT7_CURVE_TOE_STRENGTH = 1.28;
+static const float GT7_BLEND_RATIO = 0.6;
+static const float GT7_FADE_START = 0.98;
+static const float GT7_FADE_END = 1.16;
+
+float GT7InvEotfSt2084(float v)
+{
+    // Inverse EOTF for ST-2084 (PQ), operating on frame-buffer units
+    const float m1 = 0.1593017578125f;  // (2610 / 4096) / 4
+    const float m2 = 78.84375f;         // (2523 / 4096) * 128
+    const float c1 = 0.8359375f;        // 3424 / 4096
+    const float c2 = 18.8515625f;       // (2413 / 4096) * 32
+    const float c3 = 18.6875f;          // (2392 / 4096) * 32
+
+    float physical = v * GT7_REF_LUMINANCE;
+    float y = physical / 10000.0f;
+    float ym = pow(y, m1);
+    return exp2(m2 * (log2(c1 + c2 * ym) - log2(1.0f + c3 * ym)));
+}
+
+float GT7EotfSt2084(float n)
+{
+    // EOTF for ST-2084 (PQ), output in frame-buffer units
+    const float m1 = 0.1593017578125f;
+    const float m2 = 78.84375f;
+    const float c1 = 0.8359375f;
+    const float c2 = 18.8515625f;
+    const float c3 = 18.6875f;
+
+    float nn = clamp(n, 0.0, 1.0);
+    float np = pow(nn, 1.0 / m2);
+    float l = max(np - c1, 0.0f) / (c2 - c3 * np);
+    return pow(l, 1.0 / m1) * GT7_REF_LUMINANCE;
+}
+
+// Linear Rec.2020 in, ICtCp out (ITU-T T.302)
+float3 GT7RgbToICtCp(float3 rgb)
+{
+    float l = (rgb.r * 1688.0f + rgb.g * 2146.0f + rgb.b * 262.0f) / 4096.0f;
+    float m = (rgb.r * 683.0f + rgb.g * 2951.0f + rgb.b * 462.0f) / 4096.0f;
+    float s = (rgb.r * 99.0f + rgb.g * 309.0f + rgb.b * 3688.0f) / 4096.0f;
+
+    float lPQ = GT7InvEotfSt2084(l);
+    float mPQ = GT7InvEotfSt2084(m);
+    float sPQ = GT7InvEotfSt2084(s);
+
+    return float3((2048.0f * lPQ + 2048.0f * mPQ) / 4096.0f,
+                  (6610.0f * lPQ - 13613.0f * mPQ + 7003.0f * sPQ) / 4096.0f,
+                  (17933.0f * lPQ - 17390.0f * mPQ - 543.0f * sPQ) / 4096.0f);
+}
+
+// ICtCp in, linear Rec.2020 out (ITU-T T.302)
+float3 GT7ICtCpToRgb(float3 ictCp)
+{
+    float l = ictCp.x + 0.00860904f * ictCp.y + 0.11103f * ictCp.z;
+    float m = ictCp.x - 0.00860904f * ictCp.y - 0.11103f * ictCp.z;
+    float s = ictCp.x + 0.560031f * ictCp.y - 0.320627f * ictCp.z;
+
+    float lLin = GT7EotfSt2084(l);
+    float mLin = GT7EotfSt2084(m);
+    float sLin = GT7EotfSt2084(s);
+
+    return float3(max(3.43661f * lLin - 2.50645f * mLin + 0.0698454f * sLin, 0.0f),
+                  max(-0.79133f * lLin + 1.9836f * mLin - 0.192271f * sLin, 0.0f),
+                  max(-0.0259499f * lLin - 0.0989137f * mLin + 1.12486f * sLin, 0.0f));
+}
+
+// "GT Tone Mapping" curve with convergent shoulder (per channel)
+float GT7EvaluateCurve(float x, float peakFb)
+{
+    if (x < 0.0f)
+        return 0.0f;
+
+    // Pre-computed shoulder constants (GTToneMappingCurveV2::initializeCurve)
+    const float k = (GT7_CURVE_LINEAR_SECTION - 1.0f) / (GT7_CURVE_ALPHA - 1.0f);
+    const float kA = peakFb * GT7_CURVE_LINEAR_SECTION + peakFb * k;
+    const float kB = -peakFb * k * exp(GT7_CURVE_LINEAR_SECTION / k);
+    const float kC = -1.0f / (k * peakFb);
+
+    float weightLinear = smoothstep(0.0f, GT7_CURVE_GRAY_POINT, x);
+    float weightToe = 1.0f - weightLinear;
+
+    // Shoulder mapping for highlights
+    float shoulder = kA + kB * exp(x * kC);
+
+    if (x < GT7_CURVE_LINEAR_SECTION * peakFb)
+    {
+        float toeMapped = GT7_CURVE_GRAY_POINT * pow(x / GT7_CURVE_GRAY_POINT, GT7_CURVE_TOE_STRENGTH);
+        return weightToe * toeMapped + weightLinear * x;
+    }
+    else
+    {
+        return shoulder;
+    }
+}
+
+// GT7 tone mapping operator.
+// Input: linear Rec.2020 in frame-buffer units. Output: linear Rec.2020 in frame-buffer
+// units multiplied by outScale:
+//   SDR: outScale = 1/peakFb -> [0, 1], ready for the sRGB OETF
+//   HDR: outScale = 100/203  -> 1.0 = 203 nits (the engine's ToneMapped contract)
+float3 GT7ToneMapping(float3 rgb, float peakFb, float outScale)
+{
+    // Per-channel tone mapping ("skewed" color)
+    float3 skewedRgb = float3(GT7EvaluateCurve(rgb.r, peakFb),
+                              GT7EvaluateCurve(rgb.g, peakFb),
+                              GT7EvaluateCurve(rgb.b, peakFb));
+
+    // Hue-preserving UCS scaling
+    float3 ucs = GT7RgbToICtCp(rgb);
+    float3 skewedUcs = GT7RgbToICtCp(skewedRgb);
+
+    float targetUcs = GT7InvEotfSt2084(peakFb); // I of a gray at the target luminance
+    float chromaScale = 1.0f - smoothstep(GT7_FADE_START, GT7_FADE_END, ucs.x / targetUcs);
+
+    float3 scaledUcs = float3(skewedUcs.x, ucs.y * chromaScale, ucs.z * chromaScale);
+    float3 scaledRgb = GT7ICtCpToRgb(scaledUcs);
+
+    float3 blended = (1.0f - GT7_BLEND_RATIO) * skewedRgb + GT7_BLEND_RATIO * scaledRgb;
+    return min(blended, peakFb) * outScale;
+}
+
+//**********************************************************************
 // Tonemapper
 //**********************************************************************
 
@@ -443,6 +583,20 @@ float3 ODT_Rec2020_ToLinear(float3 oces)
 static const float ODTPeakScale = ODT_MODE == 1 ? 1000.0 / 203.0 :
                                   ODT_MODE == 2 ? 2000.0 / 203.0 :
                                   ODT_MODE == 3 ? 4000.0 / 203.0 : 1.0;
+
+// ACES creative trim: anchors mid gray at 18% of the paper white (the ACES ODTs
+// would put it at 10 nits)
+static const float ACESCreativeTrim = 203.0 * 0.18 / 10.0;
+
+// GT7 HDR peak in frame-buffer units (peak nits / 100)
+static const float GT7PeakFb = ODT_MODE >= 1 ? (ODTPeakScale * 203.0) / GT7_REF_LUMINANCE : 1.0;
+
+// GT7 output scale: HDR output normalized to 1.0 = 203 nits
+static const float GT7OutScale = GT7_REF_LUMINANCE / 203.0;
+
+// Input anchor: our exposed mid gray (0.18) lands on the curve's gray point (0.538 fb =
+// 53.8 nits with the 203 paper white), where Polyphony's auto-exposure expects it
+static const float GT7InputScale = GT7_CURVE_GRAY_POINT / 0.18;
 
 ConstantBuffer<interop::TonemapConstants> Constants : register(b0);
 
@@ -462,19 +616,39 @@ void main(uint3 DTid : SV_DispatchThreadID)
     color.rgb = ClampFP16(color.rgb); // FP16 max guard
     color.rgb = max(color.rgb, 0.0);
 
-#if ODT_MODE == 0
+#if TONEMAPPER == 0
+
+    // ============ ACES output transform ============
+
+  #if ODT_MODE == 0
     // SDR: fitted RRT+ODT for sRGB
     color.rgb = saturate(ACESFitted(color.rgb));
-#else
+  #else
     // HDR: full RRT + ODT for the display's peak luminance, normalized to the fixed
-    // 203 nits reference white
-
-    // Creative white trim: the paper white setting acts as an exposure offset. The ACES
-    // ODTs anchor mid gray at 10 nits; we anchor it at 18% of the paper white instead
-    color.rgb *= Constants.CreativeWhiteScale;
+    // 203 nits reference white. The paper white acts as a creative white exposure
+    // offset (the ACES ODTs would anchor mid gray at 10 nits)
+    color.rgb *= Constants.PaperWhiteScale * ACESCreativeTrim;
 
     float3 oces = RRT(mul(sRGB_2_AP0, color.rgb));
     color.rgb = ODT_Rec2020_ToLinear(oces) * ODTPeakScale;
+  #endif
+
+#else
+
+    // ============ GT7 tone mapping ============
+    // Scene (rec.709, 1.0 = paper white) -> linear rec.2020 at 100-nit frame-buffer scale,
+    // anchored so our mid gray hits the curve's gray point (see GT7InputScale)
+    float3 fb2020 = Rec709ToRec2020(color.rgb) * Constants.PaperWhiteScale * GT7InputScale;
+
+  #if ODT_MODE == 0
+    // SDR: peak at the paper white, output mapped to [0, 1] for the sRGB OETF
+    float sdrPeakFb = Constants.PaperWhiteScale * (203.0 / GT7_REF_LUMINANCE);
+    color.rgb = Rec2020ToRec709(GT7ToneMapping(fb2020, sdrPeakFb, 1.0f / sdrPeakFb));
+  #else
+    // HDR: peak at the ODT peak luminance, output normalized to 1.0 = 203 nits
+    color.rgb = GT7ToneMapping(fb2020, GT7PeakFb, GT7OutScale);
+  #endif
+
 #endif
 
     outputTexture[DTid.xy] = color;

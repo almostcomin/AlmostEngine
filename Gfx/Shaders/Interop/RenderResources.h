@@ -485,7 +485,7 @@ namespace interop
         TextureStorageViewIndex OutputTextureDI;
         uint _padding0;
         uint2 TextureDims;
-        float CreativeWhiteScale; // paper white nits over the 203 nits reference white
+        float PaperWhiteScale; // paper white nits over the 203 nits reference white
     };
 
     struct BuildLuminanceHistogramConstants
