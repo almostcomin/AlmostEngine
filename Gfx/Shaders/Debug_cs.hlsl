@@ -4,7 +4,7 @@
 #include "BindlessRS.hlsli"
 #include "Common.hlsli"
 
-#define S2S_FRAMEBUFFERSIZE() sceneConstants.ScreenResolution.xy
+#define S2S_FRAMEBUFFERSIZE() sceneConstants.ViewportResolution.xy
 #define S2S_MOUSEPOS() sceneConstants.MouseState.xy
 #define S2S_CAMERA_POS() sceneConstants.CamWorldPos.xyz
 #define S2S_NEAR() sceneConstants.CamZNear
@@ -74,36 +74,6 @@ void mainImage(out float4 fragColor, in float2 fragCoord, in float4 background, 
     fragColor = background;
     fragColor = lerp(fragColor, float4(context3d.dstColor.rgb, 1), context3d.dstColor.a);
     fragColor = fragColor * (1.0 - ui.dstColor.a) + ui.dstColor;
-    
-    //fragColor = background * (1.0 - ui.dstColor.a) + ui.dstColor;
-/*    
-    ContextGather ui;
-    s2h_init(ui, float2(fragCoord.x, S2S_FRAMEBUFFERSIZE().y - fragCoord.y));
-    s2h_setCursor(ui, float2(10, 10));
-    s2h_printLF(ui);
-    s2h_setScale(ui, 8.0);
-    s2h_printSpace(ui, 2.4);
-    ui.textColor.rgb = float3(1, 0, 0);
-    s2h_printTxt(ui, _S);
-    ui.textColor.rgb = float3(0, 1, 0);
-    s2h_printTxt(ui, _2);
-    ui.textColor.rgb = float3(0, 0, 1);
-    s2h_printTxt(ui, _H);
-    s2h_printLF(ui);
-    s2h_setScale(ui, 2.0);
-    s2h_printSpace(ui, 8.0);
-    ui.textColor.rgb = float3(0.5, 0.5, 0.5);
-    s2h_printTxt(ui, _S, _2, _H, _UNDERSCORE);
-    s2h_printTxt(ui, _V, _E, _R, _S);
-    s2h_printTxt(ui, _I, _O, _N, _COLON);
-    // We use "_S2H_VERSION" which is "static const uint",
-    // not "S2H_VERSION" as that is only supported on platforms that have
-    // a preprocessor (define support).
-    s2h_printInt(ui, _S2H_VERSION);
-    float3 linearc = backgroundLinear.rgb * (1.0f - ui.dstColor.a) + ui.dstColor.rgb;
-    //fragColor = float4(s2h_accurateLinearToSRGB(linearc), 1.0f);
-    fragColor = float4(linearc, 1.0f);
-*/
 }
 
 [RootSignature(BindlessRootSignature)]

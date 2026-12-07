@@ -90,7 +90,6 @@ void alm::gfx::TransmissiveRenderStage::Render(alm::rhi::CommandListHandle comma
 	shaderConstants.shadowMapDI = GetRenderView()->IsShadowmapValid() ? 
 		m_RenderGraph->GetTextureSampledView(m_ShadowmapTexture) : interop::TextureSampledViewIndex{};
 	shaderConstants.oneOverShadowmapResolution = shadowmapTex ? 1.f / shadowMapResolution : float2{ 0.f, 0.f };
-	shaderConstants.SSAO_DI = m_RenderGraph->GetTextureSampledView(m_AmbientOcclusionTexture);
 	shaderConstants.CloudsShadowmapDI = m_CloudsShadowmapTexture.IsValid() ?
 		m_RenderGraph->GetTextureSampledView(m_CloudsShadowmapTexture) : rhi::TextureSampledView{};
 	shaderConstants.instancesDI = GetRenderView()->GetCameraVisiblityBufferROView();

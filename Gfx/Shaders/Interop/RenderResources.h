@@ -293,7 +293,6 @@ namespace interop
         BufferUniformIndex sceneDI;         // SceneConstants
         TextureSampledViewIndex shadowMapDI;
         float2 oneOverShadowmapResolution;
-        TextureSampledViewIndex SSAO_DI;
         TextureSampledViewIndex CloudsShadowmapDI;
         BufferReadOnlyIndex instancesDI;    // array of uint32 (indices to SceneConstants::instanceBufferDI)
         BufferReadOnlyIndex payloadDI;      // InstancePayload
@@ -311,7 +310,6 @@ namespace interop
         BufferUniformIndex sceneDI;         // SceneConstants
         TextureSampledViewIndex shadowMapDI;
         float2 oneOverShadowmapResolution;
-        TextureSampledViewIndex SSAO_DI;
         TextureSampledViewIndex CloudsShadowmapDI;
         BufferReadOnlyIndex instancesDI;    // array of uint32 (indices to SceneConstants::instanceBufferDI)
         BufferReadOnlyIndex payloadDI;      // InstancePayload

@@ -266,6 +266,7 @@ void alm::gfx::RenderView::Render(double timeSec, float timeDeltaSec, const Mous
 	m_TimeSec = timeSec;
 	m_TimeDeltaSec = timeDeltaSec;
 	m_MouseState = mouseState;
+	m_MouseState.pos -= float2{ GetBackbufferViewport().first };
 
 	if (m_Camera && m_ResetPrevFrameCamera)
 	{

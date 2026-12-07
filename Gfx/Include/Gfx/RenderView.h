@@ -57,6 +57,7 @@ public:
 	// Set the backbuffer viewport to the entire backbuffer
 	void ResetBackbufferViewport();
 
+	// Returns { origin, size }
 	std::pair<uint2, uint2> GetBackbufferViewport() const { return { m_BackbufferViewportOrigin, m_BackbufferViewportSize }; }
 	const uint2& GetBackbufferViewportSize() const { return m_BackbufferViewportSize; }
 	uint2 GetBackbufferSize() const;
@@ -207,7 +208,7 @@ private:
 
 	double m_TimeSec;
 	float m_TimeDeltaSec;
-	MouseState m_MouseState;
+	MouseState m_MouseState; // Viewport relative
 
 	std::string m_DebugName;
 	DeviceManager* m_DeviceManager;

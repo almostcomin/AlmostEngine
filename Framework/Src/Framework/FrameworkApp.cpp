@@ -285,6 +285,12 @@ void alm::fw::FrameworkApp::HideArrow()
 void alm::fw::FrameworkApp::ShowNormal(const uint2& screenPos)
 {
 	auto* renderGraph = m_MainRenderView->GetRenderGraph().get();
+
+	const auto viewport = m_MainRenderView->GetBackbufferViewport();
+	const int2 vpPosI = glm::clamp(int2{ screenPos } - int2{ viewport.first },
+		int2{ 0 }, int2{ viewport.second } - int2{ 1 });
+	const uint2 vpPos{ vpPosI };
+
 	auto gBuffer2TexHandle = renderGraph->GetTextureHandle("GBuffer2");
 
 	if (!gBuffer2TexHandle)
@@ -344,8 +350,8 @@ void alm::fw::FrameworkApp::ShowNormal(const uint2& screenPos)
 
 			char* gBufferData = (char*)gBuffer2Buffer->Map();
 			gBufferData += copyReq.offset;
-			gBufferData += screenPos.y * copyReq.rowStride;
-			gBufferData += screenPos.x * sizeof(short4);
+			gBufferData += vpPos.y * copyReq.rowStride;
+			gBufferData += vpPos.x * sizeof(short4);
 
 			ushort4 pixelData = *(ushort4*)gBufferData;
 			gBuffer2Buffer->Unmap();
@@ -369,14 +375,14 @@ void alm::fw::FrameworkApp::ShowNormal(const uint2& screenPos)
 
 			char* linearDepthData = (char*)linearDepthBuffer->Map();
 			linearDepthData += copyReq.offset;
-			linearDepthData += screenPos.y * copyReq.rowStride;
-			linearDepthData += screenPos.x * sizeof(float);
+			linearDepthData += vpPos.y * copyReq.rowStride;
+			linearDepthData += vpPos.x * sizeof(float);
 			linearDepthBuffer->Unmap();
 
 			float depth = *(float*)linearDepthData;
 
 			worldPos = m_MainRenderView->GetCamera()->ScreenToWorldPos(
-				screenPos, depth, uint2{ linearDepthTexDesc.width, linearDepthTexDesc.height });
+				vpPos, depth, uint2{ linearDepthTexDesc.width, linearDepthTexDesc.height });
 
 			validPos = true;
 		}

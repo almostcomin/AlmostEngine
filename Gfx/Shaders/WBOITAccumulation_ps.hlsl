@@ -41,10 +41,6 @@ PS_OUTPUT main(PS_INPUT input, bool isFrontFace : SV_IsFrontFace)
     // Clouds shadow
     float cloudsShadowFactor = SampleCloudsShadow(StageConstants.CloudsShadowmapDI, surfacePosView.xyz, sceneData);
     
-    // Sample ambient occlusion
-    float2 screenUV = input.pos.xy * sceneData.InvViewportResolution;
-    float ambientOcclusion = SampleAmbientOcclusion(StageConstants.SSAO_DI, screenUV, surfaceMat.occlusion);
-    
     // Shade
     float3 diffuseRadiance = float3(0.0, 0.0, 0.0);
     float3 specularRadiance = float3(0.0, 0.0, 0.0);
@@ -53,7 +49,7 @@ PS_OUTPUT main(PS_INPUT input, bool isFrontFace : SV_IsFrontFace)
         surfaceMat,
         surfacePosView.xyz,
         shadowFactor * cloudsShadowFactor,
-        ambientOcclusion,
+        surfaceMat.occlusion,
         diffuseRadiance,
         specularRadiance);
 
