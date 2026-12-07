@@ -319,10 +319,14 @@ void alm::fw::SettingsWindow::BuildExposureSettings(float availWidth)
             ImGui::Spacing();
         }
 
-        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
-        ImGui::Text("Display middle gray: %.1f nits", exposure.MiddleGrayNits);
-        ImGui::PopStyleColor();
-        ImGui::Spacing();
+        alm::rhi::ColorSpace colorSpace = m_UI.GetDeviceManager()->GetDisplaySettings()->GetColorSpace();
+        if (colorSpace != alm::rhi::ColorSpace::SRGB)
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+            ImGui::Text("Display middle gray: %.1f nits", exposure.MiddleGrayNits);
+            ImGui::PopStyleColor();
+            ImGui::Spacing();
+        }
 
         if (exposure.ModeIdx == 1) // auto
         {
@@ -348,15 +352,29 @@ void alm::fw::SettingsWindow::BuildTonemappingSettings(float availWidth)
         alm::rhi::ColorSpace colorSpace = m_UI.GetDeviceManager()->GetDisplaySettings()->GetColorSpace();
         ImGui::SameLine(0.f, availWidth / 8);
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
-        TextRightAligned("Color Space: %s", colorSpace == alm::rhi::ColorSpace::HDR10_ST2084 ? "HDR10" : "SDR");
+        switch (colorSpace)
+        {
+        case alm::rhi::ColorSpace::SRGB:
+            TextRightAligned("Color Space: SDR");
+            break;
+        case alm::rhi::ColorSpace::HDR10_ST2084:
+            TextRightAligned("Color Space: HDR10");
+            break;
+        case alm::rhi::ColorSpace::HDR_LINEAR:
+            TextRightAligned("Color Space: scRGB");
+            break;
+        }
         ImGui::PopStyleColor();
 
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
 
-        ImGui::SliderFloat("Paper White Nits", &m_UI.FrameworkData.Tonemapping.PaperWhiteNits, 0.f,
-            m_UI.GetDeviceManager()->GetDisplaySettings()->GetColorCaps().MaxFullFrameLuminanceNits);
+        if (colorSpace != alm::rhi::ColorSpace::SRGB)
+        {
+            ImGui::SliderFloat("Paper White Nits", &m_UI.FrameworkData.Tonemapping.PaperWhiteNits, 0.f,
+                m_UI.GetDeviceManager()->GetDisplaySettings()->GetColorCaps().MaxFullFrameLuminanceNits);
+        }
     }
 }
 

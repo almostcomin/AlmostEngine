@@ -503,6 +503,7 @@ bool alm::fw::FrameworkApp::InitInternal()
 	const bool shadersDebug = GetStartupArgBool("shaders_debug").value_or(false);
 	const bool gpuDriven = GetStartupArgBool("gpu_driven").value_or(true);
 	const int displayID = GetStartupArgInt("display_id").value_or(-1);
+	const bool scRGB = GetStartupArgBool("scrgb").value_or(false);
 
 	LOG_INFO("   vsync:         {}", vSync);
 	LOG_INFO("   fps_cap:       {}", fpsCap);
@@ -510,6 +511,7 @@ bool alm::fw::FrameworkApp::InitInternal()
 	LOG_INFO("   shaders_debug: {}", shadersDebug);
 	LOG_INFO("   gpu_driven:    {}", gpuDriven);
 	LOG_INFO("   display_id:	{}", displayID);
+	LOG_INFO("   scrgb:			{}", scRGB);
 
 	LOG_INFO("Init SDL...");
 	{
@@ -602,6 +604,7 @@ bool alm::fw::FrameworkApp::InitInternal()
 			.FPSCap = fpsCap,
 			.ShadersDebug = shadersDebug,
 			.GPUDriven = gpuDriven,
+			.scRGB = scRGB,
 			.ForceSDR = false
 		};
 		alm::gfx::DeviceManager::InitResult result = m_DeviceManager->Init(initParams);

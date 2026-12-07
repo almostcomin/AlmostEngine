@@ -409,8 +409,9 @@ std::optional<alm::gfx::DisplayColorCaps> alm::gfx::dx12::DeviceManager::CreateS
 
     if (m_DeviceParams.SwapChainFormat == rhi::Format::UNKNOWN)
     {
-        m_DeviceParams.SwapChainFormat = m_DeviceParams.ForceSDR ? 
-            rhi::Format::SRGBA8_UNORM : rhi::Format::R10G10B10A2_UNORM;
+        m_DeviceParams.SwapChainFormat = m_DeviceParams.ForceSDR ?
+            rhi::Format::SRGBA8_UNORM :
+            (m_DeviceParams.scRGB ? rhi::Format::RGBA16_FLOAT : rhi::Format::R10G10B10A2_UNORM);
     }
 
     m_SwapChainDesc = {};
@@ -761,32 +762,35 @@ void alm::gfx::dx12::DeviceManager::SetColorSpace(DXGI_FORMAT swapChainFormat, b
 
     m_DxgiColorSpace = DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709; // fallback
 
-    DXGI_COLOR_SPACE_TYPE result;
-    switch (swapChainFormat)
+    if (allowHdr)
     {
-    case DXGI_FORMAT_R10G10B10A2_UNORM:
-        // This format is either HDR10 (ST.2084), or SDR (SRGB)
-        result = allowHdr ? DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 : DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
-        break;
-    case DXGI_FORMAT_R16G16B16A16_FLOAT:
-        // This format is HDR (Linear):
-        result = DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709;
-        break;
-    default:
-        // Anything else will be SDR (SRGB):
-        result = DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
-        break;
-    }
-
-    UINT colorSpaceSupport = 0;
-    if (SUCCEEDED(m_SwapChain->CheckColorSpaceSupport(result, &colorSpaceSupport)))
-    {
-        if (colorSpaceSupport & DXGI_SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT)
+        DXGI_COLOR_SPACE_TYPE result = DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
+        switch (swapChainFormat)
         {
-            HRESULT hr = m_SwapChain->SetColorSpace1(result);
-            if (SUCCEEDED(hr))
+        case DXGI_FORMAT_R10G10B10A2_UNORM:
+            // HDR10
+            result = DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
+            break;
+        case DXGI_FORMAT_R16G16B16A16_FLOAT:
+            // scRGB/FP16
+            result = DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709;
+            break;
+        default:
+            // Anything else will be SDR (SRGB):
+            result = DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
+            break;
+        }
+
+        UINT colorSpaceSupport = 0;
+        if (SUCCEEDED(m_SwapChain->CheckColorSpaceSupport(result, &colorSpaceSupport)))
+        {
+            if (colorSpaceSupport & DXGI_SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT)
             {
-                m_DxgiColorSpace = result;
+                HRESULT hr = m_SwapChain->SetColorSpace1(result);
+                if (SUCCEEDED(hr))
+                {
+                    m_DxgiColorSpace = result;
+                }
             }
         }
     }

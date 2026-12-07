@@ -94,9 +94,11 @@ public:
         int SwapChainSampleQuality = 0;
         int SwapChainBufferCount = 3;
         // Format can be forced setting it here. If UNKNOWN then will be set
-        // automatically to SRGBA8_UNORM (sdr) or R10G10B10A2_UNORM (hdr)
+        // automatically to SRGBA8_UNORM (sdr), R10G10B10A2_UNORM (hdr) or RGBA16_FLOAT (hdr scRGB)
         alm::rhi::Format SwapChainFormat = alm::rhi::Format::UNKNOWN;
-        bool ForceSDR = false; // Force SDR. Only works if SwapChainFormat is set to UNKNOWN.
+        bool scRGB = false;     // Prefer FP16 scRGB over HDR10 when HDR is available.
+                                // Only works if SwapChainFormat is UNKNOWN.
+        bool ForceSDR = false;  // Force SDR. Only works if SwapChainFormat is set to UNKNOWN.
 
         uint32_t RefreshRate = 0;           // 0 forces the native display's refresh rate
 
