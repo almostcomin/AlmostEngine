@@ -22,9 +22,9 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
 )
 {    
     ConstantBuffer<interop::SceneConstants> sceneData = ResourceDescriptorHeap[StageConstants.sceneDI];
-    StructuredBuffer<interop::InstanceTransformData> instancesTransformDataBuffer = ResourceDescriptorHeap[sceneData.instanceBufferDI];
-    StructuredBuffer<interop::MeshData> meshesDataBuffer = ResourceDescriptorHeap[sceneData.meshesBufferDI];
-    StructuredBuffer<interop::HeightmapPatchData> patchDataBuffer = ResourceDescriptorHeap[sceneData.patchDataBufferDI];
+    StructuredBuffer<interop::InstanceTransformData> instancesTransformDataBuffer = ResourceDescriptorHeap[sceneData.InstanceBufferDI];
+    StructuredBuffer<interop::MeshData> meshesDataBuffer = ResourceDescriptorHeap[sceneData.MeshesBufferDI];
+    StructuredBuffer<interop::HeightmapPatchData> patchDataBuffer = ResourceDescriptorHeap[sceneData.PatchDataBufferDI];
 
 #if GPU_CULL
     StructuredBuffer<interop::InstancePayload> payloadBuffer = ResourceDescriptorHeap[StageConstants.payloadDI];
@@ -62,9 +62,9 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
     // Transform
     float4 posWorld = mul(instanceTransformData.modelMatrix, float4(pos, 1.0f));
 #if SHADOW_MATRIX
-    float4 posClip = mul(sceneData.shadowMapWorldToClipMatrix, posWorld);
+    float4 posClip = mul(sceneData.ShadowMapWorldToClipMatrix, posWorld);
 #else
-    float4 posClip = mul(sceneData.camViewProjMatrix, posWorld);
+    float4 posClip = mul(sceneData.CamViewProjMatrix, posWorld);
 #endif
     
     // Output

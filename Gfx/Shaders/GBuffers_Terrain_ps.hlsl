@@ -24,8 +24,8 @@ typedef GBufferData PS_OUTPUT;
 PS_OUTPUT main(PS_INPUT input, bool isFrontFace : SV_IsFrontFace)
 {
     ConstantBuffer<interop::SceneConstants> sceneData = ResourceDescriptorHeap[StageConstants.sceneDI];
-    StructuredBuffer<interop::TerrainMaterialData> materialsBuffer = ResourceDescriptorHeap[sceneData.terrainMaterialsBufferDI];    
-    StructuredBuffer<interop::HeightmapPatchData> patchDataBuffer = ResourceDescriptorHeap[sceneData.patchDataBufferDI];
+    StructuredBuffer<interop::TerrainMaterialData> materialsBuffer = ResourceDescriptorHeap[sceneData.TerrainMaterialsBufferDI];    
+    StructuredBuffer<interop::HeightmapPatchData> patchDataBuffer = ResourceDescriptorHeap[sceneData.PatchDataBufferDI];
     
     interop::TerrainMaterialData matData = materialsBuffer[input.materialIndex];    
     interop::HeightmapPatchData patchData = patchDataBuffer[input.patchIndex];

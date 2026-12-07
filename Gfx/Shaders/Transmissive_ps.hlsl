@@ -24,7 +24,7 @@ struct PS_OUTPUT
 PS_OUTPUT main(PS_INPUT input, bool isFrontFace : SV_IsFrontFace)
 {
     ConstantBuffer<interop::SceneConstants> sceneData = ResourceDescriptorHeap[StageConstants.sceneDI];
-    StructuredBuffer<interop::MaterialData> materialsBuffer = ResourceDescriptorHeap[sceneData.materialsBufferDI];
+    StructuredBuffer<interop::MaterialData> materialsBuffer = ResourceDescriptorHeap[sceneData.MaterialsBufferDI];
         
     // Get surface material
     interop::MaterialData matData = materialsBuffer[input.materialIndex];
@@ -53,7 +53,7 @@ PS_OUTPUT main(PS_INPUT input, bool isFrontFace : SV_IsFrontFace)
     float cloudsShadowFactor = SampleCloudsShadow(StageConstants.CloudsShadowmapDI, surfacePosView.xyz, sceneData);
     
     // Sample ambient occlusion
-    float2 screenUV = input.pos.xy * sceneData.invScreenResolution;
+    float2 screenUV = input.pos.xy * sceneData.InvViewportResolution;
     float ambientOcclusion = SampleAmbientOcclusion(StageConstants.SSAO_DI, screenUV, surfaceMat.occlusion);
 
     // Shade

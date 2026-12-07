@@ -20,7 +20,7 @@ void main(PS_INPUT input)
 {
 #if ALPHA_TEST    
     ConstantBuffer<interop::SceneConstants> sceneData = ResourceDescriptorHeap[StageConstants.sceneDI];
-    StructuredBuffer<interop::MaterialData> materialsBuffer = ResourceDescriptorHeap[sceneData.materialsBufferDI];    
+    StructuredBuffer<interop::MaterialData> materialsBuffer = ResourceDescriptorHeap[sceneData.MaterialsBufferDI];    
     interop::MaterialData matData = materialsBuffer[input.materialIndex];
 
     float alpha = SampleBaseColorAlpha(input.uv, matData);

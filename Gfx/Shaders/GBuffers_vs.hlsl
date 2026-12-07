@@ -27,8 +27,8 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
     VS_OUTPUT output;
     
     ConstantBuffer<interop::SceneConstants> sceneData = ResourceDescriptorHeap[StageConstants.sceneDI];
-    StructuredBuffer<interop::InstanceTransformData> instancesTransformDataBuffer = ResourceDescriptorHeap[sceneData.instanceBufferDI];
-    StructuredBuffer<interop::MeshData> meshesDataBuffer = ResourceDescriptorHeap[sceneData.meshesBufferDI];
+    StructuredBuffer<interop::InstanceTransformData> instancesTransformDataBuffer = ResourceDescriptorHeap[sceneData.InstanceBufferDI];
+    StructuredBuffer<interop::MeshData> meshesDataBuffer = ResourceDescriptorHeap[sceneData.MeshesBufferDI];
                 
 #if GPU_CULL
     StructuredBuffer<interop::InstancePayload> payloadBuffer = ResourceDescriptorHeap[StageConstants.payloadDI];
@@ -61,16 +61,16 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
         
     // Transform
     float4 posWorld = mul(instanceTransformData.modelMatrix, float4(pos, 1.0f));
-    float4 posClip = mul(sceneData.camViewProjMatrix, posWorld);
+    float4 posClip = mul(sceneData.CamViewProjMatrix, posWorld);
         
     // Normal
     const float3x3 normalMatrix = (float3x3)transpose(instanceTransformData.inverseModelMatrix);
     float3 normalWorld = normalize(mul(normalMatrix, normal));
-    float3 normalView = normalize(mul((float3x3)sceneData.camViewMatrix, normalWorld));
+    float3 normalView = normalize(mul((float3x3)sceneData.CamViewMatrix, normalWorld));
     
     // Tangent
     float3 tangentWorld = normalize(mul(instanceTransformData.modelMatrix, float4(tangent.xyz, 0.0)).xyz);
-    float3 tangentView = normalize(mul((float3x3)sceneData.camViewMatrix, tangentWorld));
+    float3 tangentView = normalize(mul((float3x3)sceneData.CamViewMatrix, tangentWorld));
             
     output.pos = posClip;
     output.normal = normalView;

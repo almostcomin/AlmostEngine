@@ -19,7 +19,7 @@ VS_OUTPUT main(uint vertexID : SV_VertexID)
     interop::GridVertex vertex = gridVertices[vertexID];
 
     VS_OUTPUT o;
-    o.pos = mul(sceneData.camViewProjMatrix, float4(vertex.pos, 1.0));
+    o.pos = mul(sceneData.CamViewProjMatrix, float4(vertex.pos, 1.0));
     o.worldPos = vertex.pos;
     o.colorIdx = vertex.colorIdx;
     return o;

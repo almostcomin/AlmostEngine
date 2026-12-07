@@ -4,11 +4,11 @@
 #include "BindlessRS.hlsli"
 #include "Common.hlsli"
 
-#define S2S_FRAMEBUFFERSIZE() sceneConstants.screenResolution.xy
-#define S2S_MOUSEPOS() sceneConstants.mouseState.xy
-#define S2S_CAMERA_POS() sceneConstants.camWorldPos.xyz
-#define S2S_NEAR() sceneConstants.camZNear
-#define S2S_INV_VIEW_PROJECTION() sceneConstants.invCamViewProjMatrix
+#define S2S_FRAMEBUFFERSIZE() sceneConstants.ScreenResolution.xy
+#define S2S_MOUSEPOS() sceneConstants.MouseState.xy
+#define S2S_CAMERA_POS() sceneConstants.CamWorldPos.xyz
+#define S2S_NEAR() sceneConstants.CamZNear
+#define S2S_INV_VIEW_PROJECTION() sceneConstants.InvCamViewProjMatrix
 
 ConstantBuffer<interop::DebugStageS2H> Constants : register(b0);
 

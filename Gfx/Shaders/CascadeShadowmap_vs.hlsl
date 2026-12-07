@@ -27,8 +27,8 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
     VS_OUTPUT output;
 
     ConstantBuffer<interop::SceneConstants> sceneData = ResourceDescriptorHeap[StageConstants.sceneDI];
-    StructuredBuffer<interop::InstanceTransformData> instancesTransformDataBuffer = ResourceDescriptorHeap[sceneData.instanceBufferDI];
-    StructuredBuffer<interop::MeshData> meshesDataBuffer = ResourceDescriptorHeap[sceneData.meshesBufferDI];
+    StructuredBuffer<interop::InstanceTransformData> instancesTransformDataBuffer = ResourceDescriptorHeap[sceneData.InstanceBufferDI];
+    StructuredBuffer<interop::MeshData> meshesDataBuffer = ResourceDescriptorHeap[sceneData.MeshesBufferDI];
     
 #if GPU_CULL
     StructuredBuffer<interop::InstancePayload> payloadBuffer = ResourceDescriptorHeap[StageConstants.payloadDI];
@@ -62,7 +62,7 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
         
     // Transform
     float4 posWorld = mul(instanceTransformData.modelMatrix, float4(pos, 1.0f));    
-    float4 posClip = mul(sceneData.shadowMapWorldToClipMatrix, posWorld);
+    float4 posClip = mul(sceneData.ShadowMapWorldToClipMatrix, posWorld);
     output.pos = posClip;
 
 #if ALPHA_TEST    

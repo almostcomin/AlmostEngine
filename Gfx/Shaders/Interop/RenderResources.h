@@ -205,57 +205,59 @@ namespace interop
     // TODO: Split this in two buffers: Per scene & per render-view
     struct SceneConstants
     {
-        float2 screenResolution;
-        float2 invScreenResolution;
-        float aspect;
-        float time;
-        float deltaTime;
-        uint _padding0;
-        float4 mouseState;                      // .xy pos, .zw: leftBtn, rightBtn
+        float2 ScreenResolution;
+        float2 InvScreenResolution;
+        float2 ViewportResolution;
+        float2 InvViewportResolution;
+        float ScreenAspect;
+        float ViewportAspect;
+        float Time;
+        float DeltaTime;
+        float4 MouseState;                      // .xy pos, .zw: leftBtn, rightBtn
 
         // Camera
-        float4x4 camViewProjMatrix;             // offset 12
-        float4x4 invCamViewProjMatrix;          // offset 28
-        float4x4 camViewMatrix;                 // offset 44
-        float4x4 invCamViewMatrix;              // offset 60
-        float4x4 camProjMatrix;                 // offset 76
-        float4x4 invCamProjMatrix;              // offset 92
-        float3 camWorldPos;                     // offset 108
-        float camZNear;
-        float4 frustumPlanes[6];                // offset 112
+        float4x4 CamViewProjMatrix;             // offset 12
+        float4x4 InvCamViewProjMatrix;          // offset 28
+        float4x4 CamViewMatrix;                 // offset 44
+        float4x4 InvCamViewMatrix;              // offset 60
+        float4x4 CamProjMatrix;                 // offset 76
+        float4x4 InvCamProjMatrix;              // offset 92
+        float3 CamWorldPos;                     // offset 108
+        float CamZNear;
+        float4 FrustumPlanes[6];                // offset 112
 
         // Shadomap matrices
-        float4x4 shadowMapWorldToClipMatrix;    // offset 136
-        float4x4 shadowMapViewToClipMatrix;     // offset 152
-        float4 shadowCasterPlanes[6];           // offset 112
+        float4x4 ShadowMapWorldToClipMatrix;    // offset 136
+        float4x4 ShadowMapViewToClipMatrix;     // offset 152
+        float4 ShadowCasterPlanes[6];           // offset 112
         // Clouds shadowmap
         float4x4 CloudsShadowmapWorldToClipMatrix;
         float3 CloudsShadowmapSunPosition;
-        uint _padding1;
+        uint _padding0;
 
         // Sky/ambient light
-        float4 ambientTop;      // rgb
-        float4 ambientBottom;   // rgb
+        float4 AmbientTop;      // rgb
+        float4 AmbientBottom;   // rgb
 
         // Lights
-        uint mainDirLightEnabled;
-        uint3 _padding2;
-        DirLightData mainDirLight;
-        uint dirLightCount;
-        BufferReadOnlyIndex dirLightsDataDI;    // DirLightData
-        uint pointLightCount;
-        BufferReadOnlyIndex pointLightsDataDI;  // PointLightData
-        uint spotLightCount;
-        BufferReadOnlyIndex spotLightsDataDI;   // SpotLightData
+        uint MainDirLightEnabled;
+        uint3 _padding1;
+        DirLightData MainDirLight;
+        uint DirLightCount;
+        BufferReadOnlyIndex DirLightsDataDI;    // DirLightData
+        uint PointLightCount;
+        BufferReadOnlyIndex PointLightsDataDI;  // PointLightData
+        uint SpotLightCount;
+        BufferReadOnlyIndex SpotLightsDataDI;   // SpotLightData
 
         // Global descriptors indices
-        BufferReadOnlyIndex instanceBufferDI;   // InstanceTransformData
-        BufferReadOnlyIndex meshesBufferDI;     // MeshData
-        BufferReadOnlyIndex materialsBufferDI;  // MaterialData
-        BufferReadOnlyIndex terrainMaterialsBufferDI; // TerrainMaterialData
-        BufferReadOnlyIndex patchDataBufferDI;  // HeightmapPatchData
+        BufferReadOnlyIndex InstanceBufferDI;   // InstanceTransformData
+        BufferReadOnlyIndex MeshesBufferDI;     // MeshData
+        BufferReadOnlyIndex MaterialsBufferDI;  // MaterialData
+        BufferReadOnlyIndex TerrainMaterialsBufferDI; // TerrainMaterialData
+        BufferReadOnlyIndex PatchDataBufferDI;  // HeightmapPatchData
 
-        TextureSampledViewIndex exposureFactorTextureDI;
+        TextureSampledViewIndex ExposureFactorTextureDI;
 
         uint IBLEnabled;
         TextureSampledViewIndex IBLLambCubemapTextureDI;

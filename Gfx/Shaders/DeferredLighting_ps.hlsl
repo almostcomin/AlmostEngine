@@ -39,7 +39,7 @@ float4 main(PS_INPUT input) : SV_Target
     MaterialSample surfaceMat = DecodeGBuffers(gbuffers);
 
     // World pos reconstruction
-    float4 surfacePosView = PosReconstruction(input.uv, depth, sceneData.invCamProjMatrix);
+    float4 surfacePosView = PosReconstruction(input.uv, depth, sceneData.InvCamProjMatrix);
     
     // Sample cascade shadowmap
     float shadowFactor = SampleMainDirLightShadowmap(
@@ -64,7 +64,7 @@ float4 main(PS_INPUT input) : SV_Target
         specularRadiance);
     
     float3 color = diffuseRadiance + specularRadiance + surfaceMat.emissiveColor;
-    color = ApplyExposure(color, sceneData.exposureFactorTextureDI);
+    color = ApplyExposure(color, sceneData.ExposureFactorTextureDI);
     color = ClampFP16(color); // FP16 max guard
     
     return float4(color, 1.0);

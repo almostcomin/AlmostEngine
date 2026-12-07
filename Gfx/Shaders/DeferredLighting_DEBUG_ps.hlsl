@@ -72,7 +72,7 @@ float4 main(PS_INPUT input) : SV_Target
     }
     else if (Constants.MaterialChannel == MaterialChannel_NormalMap)
     {
-        color = mul((float3x3)sceneData.invCamViewMatrix, surfaceMat.normal) * 0.5 + 0.5;
+        color = mul((float3x3)sceneData.InvCamViewMatrix, surfaceMat.normal) * 0.5 + 0.5;
     }
     else if (Constants.MaterialChannel == MaterialChannel_OcclusionMap)
     {
@@ -99,17 +99,17 @@ float4 main(PS_INPUT input) : SV_Target
     {
         color = 1.0;
         float depth = sceneDepth.SampleLevel(pointClampSampler, input.uv, 0).r;
-        float4 surfacePosView = PosReconstruction(input.uv, depth, sceneData.invCamProjMatrix);
+        float4 surfacePosView = PosReconstruction(input.uv, depth, sceneData.InvCamProjMatrix);
         
         if (Constants.shadowMapDI != INVALID_DESCRIPTOR_INDEX)
         {
             Texture2D shadowMap = ResourceDescriptorHeap[Constants.shadowMapDI];
             color = SampleShadowMapPoissonDisk16(
-                surfacePosView, sceneData.shadowMapViewToClipMatrix, shadowMap, Constants.oneOverShadowmapResolution, 2.0);
+                surfacePosView, sceneData.ShadowMapViewToClipMatrix, shadowMap, Constants.oneOverShadowmapResolution, 2.0);
         }
     }
     
-    color = ApplyExposure(color, sceneData.exposureFactorTextureDI);
+    color = ApplyExposure(color, sceneData.ExposureFactorTextureDI);
     color = ClampFP16(color); // FP16 max guard
     
     return float4(color, 1.0);

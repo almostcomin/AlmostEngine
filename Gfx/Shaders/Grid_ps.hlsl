@@ -37,7 +37,7 @@ float4 main(PS_INPUT input) : SV_Target
         break;
     }
 
-    float dist = distance(input.worldPos, sceneData.camWorldPos);
+    float dist = distance(input.worldPos, sceneData.CamWorldPos);
     if (dist > Constants.cutDistance)
         discard;
 

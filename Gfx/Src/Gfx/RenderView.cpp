@@ -367,13 +367,18 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 	*sceneShaderConstant = {};
 
 	const float2 screenResolution = float2{ GetBackbufferSize() };
-	sceneShaderConstant->screenResolution = screenResolution;
-	sceneShaderConstant->invScreenResolution = 1.0f / screenResolution;	
-	sceneShaderConstant->aspect = screenResolution.x / screenResolution.y;
+	const float2 viewportResolution = float2{ GetBackbufferViewportSize() };
 
-	sceneShaderConstant->time = m_TimeSec;
-	sceneShaderConstant->deltaTime = m_TimeDeltaSec;
-	sceneShaderConstant->mouseState = float4{
+	sceneShaderConstant->ScreenResolution = screenResolution;
+	sceneShaderConstant->InvScreenResolution = 1.f / screenResolution;	
+	sceneShaderConstant->ViewportResolution = viewportResolution;
+	sceneShaderConstant->InvViewportResolution = 1.f / viewportResolution;
+	sceneShaderConstant->ScreenAspect = screenResolution.x / screenResolution.y;
+	sceneShaderConstant->ViewportAspect = viewportResolution.x / viewportResolution.y;
+
+	sceneShaderConstant->Time = m_TimeSec;
+	sceneShaderConstant->DeltaTime = m_TimeDeltaSec;
+	sceneShaderConstant->MouseState = float4{
 		m_MouseState.pos.x, m_MouseState.pos.y,
 		m_MouseState.leftButton ? 1.f : 0.f,
 		m_MouseState.rightButton ? 1.f : 0.f
@@ -382,40 +387,40 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 	// Camera
 	if (m_Camera)
 	{
-		sceneShaderConstant->camViewProjMatrix = m_Camera->GetViewProjectionMatrix();
-		sceneShaderConstant->camViewMatrix = m_Camera->GetViewMatrix();
-		sceneShaderConstant->camProjMatrix = m_Camera->GetProjectionMatrix();
-		sceneShaderConstant->camWorldPos = m_Camera->GetPosition();
-		sceneShaderConstant->camZNear = m_Camera->GetZNear();
+		sceneShaderConstant->CamViewProjMatrix = m_Camera->GetViewProjectionMatrix();
+		sceneShaderConstant->CamViewMatrix = m_Camera->GetViewMatrix();
+		sceneShaderConstant->CamProjMatrix = m_Camera->GetProjectionMatrix();
+		sceneShaderConstant->CamWorldPos = m_Camera->GetPosition();
+		sceneShaderConstant->CamZNear = m_Camera->GetZNear();
 		const math::frustum3f& frustumPlanes = m_CameraFrustum;
 		for (int i = 0; i < 6; ++i)
 		{
-			sceneShaderConstant->frustumPlanes[i] = float4{ frustumPlanes[i] };
+			sceneShaderConstant->FrustumPlanes[i] = float4{ frustumPlanes[i] };
 		}
 		for (int i = 0; i < 6; ++i)
 		{
-			sceneShaderConstant->shadowCasterPlanes[i] = float4{ m_ShadowCullPlanes[i] };
+			sceneShaderConstant->ShadowCasterPlanes[i] = float4{ m_ShadowCullPlanes[i] };
 		}
 	}
 	else
 	{
-		sceneShaderConstant->camViewProjMatrix = float4x4{ 1.f };
-		sceneShaderConstant->camViewMatrix = float4x4{ 1.f };
-		sceneShaderConstant->camProjMatrix = float4x4{ 1.f };
-		sceneShaderConstant->camWorldPos = float3{ 0.f };
-		sceneShaderConstant->camZNear = 0.f;
+		sceneShaderConstant->CamViewProjMatrix = float4x4{ 1.f };
+		sceneShaderConstant->CamViewMatrix = float4x4{ 1.f };
+		sceneShaderConstant->CamProjMatrix = float4x4{ 1.f };
+		sceneShaderConstant->CamWorldPos = float3{ 0.f };
+		sceneShaderConstant->CamZNear = 0.f;
 		for (int i = 0; i < 6; ++i)
 		{
-			sceneShaderConstant->frustumPlanes[i] = float4{ 0.f, 0.f, 0.f, 0.f };
+			sceneShaderConstant->FrustumPlanes[i] = float4{ 0.f, 0.f, 0.f, 0.f };
 		}
 		for (int i = 0; i < 6; ++i)
 		{
-			sceneShaderConstant->shadowCasterPlanes[i] = float4{ 0.f, 0.f, 0.f, 0.f };
+			sceneShaderConstant->ShadowCasterPlanes[i] = float4{ 0.f, 0.f, 0.f, 0.f };
 		}
 	}
-	sceneShaderConstant->invCamViewProjMatrix = glm::inverse(sceneShaderConstant->camViewProjMatrix);
-	sceneShaderConstant->invCamViewMatrix = glm::inverse(sceneShaderConstant->camViewMatrix);
-	sceneShaderConstant->invCamProjMatrix = glm::inverse(sceneShaderConstant->camProjMatrix);
+	sceneShaderConstant->InvCamViewProjMatrix = glm::inverse(sceneShaderConstant->CamViewProjMatrix);
+	sceneShaderConstant->InvCamViewMatrix = glm::inverse(sceneShaderConstant->CamViewMatrix);
+	sceneShaderConstant->InvCamProjMatrix = glm::inverse(sceneShaderConstant->CamProjMatrix);
 
 	// Scene data
 	if (m_Scene)
@@ -424,8 +429,8 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 		const AtmosphereConfig* atmos = m_Scene->GetAtmosphereConfig();
 		// ShadowMap matrices
 		{
-			sceneShaderConstant->shadowMapWorldToClipMatrix = m_ShadowMapWorldToClipMatrix;
-			sceneShaderConstant->shadowMapViewToClipMatrix = m_ViewToShadowMapClipMatrix;
+			sceneShaderConstant->ShadowMapWorldToClipMatrix = m_ShadowMapWorldToClipMatrix;
+			sceneShaderConstant->ShadowMapViewToClipMatrix = m_ViewToShadowMapClipMatrix;
 		}
 
 		// Clouds
@@ -440,9 +445,9 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 		// Ambient
 		{
 			const float sunIlluminance = sunEnabled ? atmos->Sun->GetIlluminance() : 0.f;
-			sceneShaderConstant->ambientTop =
+			sceneShaderConstant->AmbientTop =
 				float4{ atmos->Ambient.SkyColor * atmos->Ambient.Intensity * sunIlluminance, 0.f };
-			sceneShaderConstant->ambientBottom =
+			sceneShaderConstant->AmbientBottom =
 				float4{ atmos->Ambient.GroundColor * atmos->Ambient.Intensity * sunIlluminance, 0.f };
 		}
 
@@ -450,28 +455,28 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 		{
 			if (sunEnabled)
 			{
-				sceneShaderConstant->mainDirLightEnabled = true;
-				sceneShaderConstant->mainDirLight.viewSpaceDirection =
+				sceneShaderConstant->MainDirLightEnabled = true;
+				sceneShaderConstant->MainDirLight.viewSpaceDirection =
 					glm::normalize(m_Camera->GetViewMatrix() * float4{ atmos->Sun->GetDirection(), 0.f });
-				sceneShaderConstant->mainDirLight.illuminance = atmos->Sun->GetIlluminance();
-				sceneShaderConstant->mainDirLight.color = atmos->Sun->GetColor();
-				sceneShaderConstant->mainDirLight.tanHalfAngularSize = glm::tan(glm::radians(atmos->Sun->GetAngularSizeDeg()) / 2.f);
+				sceneShaderConstant->MainDirLight.illuminance = atmos->Sun->GetIlluminance();
+				sceneShaderConstant->MainDirLight.color = atmos->Sun->GetColor();
+				sceneShaderConstant->MainDirLight.tanHalfAngularSize = glm::tan(glm::radians(atmos->Sun->GetAngularSizeDeg()) / 2.f);
 			}
 			else
 			{
-				sceneShaderConstant->mainDirLightEnabled = false;
-				sceneShaderConstant->mainDirLight.viewSpaceDirection = float3{ 0.f };
-				sceneShaderConstant->mainDirLight.illuminance = 0.f;
-				sceneShaderConstant->mainDirLight.color = float3{ 0.f };
-				sceneShaderConstant->mainDirLight.tanHalfAngularSize = 0.f;
+				sceneShaderConstant->MainDirLightEnabled = false;
+				sceneShaderConstant->MainDirLight.viewSpaceDirection = float3{ 0.f };
+				sceneShaderConstant->MainDirLight.illuminance = 0.f;
+				sceneShaderConstant->MainDirLight.color = float3{ 0.f };
+				sceneShaderConstant->MainDirLight.tanHalfAngularSize = 0.f;
 			}
 
-			sceneShaderConstant->dirLightCount = m_DirLightsVisibleCount;
-			sceneShaderConstant->dirLightsDataDI = m_DirLightsVisibleBuffer.GetReadOnlyView();
-			sceneShaderConstant->pointLightCount = m_PointLightsVisibleCount;
-			sceneShaderConstant->pointLightsDataDI = m_PointLightsVisibleBuffer.GetReadOnlyView();
-			sceneShaderConstant->spotLightCount = m_SpotLightsVisibleCount;
-			sceneShaderConstant->spotLightsDataDI = m_SpotLightsVisibleBuffer.GetReadOnlyView();;
+			sceneShaderConstant->DirLightCount = m_DirLightsVisibleCount;
+			sceneShaderConstant->DirLightsDataDI = m_DirLightsVisibleBuffer.GetReadOnlyView();
+			sceneShaderConstant->PointLightCount = m_PointLightsVisibleCount;
+			sceneShaderConstant->PointLightsDataDI = m_PointLightsVisibleBuffer.GetReadOnlyView();
+			sceneShaderConstant->SpotLightCount = m_SpotLightsVisibleCount;
+			sceneShaderConstant->SpotLightsDataDI = m_SpotLightsVisibleBuffer.GetReadOnlyView();;
 		}
 
 		// IBL
@@ -488,13 +493,13 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 		// Data buffers
 		const alm::gfx::GpuSceneBuffers* gpuSceneBuffers = m_DeviceManager->GetGpuSceneBuffers();
 
-		sceneShaderConstant->instanceBufferDI = gpuSceneBuffers->GetInstancesBufferView(m_Scene->GetGpuSceneBuffersHandle());
-		sceneShaderConstant->meshesBufferDI = gpuSceneBuffers->GetMeshesBufferView();
-		sceneShaderConstant->materialsBufferDI = gpuSceneBuffers->GetMaterialsBufferView();
-		sceneShaderConstant->patchDataBufferDI = gpuSceneBuffers->GetHeightmapPatchDataBufferView(m_Scene->GetGpuSceneBuffersHandle());
-		sceneShaderConstant->terrainMaterialsBufferDI = gpuSceneBuffers->GetTerrainMaterialsBufferView();
+		sceneShaderConstant->InstanceBufferDI = gpuSceneBuffers->GetInstancesBufferView(m_Scene->GetGpuSceneBuffersHandle());
+		sceneShaderConstant->MeshesBufferDI = gpuSceneBuffers->GetMeshesBufferView();
+		sceneShaderConstant->MaterialsBufferDI = gpuSceneBuffers->GetMaterialsBufferView();
+		sceneShaderConstant->PatchDataBufferDI = gpuSceneBuffers->GetHeightmapPatchDataBufferView(m_Scene->GetGpuSceneBuffersHandle());
+		sceneShaderConstant->TerrainMaterialsBufferDI = gpuSceneBuffers->GetTerrainMaterialsBufferView();
 	}
-	sceneShaderConstant->exposureFactorTextureDI = GetPrevExposureSampledView();
+	sceneShaderConstant->ExposureFactorTextureDI = GetPrevExposureSampledView();
 
 	m_SceneConstants.Unmap();
 }

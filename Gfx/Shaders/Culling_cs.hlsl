@@ -71,7 +71,7 @@ bool StageInstance(
         return false;
     
     float3 center = cullData.BoundsSphere.xyz;
-    float distSq = dot(center - sceneConstants.camWorldPos, center - sceneConstants.camWorldPos);
+    float distSq = dot(center - sceneConstants.CamWorldPos, center - sceneConstants.CamWorldPos);
     
     staged[idx].key = ~asuint(distSq); // far -> near
     staged[idx].indexCount = bte.IndexCount;
@@ -122,7 +122,7 @@ void main(uint DTid : SV_DispatchThreadID)
     InterlockedAdd(stats[0].Buckets[bte.BucketIdx].CameraTotalInstances, 1);
     InterlockedAdd(stats[0].Buckets[bte.BucketIdx].CameraTotalPrimitives, bte.IndexCount / 3);
 #endif
-    if (TestSphereFrustum(sceneConstants.frustumPlanes, cullData.BoundsSphere))
+    if (TestSphereFrustum(sceneConstants.FrustumPlanes, cullData.BoundsSphere))
     {
         if (!backToFront || !StageInstance(sceneConstants, cullData, bte, DTid, stagedTransmissive, stagedTransmissiveCount))
         {
@@ -141,7 +141,7 @@ void main(uint DTid : SV_DispatchThreadID)
         InterlockedAdd(stats[0].Buckets[bte.BucketIdx].ShadowTotalPrimitives, bte.IndexCount / 3);
 #endif
         if ((cullData.Flags & RF_CAST_SHADOWS) &&
-            TestSphereFrustum(sceneConstants.shadowCasterPlanes, cullData.BoundsSphere))
+            TestSphereFrustum(sceneConstants.ShadowCasterPlanes, cullData.BoundsSphere))
         {
             Scatter(shadowArgs, shadowPayload, bte, cullData.BatchIndex, DTid);
 #if RETRIEVE_STATS
