@@ -40,19 +40,20 @@ float4 main(PS_INPUT input) : SV_Target
     }
     else
     {
-        // https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12HDR/src/presentPS.hlsl
-        const float st2084max = 10000.0;
-        const float uiReferenceWhiteNits = 203.0f;
-        const float3 nits = lerp(sceneColor.rgb * Constants.paperWhiteNits, uiColor.rgb * uiReferenceWhiteNits, uiColor.a);
+        // The tone mapper outputs display-linear values normalized to the fixed 203 nits
+        // reference white (BT.2408), in Rec.2020 primaries for both HDR paths
+        const float referenceWhiteNits = 203.0f;
+        const float3 uiNits = uiColor.rgb * referenceWhiteNits;
+
         if (Constants.colorSpace == COLOR_SPACE_HDR10_ST2084)
         {
-	        // The input is in Rec.709, but the display is Rec.2020
-            color.rgb = Rec709ToRec2020(nits / st2084max);
-            // Apply the ST.2084 curve to the result.
-            color.rgb = LinearToST2084(color.rgb);
+            // Blend the scene (already Rec.2020) with the UI (Rec.709) in nits, then PQ encode
+            const float3 nits = lerp(sceneColor.rgb * referenceWhiteNits, Rec709ToRec2020(uiNits), uiColor.a);
+            color.rgb = LinearToST2084(nits / 10000.0);
         }
-        else // COLOR_SPACE_HDR_LINEAR: scRGB, 1.0 = 80 nits
+        else // COLOR_SPACE_HDR_LINEAR: scRGB backbuffer is Rec.709 linear with 1.0 = 80 nits
         {
+            const float3 nits = lerp(Rec2020ToRec709(sceneColor.rgb) * referenceWhiteNits, uiNits, uiColor.a);
             color.rgb = nits / 80.0;
         }
     }

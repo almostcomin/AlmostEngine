@@ -23,6 +23,10 @@ private:
 	void Render(alm::rhi::CommandListHandle commandList) override;
 	void OnAttached() override;
 	void OnDetached() override;
+	void OnBackbufferResize() override;
+
+	// Picks the ODT variant (SDR or HDR peak) from the current display capabilities
+	void UpdateODTMode();
 
 private:
 
@@ -30,11 +34,10 @@ private:
 	RGTextureHandle m_BloomResultTexture;
 	RGTextureHandle m_ExposureRatioTexture;
 
-	rhi::ShaderOwner m_TonemappingSDR_CS;
-	rhi::ComputePipelineStateOwner m_TonemappingSDR_PSO;
+	rhi::ShaderOwner m_TonemappingShader[4];          // ODT_MODE 0..3 variants
+	rhi::ComputePipelineStateOwner m_TonemappingPSO[4];
 
-	rhi::ShaderOwner m_TonemappingHDR_CS;
-	rhi::ComputePipelineStateOwner m_TonemappingHDR_PSO;
+	uint32_t m_ODTMode = 0;
 
 	bool m_TonemappingEnabled = true;
 };

@@ -323,7 +323,7 @@ void alm::fw::SettingsWindow::BuildExposureSettings(float availWidth)
         if (colorSpace != alm::rhi::ColorSpace::SRGB)
         {
             ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
-            ImGui::Text("Display middle gray: %.1f nits", exposure.MiddleGrayNits);
+            ImGui::Text("Middle gray (pre-tonemap): %.1f nits", exposure.MiddleGrayNits);
             ImGui::PopStyleColor();
             ImGui::Spacing();
         }

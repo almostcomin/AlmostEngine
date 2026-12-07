@@ -473,7 +473,7 @@ namespace interop
         TextureSampledViewIndex sceneTextureDI;
         TextureSampledViewIndex uiTextureDI;
         uint colorSpace; // st::rhi::ColorSpace
-        float paperWhiteNits;
+        uint _padding0;  // keeps the float2s 8-aligned as in the HLSL cbuffer (glm types are 4-aligned)
         float2 viewportOrigin;
         float2 viewportSize;
     };
@@ -485,8 +485,7 @@ namespace interop
         TextureStorageViewIndex OutputTextureDI;
         uint _padding0;
         uint2 TextureDims;
-        float HighlightKnee;
-        float HighlightMax;
+        float CreativeWhiteScale; // paper white nits over the 203 nits reference white
     };
 
     struct BuildLuminanceHistogramConstants
