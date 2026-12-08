@@ -42,6 +42,7 @@ public:
 	TextureCache(alm::gfx::DataUploader* dataUploader, rhi::Device* device);
 	~TextureCache();
 
+	static std::string BuildIDFromPath(const std::string& path, TextureLoadFlags flags);
 	std::shared_ptr<LoadedTexture> Get(const std::string& id);
 
 	LoadResult Load(const std::string& path, TextureLoadFlags flags);
@@ -59,8 +60,10 @@ public:
 
 private:
 
-	LoadResult LoadInternal(const alm::WeakBlob& blob, alm::gfx::TextureLoadFlags flags, FileFormat format, const std::string& id);
-	LoadResult CommitTextureData(alm::gfx::TextureData&& texData, const std::string& id, TextureLoadFlags flags);
+	LoadResult LoadInternal(const alm::WeakBlob& blob, alm::gfx::TextureLoadFlags flags,
+		FileFormat format, const std::string& id, const std::string& sourcePath);
+	LoadResult CommitTextureData(alm::gfx::TextureData&& texData, const std::string& id,
+		const std::string& sourcePath, TextureLoadFlags flags);
 
 	std::shared_ptr<LoadedTexture> CreateHandle();
 

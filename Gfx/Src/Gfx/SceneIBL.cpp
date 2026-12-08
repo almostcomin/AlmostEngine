@@ -58,10 +58,10 @@ std::expected<void, std::string> alm::gfx::SceneIBL::SetPanorama(const std::stri
 		event.Wait();
 
 		const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
-		while (handle->state != LoadedTexture::Ready)
+		while (handle->State != LoadedTexture::Ready)
 		{
 			textureCache->Update();
-			if (handle->state == LoadedTexture::Ready)
+			if (handle->State == LoadedTexture::Ready)
 				break;
 
 			if (std::chrono::steady_clock::now() > deadline)
@@ -110,19 +110,19 @@ bool alm::gfx::SceneIBL::IsValid() const
 alm::rhi::TextureSampledView alm::gfx::SceneIBL::GetLambertSampledView() const
 {
 	return m_LambertIrradiance && m_LambertIrradiance->IsValid() ?
-		m_LambertIrradiance->texture->GetSampledView() : alm::rhi::TextureSampledView{};
+		m_LambertIrradiance->Texture->GetSampledView() : alm::rhi::TextureSampledView{};
 }
 
 alm::rhi::TextureSampledView alm::gfx::SceneIBL::GetGGXSampledView() const
 {
 	return m_GGXPrefiltered && m_GGXPrefiltered->IsValid() ?
-		m_GGXPrefiltered->texture->GetSampledView() : alm::rhi::TextureSampledView{};
+		m_GGXPrefiltered->Texture->GetSampledView() : alm::rhi::TextureSampledView{};
 }
 
 uint32_t alm::gfx::SceneIBL::GetGGXTextureMipCount() const
 {
 	if (m_GGXPrefiltered && m_GGXPrefiltered->IsValid())
-		return m_GGXPrefiltered->texture->GetDesc().mipLevels;
+		return m_GGXPrefiltered->Texture->GetDesc().mipLevels;
 
 	return 0;
 }
@@ -146,11 +146,11 @@ float alm::gfx::SceneIBL::GetRadianceMax() const
 alm::rhi::TextureSampledView alm::gfx::SceneIBL::GetSkySampledView() const
 {
 	return m_Sky && m_Sky->IsValid() ?
-		m_Sky->texture->GetSampledView() : alm::rhi::TextureSampledView{};
+		m_Sky->Texture->GetSampledView() : alm::rhi::TextureSampledView{};
 }
 
 alm::rhi::TextureSampledView alm::gfx::SceneIBL::GetDfgSampledView() const
 {
 	return m_DfgLut && m_DfgLut->IsValid() ?
-		m_DfgLut->texture->GetSampledView() : alm::rhi::TextureSampledView{};
+		m_DfgLut->Texture->GetSampledView() : alm::rhi::TextureSampledView{};
 }

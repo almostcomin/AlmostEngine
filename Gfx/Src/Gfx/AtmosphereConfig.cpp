@@ -156,7 +156,7 @@ void alm::gfx::AtmosphereConfig::InitCloudsSubsystem(bool forceNew, bool saveCac
 		else
 		{
 			loadResult->second.Wait();
-			m_CloudsShapeTexture = std::move(loadResult->first->texture);
+			m_CloudsShapeTexture = std::move(loadResult->first->Texture);
 		}
 	}
 	else
@@ -186,7 +186,7 @@ void alm::gfx::AtmosphereConfig::InitCloudsSubsystem(bool forceNew, bool saveCac
 		else
 		{
 			loadResult->second.Wait();
-			m_CloudsDetailTexture = std::move(loadResult->first->texture);
+			m_CloudsDetailTexture = std::move(loadResult->first->Texture);
 		}
 	}
 	else

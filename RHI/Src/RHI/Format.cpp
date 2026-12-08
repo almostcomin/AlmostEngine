@@ -112,6 +112,14 @@ alm::rhi::Format alm::rhi::GetNonSRGB(Format format)
         return Format::RGBA8_UNORM;
     case Format::SBGRA8_UNORM:
         return Format::BGRA8_UNORM;
+    case Format::BC1_UNORM_SRGB:
+        return Format::BC1_UNORM;
+    case Format::BC2_UNORM_SRGB:
+        return Format::BC2_UNORM;
+    case Format::BC3_UNORM_SRGB:
+        return Format::BC3_UNORM;
+    case Format::BC7_UNORM_SRGB:
+        return Format::BC7_UNORM;
     default:
         return format;
     }
@@ -125,6 +133,15 @@ alm::rhi::Format alm::rhi::GetSRGB(Format format)
         return Format::SRGBA8_UNORM;
     case Format::BGRA8_UNORM:
         return Format::SBGRA8_UNORM;
+    case Format::BC1_UNORM:
+        return Format::BC1_UNORM_SRGB;
+    case Format::BC2_UNORM:
+        return Format::BC2_UNORM_SRGB;
+    case Format::BC3_UNORM:
+        return Format::BC3_UNORM_SRGB;
+    case Format::BC7_UNORM:
+        return Format::BC7_UNORM_SRGB;
+
     default:
         return format;
     }

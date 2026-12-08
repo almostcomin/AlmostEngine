@@ -389,7 +389,7 @@ namespace
 } // anonymous namespace
 
 std::expected<alm::gfx::TextureData, std::string>
-alm::gfx::LoadDDSTexture(const alm::WeakBlob& fileData)
+alm::gfx::LoadDDSTexture(const alm::WeakBlob& fileData, bool forceSRGB)
 {
 	DirectX::TexMetadata metadata;
     auto image = std::make_unique<DirectX::ScratchImage>();
@@ -399,7 +399,12 @@ alm::gfx::LoadDDSTexture(const alm::WeakBlob& fileData)
 		return std::unexpected(std::format("Error loading DDS image, hr [{:#x}]", hr));
 	}
 
-    return TextureDataFromScratchImage(std::move(image));
+    alm::gfx::TextureData textureData = TextureDataFromScratchImage(std::move(image));
+    if (forceSRGB)
+    {
+        textureData.format = rhi::GetSRGB(textureData.format);
+    }
+    return textureData;
 }
 
 std::expected<alm::gfx::TextureData, std::string>
@@ -450,7 +455,12 @@ alm::gfx::LoadKTXTexture(const alm::WeakBlob& fileData, TextureLoadFlags flags, 
         }
     }
 
-    return TextureDataFromKtxTexture(ktxTex, rhiFmt);
+    alm::gfx::TextureData textureData = TextureDataFromKtxTexture(ktxTex, rhiFmt);
+    if (has_any_flag(flags, TextureLoadFlags::ForceSRGB))
+    {
+        textureData.format = rhi::GetSRGB(textureData.format);
+    }
+    return textureData;
 }
 
 std::expected<alm::gfx::TextureData, std::string>

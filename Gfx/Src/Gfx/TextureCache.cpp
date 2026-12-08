@@ -68,6 +68,16 @@ alm::gfx::TextureCache::~TextureCache()
     assert(m_InFlightTextures.empty());
 }
 
+std::string alm::gfx::TextureCache::BuildIDFromPath(const std::string& path, TextureLoadFlags flags)
+{
+    std::string result = path;
+    if (has_any_flag(flags, TextureLoadFlags::ForceSRGB))
+    {
+        result.append("#SRGB");
+    }
+    return result;
+}
+
 std::shared_ptr<alm::gfx::LoadedTexture> alm::gfx::TextureCache::Get(const std::string& id)
 {
     std::scoped_lock lockMaps{ m_MapMutex };
@@ -84,7 +94,8 @@ std::shared_ptr<alm::gfx::LoadedTexture> alm::gfx::TextureCache::Get(const std::
 
 alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::Load(const std::string& path, TextureLoadFlags flags)
 {
-    auto textureHandle = Get(path);
+    std::string id = BuildIDFromPath(path, flags);
+    auto textureHandle = Get(id);
     if (textureHandle)
     {
         return std::pair<std::shared_ptr<alm::gfx::LoadedTexture>, alm::SignalListener>(textureHandle, {});
@@ -101,7 +112,8 @@ alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::Load(const std::strin
     assert(readResult);
     alm::Blob fileData = std::move(*readResult);
 
-    auto loadResult = LoadInternal(alm::WeakBlob{ fileData }, flags, GetFileFormatFromExtension(GetExtensionFromPath(path)), path);
+    auto loadResult = LoadInternal(
+        alm::WeakBlob{ fileData }, flags, GetFileFormatFromExtension(GetExtensionFromPath(path)), id, path);
     if (!loadResult)
     {
         return std::unexpected(std::move(loadResult.error()));
@@ -119,7 +131,7 @@ alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::Load(const alm::WeakB
         return std::pair<std::shared_ptr<alm::gfx::LoadedTexture>, alm::SignalListener>(textureHandle, {});
     }
 
-    auto loadResult = LoadInternal(blob, flags, format, id);
+    auto loadResult = LoadInternal(blob, flags, format, id, {});
     if (!loadResult)
     {
         return std::unexpected(std::move(loadResult.error()));
@@ -136,7 +148,7 @@ alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::Load(alm::gfx::Textur
         return std::pair<std::shared_ptr<alm::gfx::LoadedTexture>, alm::SignalListener>(textureHandle, {});
     }
 
-    return CommitTextureData(std::move(texData), id, TextureLoadFlags::None);
+    return CommitTextureData(std::move(texData), id, {}, TextureLoadFlags::None);
 }
 
 void alm::gfx::TextureCache::Update()
@@ -150,7 +162,7 @@ void alm::gfx::TextureCache::Update()
         {
             if(m_InFlightTextures[i].event.Poll())
             {
-                m_Textures[m_InFlightTextures[i].id].lock()->state = LoadedTexture::State::Ready;
+                m_Textures[m_InFlightTextures[i].id].lock()->State = LoadedTexture::Ready;
                 m_InFlightTextures.erase(m_InFlightTextures.begin() + i);
             }
             else
@@ -183,23 +195,22 @@ alm::gfx::TextureCache::FileFormat alm::gfx::TextureCache::GetFileFormatFromExte
 }
 
 alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::LoadInternal(
-    const alm::WeakBlob& blob, alm::gfx::TextureLoadFlags flags, FileFormat format, const std::string& id)
+    const alm::WeakBlob& blob, alm::gfx::TextureLoadFlags flags, FileFormat format, const std::string& id, const std::string& sourcePath)
 {
-    alm::gfx::TextureLoadFlags tflags = flags;
     std::expected<alm::gfx::TextureData, std::string> loadResult;
     switch (format)
     {
     case FileFormat::DDS:
-        loadResult = LoadDDSTexture(blob);
+        loadResult = LoadDDSTexture(blob, has_any_flag(flags, alm::gfx::TextureLoadFlags::ForceSRGB));
         break;
     case FileFormat::KTX:
-        loadResult = LoadKTXTexture(blob, tflags, m_Device);
+        loadResult = LoadKTXTexture(blob, flags, m_Device);
         break;
     case FileFormat::EXR:
         loadResult = LoadEXRTexture(blob);
         break;
     case FileFormat::Other:
-        loadResult = LoadImageTexture(blob, has_any_flag(tflags, alm::gfx::TextureLoadFlags::ForceSRGB));
+        loadResult = LoadImageTexture(blob, has_any_flag(flags, alm::gfx::TextureLoadFlags::ForceSRGB));
         break;
     }
     if (!loadResult)
@@ -207,11 +218,11 @@ alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::LoadInternal(
         return std::unexpected(std::move(loadResult.error()));
     }
 
-    return CommitTextureData(std::move(*loadResult), id, flags);
+    return CommitTextureData(std::move(*loadResult), id, sourcePath, flags);
 }
 
 alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::CommitTextureData(
-    alm::gfx::TextureData&& texData, const std::string& id, TextureLoadFlags flags)
+    alm::gfx::TextureData&& texData, const std::string& id, const std::string& sourcePath, TextureLoadFlags flags)
 {
     texData.DebugName = id;
 
@@ -250,9 +261,10 @@ alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::CommitTextureData(
 
     std::shared_ptr<LoadedTexture> handle;
     handle = CreateHandle();
-    handle->texture = std::move(texture);
-    handle->id = id;
-    handle->state = LoadedTexture::Loading;
+    handle->Texture = std::move(texture);
+    handle->ID = id;
+    handle->SourcePath = sourcePath;
+    handle->State = LoadedTexture::Loading;
 
     alm::SignalListener uploadEvent = std::move(*uploadResult);
 
@@ -273,7 +285,7 @@ std::shared_ptr<alm::gfx::LoadedTexture> alm::gfx::TextureCache::CreateHandle()
 {
     return std::shared_ptr<LoadedTexture>{ new LoadedTexture, [this](LoadedTexture* h) {
         std::scoped_lock lock{ m_StaleMapMutex };
-        m_StaleTextures.push_back(std::move(h->id));
+        m_StaleTextures.push_back(std::move(h->ID));
         delete h;
     } };
 }

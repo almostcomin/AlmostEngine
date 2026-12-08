@@ -13,7 +13,8 @@ namespace DirectX
 namespace alm::gfx
 {
 
-std::expected<TextureData, std::string> LoadDDSTexture(const alm::WeakBlob& fileData);
+std::expected<TextureData, std::string> LoadDDSTexture(const alm::WeakBlob& fileData,
+	bool forceSRGB);
 
 std::expected<TextureData, std::string> LoadKTXTexture(const alm::WeakBlob& fileData,
 	TextureLoadFlags flags, rhi::Device* device);

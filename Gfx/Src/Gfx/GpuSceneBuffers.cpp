@@ -28,27 +28,27 @@ static void SerializeMaterial(const alm::gfx::Material* mat, interop::MaterialDa
 
 	if (mat->BaseColorTexture)
 	{
-		dest->baseColorTextureDI = mat->BaseColorTexture->texture->GetSampledView();
+		dest->baseColorTextureDI = mat->BaseColorTexture->Texture->GetSampledView();
 	}
 	if (mat->EmissiveTexture)
 	{
-		dest->emissiveTextureDI = mat->EmissiveTexture->texture->GetSampledView();
+		dest->emissiveTextureDI = mat->EmissiveTexture->Texture->GetSampledView();
 	}
 	if (mat->MetalRoughTexture)
 	{
-		dest->metalRoughTextureDI = mat->MetalRoughTexture->texture->GetSampledView();
+		dest->metalRoughTextureDI = mat->MetalRoughTexture->Texture->GetSampledView();
 	}
 	if (mat->NormalTexture)
 	{
-		dest->normalTextureDI = mat->NormalTexture->texture->GetSampledView();
+		dest->normalTextureDI = mat->NormalTexture->Texture->GetSampledView();
 	}
 	if (mat->OcclusionTexture)
 	{
-		dest->occlusionTextureDI = mat->OcclusionTexture->texture->GetSampledView();
+		dest->occlusionTextureDI = mat->OcclusionTexture->Texture->GetSampledView();
 	}
 	if (mat->TransmissionTexture)
 	{
-		dest->transmissionTextureDI = mat->TransmissionTexture->texture->GetSampledView();
+		dest->transmissionTextureDI = mat->TransmissionTexture->Texture->GetSampledView();
 	}
 
 	dest->normalScale = mat->NormalTextureScale;
@@ -100,15 +100,15 @@ static void SerializeTerrainMaterialLayer(const alm::gfx::TerrainMaterialLayer* 
 
 	if (layer->BaseColorTexture && layer->BaseColorTexture->IsValid())
 	{
-		dest->BaseColorTextureDI = layer->BaseColorTexture->texture->GetSampledView();
+		dest->BaseColorTextureDI = layer->BaseColorTexture->Texture->GetSampledView();
 	}
 	if (layer->NormalTexture && layer->NormalTexture->IsValid())
 	{
-		dest->NormalTextureDI = layer->NormalTexture->texture->GetSampledView();
+		dest->NormalTextureDI = layer->NormalTexture->Texture->GetSampledView();
 	}
 	if (layer->MetalRoughTexture && layer->MetalRoughTexture->IsValid())
 	{
-		dest->MetalRoughTextureDI = layer->MetalRoughTexture->texture->GetSampledView();
+		dest->MetalRoughTextureDI = layer->MetalRoughTexture->Texture->GetSampledView();
 	}
 	dest->BaseColorTint = layer->BaseColorTint;
 	dest->Roughness = layer->Roughness;

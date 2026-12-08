@@ -185,14 +185,14 @@ void HeightmapSettingsWindow::Build()
             ImGui::BeginDisabled(!loadedTex);
             if (ImGui::Button("Show"))
             {
-                m_UI.AddTextureWindow(loadedTex->texture.get_weak(), loadedTex->id);
+                m_UI.AddTextureWindow(loadedTex->Texture.get_weak(), loadedTex->SourcePath);
             }
             ImGui::EndDisabled();
 
             ImGui::SameLine();
             if (ImGui::Button("Open"))
             {
-                std::string path = m_UI.OpenFileNativeDialog(loadedTex ? loadedTex->id : std::string{}, {
+                std::string path = m_UI.OpenFileNativeDialog(loadedTex ? loadedTex->SourcePath : std::string{}, {
                     { "Image files", "*.png;*.tga;*.dds" },
                     { "TGA", "*.tga" },
                     { "PNG", "*.png" },

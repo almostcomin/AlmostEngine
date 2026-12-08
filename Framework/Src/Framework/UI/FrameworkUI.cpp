@@ -1284,18 +1284,19 @@ bool alm::fw::FrameworkUI::BuildTextureShowBrowseClear(const char* id, std::shar
     const float availWidth = ImGui::GetContentRegionAvail().x - style.ItemSpacing.x * 2;
     bool texUpdated = false;
 
-    std::string title = "<empty>";
-    if (loadedTex)
+    std::string title = loadedTex ? loadedTex->ID : "<empty>";
+    std::string displayName = title;
+    if (loadedTex && !loadedTex->SourcePath.empty())
     {
-        size_t pos = loadedTex->id.find_last_of('/');
+        size_t pos = loadedTex->SourcePath.find_last_of("/\\");
         if (pos != std::string::npos)
         {
-            title = loadedTex->id.substr(pos + 1);
+            title = loadedTex->SourcePath.substr(pos + 1);
         }
-        else
-        {
-            title = loadedTex->id;
-        }
+
+        displayName = title;
+        title.append("##");
+        title.append(loadedTex->ID);
     }
 
     ImGui::PushID(id);
@@ -1308,14 +1309,14 @@ bool alm::fw::FrameworkUI::BuildTextureShowBrowseClear(const char* id, std::shar
     ImGui::BeginDisabled(!loadedTex);
     if (ImGui::Button("Show", ImVec2(buttonWidth, 0.f)))
     {
-        AddTextureWindow(loadedTex->texture.get_weak(), title);
+        AddTextureWindow(loadedTex->Texture.get_weak(), title);
     }
     ImGui::EndDisabled();
 
     ImGui::SameLine();
     if (ImGui::Button("Browse", ImVec2(buttonWidth, 0.f)))
     {
-        std::string path = OpenFileNativeDialog(loadedTex ? loadedTex->id : std::string{}, {
+        std::string path = OpenFileNativeDialog(loadedTex ? loadedTex->SourcePath : std::string{}, {
             { "Image files", "*.png;*.tga;*.jpg;*.jpeg;*.dds;*.ktx2" },
             { "TGA", "*.tga" },
             { "PNG", "*.png" },
@@ -1350,7 +1351,7 @@ bool alm::fw::FrameworkUI::BuildTextureShowBrowseClear(const char* id, std::shar
 
     ImGui::SameLine();
 
-    ImGui::TextUnformatted(title.c_str());
+    ImGui::TextUnformatted(displayName.c_str());
 
     ImGui::PopID();
     return texUpdated;
@@ -1360,7 +1361,7 @@ bool alm::fw::FrameworkUI::BuildTextureShowBrowseClearPred(const char* id, std::
     alm::gfx::TextureLoadFlags loadFlags, std::function<bool(const alm::gfx::LoadedTexture&)> pred)
 {
     auto newTexture = loadedTex;
-    if (BuildTextureShowBrowseClear(id, newTexture, alm::gfx::TextureLoadFlags::None))
+    if (BuildTextureShowBrowseClear(id, newTexture, loadFlags))
     {
         if (!newTexture || pred(*newTexture))
         {

@@ -11,25 +11,26 @@ class LoadedTexture : private alm::noncopyable_nonmovable
 
 public:
 
-	enum State
+	enum TextureState
 	{
 		Unloaded,
 		Loading,
 		Ready
 	};
 
-	rhi::TextureOwner texture;
-	std::string id;
-	State state = State::Unloaded;
+	rhi::TextureOwner Texture;
+	std::string ID;
+	std::string SourcePath;
+	TextureState State = TextureState::Unloaded;
 
-	bool IsValid() const { return texture && state == State::Ready; }
+	bool IsValid() const { return Texture && State == TextureState::Ready; }
 
 private:
 
 	LoadedTexture() = default;
 	~LoadedTexture()
 	{
-		texture.reset();
+		Texture.reset();
 	}
 };
 

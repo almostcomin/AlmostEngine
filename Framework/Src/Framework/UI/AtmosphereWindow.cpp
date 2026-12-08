@@ -226,7 +226,7 @@ void alm::fw::AtmosphereWindow::BuildCubemapSettings(float availWidth)
         ImGui::BeginDisabled(!(skyTexture && skyTexture->IsValid()));
         if (ImGui::Button("SkyBox", ImVec2(buttonWidth, 0)))
         {
-            m_UI.AddTextureWindow(skyTexture->texture.get_weak(), skyTexture->id);
+            m_UI.AddTextureWindow(skyTexture->Texture.get_weak(), skyTexture->ID);
         };
         ImGui::EndDisabled();
 
@@ -235,7 +235,7 @@ void alm::fw::AtmosphereWindow::BuildCubemapSettings(float availWidth)
         ImGui::BeginDisabled(!(lambertTexture && lambertTexture->IsValid()));
         if (ImGui::Button("Lambert", ImVec2(buttonWidth, 0)))
         {
-            m_UI.AddTextureWindow(lambertTexture->texture.get_weak(), lambertTexture->id);
+            m_UI.AddTextureWindow(lambertTexture->Texture.get_weak(), lambertTexture->ID);
         };
         ImGui::EndDisabled();
 
@@ -244,7 +244,7 @@ void alm::fw::AtmosphereWindow::BuildCubemapSettings(float availWidth)
         ImGui::BeginDisabled(!(ggxTexture && ggxTexture->IsValid()));
         if (ImGui::Button("GGX", ImVec2(buttonWidth, 0)))
         {
-            m_UI.AddTextureWindow(ggxTexture->texture.get_weak(), ggxTexture->id);
+            m_UI.AddTextureWindow(ggxTexture->Texture.get_weak(), ggxTexture->ID);
         };
         ImGui::EndDisabled();
 
@@ -253,7 +253,7 @@ void alm::fw::AtmosphereWindow::BuildCubemapSettings(float availWidth)
         ImGui::BeginDisabled(!(dfgTexture && dfgTexture->IsValid()));
         if (ImGui::Button("DFG LUT", ImVec2(buttonWidth, 0)))
         {
-            m_UI.AddTextureWindow(dfgTexture->texture.get_weak(), dfgTexture->id);
+            m_UI.AddTextureWindow(dfgTexture->Texture.get_weak(), dfgTexture->ID);
         };
         ImGui::EndDisabled();
     }
