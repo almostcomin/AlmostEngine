@@ -35,11 +35,8 @@ void alm::fw::StatsWindow::Build()
         return;
 
     ImGui::SetNextWindowSize(ImVec2(600, 400), ImGuiCond_Once);
-    if (!ImGui::Begin("Statistics", &m_Open, ImGuiWindowFlags_None))
-    {
-        ImGui::End();
+    if (!BeginUIWindow())
         return;
-    }
 
     // Graph windows openers
     if (ImGui::Button("View CPU/GPU time graph", ImVec2(-1, 0)))
@@ -173,5 +170,5 @@ void alm::fw::StatsWindow::Build()
         }
     }
 
-    ImGui::End();
+    EndUIWindow();
 }

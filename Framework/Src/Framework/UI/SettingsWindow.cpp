@@ -25,11 +25,8 @@ void alm::fw::SettingsWindow::Build()
 
     ImGui::SetNextWindowSize(ImVec2(500, 400), ImGuiCond_FirstUseEver);
 
-    if (!ImGui::Begin("Settings", &m_Open, ImGuiWindowFlags_None))
-    {
-        ImGui::End();
+    if (!BeginUIWindow())
         return;
-    }
 
     const ImGuiStyle& style = ImGui::GetStyle();
     const float availWidth = ImGui::GetContentRegionAvail().x - style.ItemSpacing.x * 2;
@@ -46,7 +43,7 @@ void alm::fw::SettingsWindow::Build()
     BuildExposureSettings(availWidth);
     BuildTonemappingSettings(availWidth);
 
-    ImGui::End();
+    EndUIWindow();
 }
 
 void alm::fw::SettingsWindow::BuildRenderModesSettings()

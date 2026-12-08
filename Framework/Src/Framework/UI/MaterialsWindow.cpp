@@ -25,11 +25,8 @@ void alm::fw::MaterialsWindow::Build()
         return;
 
     ImGui::SetNextWindowSize(ImVec2(1200, 800), ImGuiCond_Once);
-    if (!ImGui::Begin("Materials Panel", &m_Open, ImGuiWindowFlags_None))
-    {
-        ImGui::End();
+    if (!BeginUIWindow())
         return;
-    }
 
     // Left panel
     if (ImGui::BeginChild("##materials_panel_left", ImVec2(400, 0), ImGuiChildFlags_ResizeX | ImGuiChildFlags_Borders))
@@ -128,8 +125,8 @@ void alm::fw::MaterialsWindow::Build()
             ImGui::EndTable();
             m_ScrollToSelectedMaterial = false;
         }
-        ImGui::EndChild();
     }
+    ImGui::EndChild();
 
     // Right panel
     ImGui::SameLine();
@@ -272,8 +269,8 @@ void alm::fw::MaterialsWindow::Build()
                 deviceManager->GetGpuSceneBuffers()->SetDirtyMaterial(mat);
             }
         }
-        ImGui::EndChild();
     }
+    ImGui::EndChild();
 
-    ImGui::End();
+    EndUIWindow();
 }

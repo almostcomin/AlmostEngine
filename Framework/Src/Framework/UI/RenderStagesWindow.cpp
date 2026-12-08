@@ -107,13 +107,9 @@ void alm::fw::RenderStagesWindow::Build()
         const float windowHeight = parentHeight * 0.9f;
 
         ImGui::SetNextWindowSize(ImVec2(520, windowHeight), ImGuiCond_Once);
-        std::string title = "Render Stgages: " + m_UI.GetUIRenderView()->GetName() + " - "
+        std::string title = "Render Stages: " + m_UI.GetUIRenderView()->GetName() + " - "
             + renderGraph->GetCurrentRenderMode() + "###RenderViewWindow";
-        if (!ImGui::Begin(title.c_str(), &m_Open, ImGuiWindowFlags_None))
-        {
-            ImGui::End();
-        }
-        else
+        if (BeginUIWindow(title.c_str()))
         {
             int propid = 0;
             std::string newHoveredId;
@@ -185,7 +181,7 @@ void alm::fw::RenderStagesWindow::Build()
             }
             m_IOHoveredId = newHoveredId;
 
-            ImGui::End();
+            EndUIWindow();
         }
     }
 }

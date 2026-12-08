@@ -24,11 +24,8 @@ void alm::fw::AtmosphereWindow::Build()
 
     ImGui::SetNextWindowSize(ImVec2(500, 400), ImGuiCond_FirstUseEver);
 
-    if (!ImGui::Begin("Atmosphere / Lighting", &m_Open, ImGuiWindowFlags_None))
-    {
-        ImGui::End();
+    if (!BeginUIWindow())
         return;
-    }
 
     auto renderView = m_UI.GetUIRenderView();
     auto rg = renderView->GetRenderGraph();
@@ -105,7 +102,7 @@ void alm::fw::AtmosphereWindow::Build()
     BuildCubemapSettings(availWidth);
     m_UI.GetShadowmapWidget().Build(availWidth);
 
-    ImGui::End();
+    EndUIWindow();
 }
 
 void alm::fw::AtmosphereWindow::BuildSimpleSkySettings()

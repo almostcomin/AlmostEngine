@@ -22,7 +22,7 @@ public:
 
 	explicit MaterialsWindow(FrameworkUI& ui) : UIWindow(ui) {}
 
-	const char* GetName() const override { return "Material Panel"; }
+	const char* GetName() const override { return "Materials Panel"; }
 	ImGuiKeyChord GetOpenHotkey() const override { return ImGuiMod_Ctrl | ImGuiKey_M; }
 	void Build() override;
 

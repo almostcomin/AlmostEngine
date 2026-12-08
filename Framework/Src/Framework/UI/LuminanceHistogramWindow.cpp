@@ -39,11 +39,8 @@ void alm::fw::LuminanceHistogramWindow::Build()
     }
 
     ImGui::SetNextWindowSize(ImVec2{ 600, 200 }, ImGuiCond_Once);
-    if (!ImGui::Begin("Luminance histogram", &m_Open, ImGuiWindowFlags_None))
-    {
-        ImGui::End();
+    if (!BeginUIWindow())
         return;
-    }
 
     const alm::gfx::ExposureRenderStage::Stats& stats = exposureRS->GetStats();
     alm::rhi::BufferHandle buffer = renderGraph->GetBufferViewBuffer(m_BufferTicket);
@@ -85,5 +82,5 @@ void alm::fw::LuminanceHistogramWindow::Build()
         ImGui::Text("| Min: %1.3f | Max: %1.3f | Avg: %1.3f | Bin: %1.1f", stats.minLuminance, stats.maxLuminance, stats.avgLuminance, stats.avgBin);
     }
 
-    ImGui::End();
+    EndUIWindow();
 }

@@ -109,7 +109,6 @@ float4 main(PS_INPUT input) : SV_Target
         }
     }
     
-    color = ApplyExposure(color, sceneData.ExposureFactorTextureDI);
     color = ClampFP16(color); // FP16 max guard
     
     return float4(color, 1.0);

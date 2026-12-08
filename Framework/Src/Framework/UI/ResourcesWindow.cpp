@@ -85,11 +85,8 @@ void alm::fw::ResourcesWindow::Build()
     const float windowHeight = parentHeight * 0.9f;
 
     ImGui::SetNextWindowSize(ImVec2(900, windowHeight), ImGuiCond_Once);
-    if (!ImGui::Begin("Resources Inspector", &m_Open, ImGuiWindowFlags_None))
-    {
-        ImGui::End();
+    if (!BeginUIWindow())
         return;
-    }
 
     if (ImGui::BeginChild("##resources_panel", ImVec2(0, 0), ImGuiChildFlags_None))
     {
@@ -225,9 +222,8 @@ void alm::fw::ResourcesWindow::Build()
             ImGui::SameLine();
             ImGui::TextDisabled("(only textures and buffers can be inspected)");
         }
-
-        ImGui::EndChild();
     }
+    ImGui::EndChild();
 
-    ImGui::End();
+    EndUIWindow();
 }

@@ -559,11 +559,8 @@ void alm::fw::WorldOutlinerWindow::Build()
         return;
 
     ImGui::SetNextWindowSize(ImVec2(1300, 1000), ImGuiCond_Once);
-    if (!ImGui::Begin("World Outliner", &m_Open, ImGuiWindowFlags_None))
-    {
-        ImGui::End();
+    if (!BeginUIWindow())
         return;
-    }
 
     if (ImGui::BeginChild("##world_outliner_panel_left", ImVec2(450, 0), ImGuiChildFlags_ResizeX | ImGuiChildFlags_Borders))
     {
@@ -823,7 +820,7 @@ void alm::fw::WorldOutlinerWindow::Build()
     }
 
     ImGui::EndChild();
-    ImGui::End();
+    EndUIWindow();
 }
 
 void alm::fw::WorldOutlinerWindow::BuildViewportPicking()

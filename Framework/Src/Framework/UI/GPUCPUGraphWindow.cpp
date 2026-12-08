@@ -29,12 +29,9 @@ void alm::fw::GPUCPUGraphWindow::Build()
     }
 
     ImGui::SetNextWindowSize(ImVec2(600, 240), ImGuiCond_Once);
-    if (!ImGui::Begin("CPU/GPU time graph", &m_Open, ImGuiWindowFlags_None))
-    {
-        ImGui::End();
+    if (!BeginUIWindow())
         return;
-    }
 
     m_Plot.Update();
-    ImGui::End();
+    EndUIWindow();
 }
