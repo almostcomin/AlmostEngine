@@ -7,12 +7,20 @@ from buildcommon import build_project
 from pathlib import Path
 
 def install_ktx_artifacts(target, config, source_dir, install_dir, build_dir):
-    # The ktx_read target produces a configuration-specific library.
+    # The ktx_read target produces a configuration-specific library on
+    # multi-config generators (Windows): lib/<config>/ktx_read.lib.
+    # Single-config generators (Linux) put it directly in lib/ and follow
+    # the Unix naming scheme: libktx_read.a.
     source_dir = Path(source_dir)
     install_dir = Path(install_dir)
     build_dir = Path(build_dir)
 
-    lib_src = build_dir / "lib" / config / "ktx_read.lib"
+    print(f"  target {target}")
+
+    if target.startswith("linux"):
+        lib_src = build_dir / "lib" / "libktx_read.a"
+    else:
+        lib_src = build_dir / "lib" / config / "ktx_read.lib"
 
     if not lib_src.is_file():
         raise FileNotFoundError(

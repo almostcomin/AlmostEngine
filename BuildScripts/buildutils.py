@@ -39,7 +39,7 @@ def run_cmake_build(source_dir, build_dir, install_dir, config_name, target, ext
     
     if do_build:
         print(f"Building ({config_name})...")
-        build_cmd = ["cmake", "--build", build_dir, "--config", config_name]
+        build_cmd = ["cmake", "--build", build_dir, "--config", config_name, "--parallel"]
         if build_target:
             build_cmd.extend(["--target", build_target])        
         subprocess.run(build_cmd, env=env, check=True)
