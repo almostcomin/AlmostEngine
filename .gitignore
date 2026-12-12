@@ -61,5 +61,8 @@ recent_files.txt
 # Editor-local settings (clangd/compile_commands wiring, etc.)
 .vscode/
 
+# Compilation database copied to the root for clangd (contains absolute paths)
+/compile_commands.json
+
 _*
 **/_*

@@ -15,3 +15,16 @@ add_subdirectory(Gfx)
 add_subdirectory(Framework)
 add_subdirectory(Apps/AlmostViewer)
 add_subdirectory(Apps/Outdoors)
+
+# --- clangd: keep compile_commands.json at the source root ---
+# clangd only searches ancestor directories and their "build/" subdirectories,
+# but our presets use custom build dirs (_build/<target>/<config>). Sync the
+# database to the root on every build so any editor's clangd finds it.
+# (The Visual Studio generator cannot export compile commands, so skip it.)
+if(CMAKE_EXPORT_COMPILE_COMMANDS AND NOT CMAKE_GENERATOR MATCHES "Visual Studio")
+  add_custom_target(publish_compile_commands ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_BINARY_DIR}/compile_commands.json"
+            "${CMAKE_SOURCE_DIR}/compile_commands.json"
+    COMMENT "clangd: syncing compile_commands.json to source root")
+endif()
