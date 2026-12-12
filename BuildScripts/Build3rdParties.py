@@ -21,6 +21,8 @@ import argparse
 # Add BuildScripts to path (if needed)
 sys.path.append(os.path.join(os.path.dirname(__file__), "BuildScripts"))
 
+from setupenv import add_target_argument
+
 # Mapping of scripts to their compatibility with each target
 COMPATIBILITY = {
     "Build_DirectX-Headers.py": ["win-dx12-clang", "win-dx12-msvc"],
@@ -48,7 +50,7 @@ BUILD_SCRIPTS_DIR = os.path.dirname(__file__)
 
 def main():
     parser = argparse.ArgumentParser(description="Build all 3rd-party dependencies")
-    parser.add_argument("--target", choices=["win-dx12-clang", "win-dx12-msvc", "linux-vk-clang"], required=True)
+    add_target_argument(parser)
     parser.add_argument("--config", choices=["Debug", "Release", "RelWithDebInfo", "All"], default="Release",
                         help="Build configuration (Debug, Release, RelWithDebInfo, or All)")
     args = parser.parse_args()

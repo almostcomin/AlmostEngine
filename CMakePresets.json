@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "linux-vk-clang-base",
+      "hidden": true,
+      "generator": "Unix Makefiles",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "cacheVariables": {
+        "ALMOSTENGINE_TARGET": "linux-vk-clang",
+        "BUILD_VULKAN": "ON",
+        "USE_VULKAN": "ON",
+        "VULKAN_SDK": "/usr",
+        "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "linux-vk-clang-debug",
+      "displayName": "linux-vk-clang (Debug)",
+      "inherits": "linux-vk-clang-base",
+      "binaryDir": "${sourceDir}/_build/linux-vk-clang/Debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "linux-vk-clang-release",
+      "displayName": "linux-vk-clang (Release)",
+      "inherits": "linux-vk-clang-base",
+      "binaryDir": "${sourceDir}/_build/linux-vk-clang/Release",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "linux-vk-clang-relwithdebinfo",
+      "displayName": "linux-vk-clang (RelWithDebInfo)",
+      "inherits": "linux-vk-clang-base",
+      "binaryDir": "${sourceDir}/_build/linux-vk-clang/RelWithDebInfo",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+    },
+    {
+      "name": "win-dx12-msvc",
+      "displayName": "win-dx12-msvc (multi-config)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "binaryDir": "${sourceDir}/_vsproj/win-dx12-msvc",
+      "cacheVariables": {
+        "ALMOSTENGINE_TARGET": "win-dx12-msvc",
+        "BUILD_SHARED_LIBS": "OFF",
+        "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
+        "CMAKE_CONFIGURATION_TYPES": "Debug;Release;RelWithDebInfo"
+      }
+    },
+    {
+      "name": "win-dx12-clang",
+      "displayName": "win-dx12-clang (multi-config, ClangCL)",
+      "generator": "Visual Studio 17 2022",
+      "toolset": "ClangCL",
+      "architecture": "x64",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "binaryDir": "${sourceDir}/_vsproj/win-dx12-clang",
+      "cacheVariables": {
+        "ALMOSTENGINE_TARGET": "win-dx12-clang",
+        "BUILD_SHARED_LIBS": "OFF",
+        "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
+        "CMAKE_CONFIGURATION_TYPES": "Debug;Release;RelWithDebInfo"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "linux-vk-clang-debug", "configurePreset": "linux-vk-clang-debug" },
+    { "name": "linux-vk-clang-release", "configurePreset": "linux-vk-clang-release" },
+    { "name": "linux-vk-clang-relwithdebinfo", "configurePreset": "linux-vk-clang-relwithdebinfo" },
+    { "name": "win-dx12-msvc-debug", "configurePreset": "win-dx12-msvc", "configuration": "Debug" },
+    { "name": "win-dx12-msvc-release", "configurePreset": "win-dx12-msvc", "configuration": "Release" },
+    { "name": "win-dx12-msvc-relwithdebinfo", "configurePreset": "win-dx12-msvc", "configuration": "RelWithDebInfo" },
+    { "name": "win-dx12-clang-debug", "configurePreset": "win-dx12-clang", "configuration": "Debug" },
+    { "name": "win-dx12-clang-release", "configurePreset": "win-dx12-clang", "configuration": "Release" },
+    { "name": "win-dx12-clang-relwithdebinfo", "configurePreset": "win-dx12-clang", "configuration": "RelWithDebInfo" }
+  ]
+}

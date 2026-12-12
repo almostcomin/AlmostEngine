@@ -1,3 +1,3 @@
 @echo off
-python GenerateVSProjects_MSVC.py
+python GenerateVSProjects.py --preset win-dx12-msvc
 pause

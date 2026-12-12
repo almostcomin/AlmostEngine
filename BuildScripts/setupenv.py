@@ -36,6 +36,30 @@ def load_config(target_name):
     
     return config
 
+def list_targets():
+    """Return available target names, derived from the configs/ directory."""
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    configs_dir = os.path.join(script_dir, "configs")
+    return sorted(
+        entry[:-3]
+        for entry in os.listdir(configs_dir)
+        if entry.endswith(".py") and not entry.startswith("__")
+    )
+
+
+def add_target_argument(parser, required=True, help=None):
+    """Add a --target argument whose choices are derived from configs/.
+
+    Keeps the target list identical across all scripts automatically.
+    """
+    parser.add_argument(
+        "--target",
+        choices=list_targets(),
+        required=required,
+        help=help or "Build target (triplet) as defined in BuildScripts/configs/",
+    )
+
+
 def check_required_tools(config):
     """Check that all required tools are present in PATH."""
     tools = config.get("required_tools", [])

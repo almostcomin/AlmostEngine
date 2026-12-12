@@ -8,6 +8,7 @@ import os
 import sys
 import argparse
 from buildutils import run_cmake_build
+from setupenv import add_target_argument
 
 # List of available configurations
 VALID_CONFIGS = ["Debug", "Release", "RelWithDebInfo"]
@@ -28,7 +29,7 @@ def build_project(name, source_rel, build_base_rel, install_base_rel, default_ar
             Signature: post_install_func(target, config, source_dir, install_dir, build_dir).
     """
     parser = argparse.ArgumentParser(description=f"Build {name}")
-    parser.add_argument("--target", choices=["win-dx12-clang", "win-dx12-msvc", "linux-vk-clang"], required=True)
+    add_target_argument(parser)
     parser.add_argument("--config", choices=VALID_CONFIGS + ["All"], default="Release",
                         help="Build configuration (Debug, Release, RelWithDebInfo, or All)")
     args = parser.parse_args()

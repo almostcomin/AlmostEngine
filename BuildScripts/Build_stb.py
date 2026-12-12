@@ -3,10 +3,14 @@ import os
 import shutil
 import glob
 import argparse
+import sys
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from setupenv import add_target_argument
 
 def main():
     parser = argparse.ArgumentParser(description="Copy stb header files (header-only library)")
-    parser.add_argument("--target", choices=["win-dx12-clang", "win-dx12-msvc", "linux-vk-clang"], required=False,
+    add_target_argument(parser, required=False,
                         help="Target (ignored, stb is platform-independent)")
     parser.add_argument("--config", choices=["Debug", "Release", "RelWithDebInfo", "All"], default="Release",
                         help="Configuration (ignored, as stb is header-only)")
