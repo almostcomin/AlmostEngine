@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Gfx/Material.h"
+
 namespace alm::gfx
 {
 

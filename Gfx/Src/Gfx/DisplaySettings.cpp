@@ -40,8 +40,6 @@ std::vector<alm::gfx::DisplayInfo> alm::gfx::DisplaySettings::EnumerateDisplays(
 		return result;
 	}
 
-	const SDL_DisplayID primaryDisplay = SDL_GetPrimaryDisplay();
-
 	result.reserve(count);
 	for (int i = 0; i < count; ++i)
 	{

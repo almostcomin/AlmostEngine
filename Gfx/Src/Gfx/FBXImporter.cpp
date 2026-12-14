@@ -814,7 +814,7 @@ std::unordered_map<const ufbx_mesh*, std::vector<std::vector<FbxMeshVariant>>> L
                     meshName = ss.str();
                 }
 
-                auto mesh = std::make_shared<alm::gfx::Mesh>(device, meshName.c_str(), filename.c_str());
+                auto mesh = std::make_shared<alm::gfx::Mesh>(meshName.c_str(), filename.c_str());
                 mesh->SetBounds(bounds);
                 if (indexBufferResult)
                 {

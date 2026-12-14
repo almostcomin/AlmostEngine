@@ -3,8 +3,7 @@
 #include "Gfx/Material.h"
 #include "Gfx/MaterialInstance.h"
 
-alm::gfx::MaterialFactory::MaterialFactory(DeviceManager* deviceManager) : 
-	m_DeviceManager(deviceManager)
+alm::gfx::MaterialFactory::MaterialFactory()
 {}
 
 std::shared_ptr<alm::gfx::MaterialInstance> alm::gfx::MaterialFactory::GetMaterialInstance()

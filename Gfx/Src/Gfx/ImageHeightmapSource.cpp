@@ -49,7 +49,6 @@ bool alm::gfx::ImageHeightmapSource::Load(const std::string& path, float scaleH,
             return false;
         }
 
-        const gfx::TextureData& texData = *loadImageResult;
         dims.x = loadImageResult->Width;
         dims.y = loadImageResult->Height;
         format = loadImageResult->format;

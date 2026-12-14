@@ -464,8 +464,6 @@ void alm::fw::FrameworkApp::UpdateRenderStagesState()
 	const bool envMode = (lm == alm::gfx::LightingMode::Environment);
 
 	const bool hasSimpleSky = simpleSkyRS != nullptr;
-	const bool hasAtmosSky = atmosSkyRS != nullptr;
-	const bool hasEnv = cubemapSkyRS != nullptr;
 
 	// The lighting mode constrains the valid sky sources; coerce invalid combos
 	if (envMode && fwData.SkySourceOption != alm::gfx::SkySource::Cubemap)

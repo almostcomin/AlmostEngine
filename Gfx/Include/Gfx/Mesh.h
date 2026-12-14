@@ -31,7 +31,7 @@ public:
 		uint32_t ColorOffset = UINT32_MAX;
 	};
 
-	Mesh(rhi::Device* device, const char* name, const char* sourceFilename);
+	Mesh(const char* name, const char* sourceFilename);
 	~Mesh();
 
 	const alm::aabox3f& GetBounds() const { return m_Bounds; }
@@ -104,8 +104,6 @@ private:
 
 	std::shared_ptr<std::vector<float3>> m_CpuPositions;
 	std::shared_ptr<std::vector<uint32_t>> m_CpuIndices;
-
-	rhi::Device* m_Device;
 };
 
 }

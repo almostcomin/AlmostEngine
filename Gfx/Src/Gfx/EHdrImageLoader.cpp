@@ -105,20 +105,6 @@ namespace
         }
         return {};
     }
-
-    float MaybeSwap(float value, bool bigEndian)
-    {
-        if (!bigEndian)
-            return value;
-
-        uint32_t bits;
-        std::memcpy(&bits, &value, sizeof(bits));
-        bits = (bits >> 24) | ((bits >> 8) & 0x0000FF00u) |
-            ((bits << 8) & 0x00FF0000u) | (bits << 24);
-        std::memcpy(&value, &bits, sizeof(value));
-        return value;
-    }
-
 } // anonymous namespace
 
 std::expected<std::pair<alm::gfx::EHdrInfo, alm::Blob>, std::string>

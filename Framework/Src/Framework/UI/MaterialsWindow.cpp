@@ -48,7 +48,7 @@ void alm::fw::MaterialsWindow::Build()
         if (!validSelectedMat)
             m_SelectedMaterial = nullptr;
 
-        ImGui::Text("Material count: %d / %d", mats.size(), materialManager->GetMaterialCount());
+        ImGui::Text("Material count: %llu / %d", mats.size(), materialManager->GetMaterialCount());
 
         ImGui::Separator();
 

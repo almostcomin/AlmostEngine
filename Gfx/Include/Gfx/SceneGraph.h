@@ -22,7 +22,7 @@ class SceneHeightmap;
 class Mesh;
 struct Material;
 class GpuSceneBuffers;
-class RaycastHit;
+struct RaycastHit;
 
 class SceneGraph : public alm::enable_weak_from_this<SceneGraph>, private alm::noncopyable_nonmovable
 {

@@ -254,7 +254,7 @@ std::shared_ptr<alm::gfx::Mesh> alm::gfx::CommonResources::CreateUVSphere(float 
 		ibUploadSignal = *uploadResult;
 	}
 
-	auto* mesh = new alm::gfx::Mesh{ m_Device, name.c_str(), "[generated]" };
+	auto* mesh = new alm::gfx::Mesh{ name.c_str(), "[generated]" };
 
 	Mesh::VertexFormat vertexFormat{
 		.VertexStride = vertexSize,
@@ -430,7 +430,7 @@ std::shared_ptr<alm::gfx::Mesh> alm::gfx::CommonResources::CreateCube(float size
 		assert(requestResult);
 		char* indices = (char*)requestResult->GetPtr();
 
-		auto pushIndex = [&indices, &cpuIndices, generateCpuGeometry, idx32bits](uint32_t i)
+		auto pushIndex = [&indices, &cpuIndices, generateCpuGeometry](uint32_t i)
 		{
 			if (generateCpuGeometry)
 			{
@@ -487,7 +487,7 @@ std::shared_ptr<alm::gfx::Mesh> alm::gfx::CommonResources::CreateCube(float size
 		ibUploadSignal = *uploadResult;
 	}
 
-	auto* mesh = new alm::gfx::Mesh{ m_Device, name.c_str(), "[generated]" };
+	auto* mesh = new alm::gfx::Mesh{ name.c_str(), "[generated]" };
 
 	Mesh::VertexFormat vertexFormat{
 		.VertexStride = vertexSize,

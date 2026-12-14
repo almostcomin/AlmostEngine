@@ -1189,7 +1189,6 @@ void alm::gfx::RenderGraph::UpdateRequestedTextureViews(alm::rhi::ICommandList* 
 					continue;
 			}
 
-			const rhi::TextureDesc& sourceTexDesc = sourceTex->GetDesc();
 			rhi::ResourceState srcTexState = resourceStates.find(req->handle)->second;
 
 			rhi::Barrier entryBarriers[] = {

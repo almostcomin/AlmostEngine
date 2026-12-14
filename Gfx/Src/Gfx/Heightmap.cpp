@@ -505,7 +505,7 @@ void alm::gfx::Heightmap::BuildPatchVariants()
 	// Create meshes
 	for (uint32_t variantIndex = 0; variantIndex < kPatchMeshVariantsCount; ++variantIndex)
 	{
-		m_PatchMeshVariants[variantIndex] = alm::make_unique_with_weak<Mesh>(device, "HeightmapPatch", "[generated]");
+		m_PatchMeshVariants[variantIndex] = alm::make_unique_with_weak<Mesh>("HeightmapPatch", "[generated]");
 
 		Mesh::VertexFormat vertexFormat{
 			.VertexStride = vertexSize,

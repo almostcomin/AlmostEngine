@@ -18,7 +18,7 @@ public:
 
 public:
 
-	SceneLight() : m_Enabled{ true }, m_ShadowsEnabled{ false }, m_Name { "<noname>" }, m_Color{ 1.f }
+	SceneLight() : m_Enabled{ true }, m_Color{ 1.f }, m_ShadowsEnabled{ false }, m_Name{ "<noname>" }
 	{}
 	
 	virtual LightType	GetLightType() const = 0;

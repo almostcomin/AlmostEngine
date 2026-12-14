@@ -1059,7 +1059,7 @@ LoadMeshes(const cgltf_data* objects, std::unordered_map<const cgltf_material*, 
                 ss << debugName << "[" << prim_idx << "]";
                 meshName = ss.str();
             }
-            auto mesh = std::make_shared<alm::gfx::Mesh>(device, meshName.c_str(), filename);
+            auto mesh = std::make_shared<alm::gfx::Mesh>(meshName.c_str(), filename);
             mesh->SetBounds(bounds);
 
             // Assign material

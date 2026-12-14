@@ -42,8 +42,6 @@ namespace
     // to keep ImGuizmo out of the public FrameworkUI header.
     ImGuizmo::OPERATION g_GizmoOperation = ImGuizmo::TRANSLATE;
     ImGuizmo::MODE g_GizmoMode = ImGuizmo::WORLD;
-    bool g_GizmoUseSnap = false;
-    float g_GizmoSnap[3] = { 1.f, 1.f, 1.f };
     bool g_GizmoDragging = false;
     alm::gfx::Transform g_GizmoDragStartTransform;
 
@@ -654,7 +652,6 @@ void alm::fw::FrameworkUI::BuildMainMenu()
         {
             if (ImGui::BeginMenu("Grid"))
             {
-                bool visible = IsGridVisible();
                 auto gridRS = m_RenderViewUI->GetRenderGraph()->GetRenderStage<alm::gfx::GridRenderStage>();
                 if (gridRS)
                 {
@@ -1281,7 +1278,6 @@ bool alm::fw::FrameworkUI::BuildTextureShowBrowseClear(const char* id, std::shar
     alm::gfx::TextureLoadFlags loadFlags)
 {
     const ImGuiStyle& style = ImGui::GetStyle();
-    const float availWidth = ImGui::GetContentRegionAvail().x - style.ItemSpacing.x * 2;
     bool texUpdated = false;
 
     std::string title = loadedTex ? loadedTex->ID : "<empty>";

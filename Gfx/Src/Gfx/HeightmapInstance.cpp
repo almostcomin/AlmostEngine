@@ -125,8 +125,6 @@ void alm::gfx::HeightmapInstance::Update(const Camera* camera, const uint2& fbSi
 {
 	ZoneScoped
 
-	const Heightmap* heightmap = m_SceneHeightmap->GetHeightmap().get();
-
 	if (m_Frozen || freezeTesselation)
 	{
 		FillGpuBuffers(gpuSceneBuffers, gpuBuffersHandle);
@@ -577,7 +575,6 @@ void alm::gfx::HeightmapInstance::FillGpuBuffers(GpuSceneBuffers* gpuSceneBuffer
 		return;
 
 	const Heightmap* heightmap = m_SceneHeightmap->GetHeightmap().get();
-	const auto& dataSource = heightmap->GetSource();
 	rhi::TextureSampledView textureView = heightmap->GetHeightsTexture()->GetSampledView();
 	const rhi::TextureDesc& texDesc = heightmap->GetHeightsTexture()->GetDesc();
 

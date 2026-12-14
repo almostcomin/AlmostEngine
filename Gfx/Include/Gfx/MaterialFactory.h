@@ -16,13 +16,11 @@ class MaterialFactory
 {
 public:
 
-	MaterialFactory(DeviceManager* deviceManager);
+	MaterialFactory();
 
 	std::shared_ptr<MaterialInstance> GetMaterialInstance();
 
 private:
-
-	class DeviceManager* m_DeviceManager;
 };
 
 } // namespace st::gfx

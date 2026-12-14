@@ -91,6 +91,9 @@ static void SerializeMaterial(const alm::gfx::Material* mat, interop::MaterialDa
 	case alm::rhi::CullMode::None:
 		dest->cullMode = interop::CULLMODE_NONE;
 		break;
+	default:
+		LOG_ERROR("Unknown Cull mode");
+		dest->cullMode = interop::CULLMODE_BACK;
 	}
 }
 

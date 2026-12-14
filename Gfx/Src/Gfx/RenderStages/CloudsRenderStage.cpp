@@ -92,8 +92,6 @@ void alm::gfx::CloudsRenderStage::Render(alm::rhi::CommandListHandle commandList
 		const float3 toSunDirection = -atmos->Sun->GetDirection();
 		const float3 sunRadiance = atmos->Sun->GetColor() * atmos->Sun->GetIlluminance() * 60.f;
 
-		const float downscaleFactor = (float)m_RenderTargetDenom;
-
 		// Fill shader constants
 		auto* cloudsData = (interop::CloudsData*)m_CloudsCB.Map();
 

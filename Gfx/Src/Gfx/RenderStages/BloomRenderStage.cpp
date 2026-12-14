@@ -232,7 +232,6 @@ void alm::gfx::BloomRenderStage::ResetMipChain(bool immediate)
 {
 	auto* deviceManager = m_RenderGraph->GetDeviceManager();
 	auto* device = deviceManager->GetDevice();
-	auto* commonResources = deviceManager->GetCommonResources();
 	rhi::TextureHandle sceneTex = m_RenderGraph->GetTexture(m_SceneColorTexture);
 	const auto& sceneTexDesc = sceneTex->GetDesc();
 

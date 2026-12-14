@@ -80,7 +80,6 @@ void alm::fw::ResourcesWindow::Build()
     if (!m_Open)
         return;
 
-    alm::gfx::RenderGraph* renderGraph = m_UI.GetUIRenderView()->GetRenderGraph().get();
     const float parentHeight = ImGui::GetIO().DisplaySize.y;
     const float windowHeight = parentHeight * 0.9f;
 

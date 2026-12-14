@@ -13,7 +13,7 @@ namespace
     // Used to create include handle and provides interfaces for loading shader to blob, etc.
     alm::ComPtr<IDxcUtils> Utils;
 
-    struct RecordingIncludeHandler : public IDxcIncludeHandler
+    struct RecordingIncludeHandler final : public IDxcIncludeHandler
     {
         RecordingIncludeHandler(std::wstring includeFolder) : IncludeFolder{ std::move(includeFolder) }
         {}

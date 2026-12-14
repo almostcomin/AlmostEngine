@@ -42,7 +42,6 @@
     {
       "name": "win-dx12-msvc",
       "displayName": "win-dx12-msvc (multi-config)",
-      "generator": "Visual Studio 17 2022",
       "architecture": "x64",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "binaryDir": "${sourceDir}/_vsproj/win-dx12-msvc",
@@ -56,7 +55,6 @@
     {
       "name": "win-dx12-clang",
       "displayName": "win-dx12-clang (multi-config, ClangCL)",
-      "generator": "Visual Studio 17 2022",
       "toolset": "ClangCL",
       "architecture": "x64",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },

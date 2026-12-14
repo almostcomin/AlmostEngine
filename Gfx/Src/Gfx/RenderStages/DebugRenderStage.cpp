@@ -268,14 +268,10 @@ void alm::gfx::DebugRenderStage::RenderBBoxes(alm::rhi::CommandListHandle comman
 
 void alm::gfx::DebugRenderStage::RenderS2H(alm::rhi::CommandListHandle commandList)
 {
-	const auto* renderView = GetRenderView();
-	const auto* camera = GetCamera();
-
 	commandList->SetPipelineState(m_S2HRenderResources.PSO.get());
 
 	auto tex = m_RenderGraph->GetTexture(m_TonemappedTexture);
 	const auto& texDesc = tex->GetDesc();
-	const auto mouseState = GetRenderView()->GetMouseState();
 
 	commandList->PushBarrier(rhi::Barrier::Texture(tex.get(),
 		rhi::ResourceState::RENDERTARGET, rhi::ResourceState::UNORDERED_ACCESS));
