@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "BuildScripts"))
-from buildcommon import build_project
+from buildcommon import BuildProject
 
 def tracy_extra_args(target, config):
     """Add TRACY_NO_SAMPLING only for Release — sampling in background is the
@@ -31,11 +31,8 @@ def patch_tracy_common_headers(target, config, source_dir, install_dir, build_di
     shutil.copy2(src, dst)
     print(f"  [tracy patch] Copied TracyFormat.hpp -> {dst.parent}")
 
-build_project(
-    name                = "Tracy",
-    source_rel          = "../3rdParty/Sources/tracy",
-    build_base_rel      = "../3rdParty/_build/tracy",
-    install_base_rel    = "../3rdParty/tracy",
+BuildProject(
+    name                = "tracy",
     default_args        = ["-DTRACY_ENABLE=ON"],
     extra_args_func     = tracy_extra_args,
     post_install_func   = patch_tracy_common_headers,

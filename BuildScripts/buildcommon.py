@@ -5,37 +5,57 @@ Provides a generic function to build any CMake-based project.
 """
 
 import os
-import sys
 import argparse
+import shutil
+import stat
 from buildutils import run_cmake_build
 from setupenv import add_target_argument
+from thirdparties import REPO_ROOT, Get3rdPartyConf
 
 # List of available configurations
 VALID_CONFIGS = ["Debug", "Release", "RelWithDebInfo"]
 ALL_CONFIGS = VALID_CONFIGS
 
-def build_project(name, source_rel, build_base_rel, install_base_rel, default_args=None, extra_args_func=None, build_target=None, do_install=True, post_install_func=None):
+def rmtree_force(path):
     """
-    Generic function to build a CMake project.
-    
+    shutil.rmtree that survives read-only files on Windows.
+
+    Git marks some files (e.g. .git pack files fetched by FetchContent)
+    read-only, and Windows cannot unlink them without clearing the
+    attribute first.
+    """
+    def _remove_readonly(func, path, _exc):
+        os.chmod(path, stat.S_IWRITE)
+        func(path)
+
+    shutil.rmtree(path, onexc=_remove_readonly)
+
+def BuildProject(name, default_args=None, extra_args_func=None, build_target=None, do_install=True, post_install_func=None):
+    """
+    Generic function to build a CMake-based 3rd-party project.
+
     Args:
-        name: Project name (for help text)
-        source_rel: Relative path from this script to source directory
-        build_base_rel: Relative path from this script to build base directory
-        install_base_rel: Relative path from this script to install base directory
+        name: Registry key of the project in thirdparties.py ("SDL",
+            "KTX-Software", ...). Source, build and install paths are
+            resolved from the registry entry.
         default_args: List of default CMake arguments
         extra_args_func: Optional callable that takes (target, config) and returns additional args
         post_install_func: Optional callable invoked after each successful install.
             Signature: post_install_func(target, config, source_dir, install_dir, build_dir).
     """
+    entry = Get3rdPartyConf(name)
+    if entry.build_dir is None:
+        raise ValueError(f"'{name}' is header-only (kind='{entry.kind}') and has no CMake build")
+
     parser = argparse.ArgumentParser(description=f"Build {name}")
     add_target_argument(parser)
     parser.add_argument("--config", choices=VALID_CONFIGS + ["All"], default="Release",
                         help="Build configuration (Debug, Release, RelWithDebInfo, or All)")
     args = parser.parse_args()
 
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    source_dir = os.path.join(script_dir, source_rel)
+    source_dir = os.path.join(REPO_ROOT, entry.source_dir)
+    build_base = os.path.join(REPO_ROOT, entry.build_dir)
+    install_base = os.path.join(REPO_ROOT, entry.install_dir)
 
     # Determine which configs to build
     if args.config == "All":
@@ -48,8 +68,8 @@ def build_project(name, source_rel, build_base_rel, install_base_rel, default_ar
         print(f"Building {name} for {args.target} ({config_name})")
         print(f"{'='*60}\n")
 
-        build_dir = os.path.join(script_dir, build_base_rel, args.target, config_name)
-        install_dir = os.path.join(script_dir, install_base_rel, args.target, config_name)
+        build_dir = os.path.join(build_base, args.target, config_name)
+        install_dir = os.path.join(install_base, args.target, config_name)
 
         extra_args = list(default_args) if default_args else []
         if extra_args_func:

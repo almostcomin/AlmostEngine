@@ -22,28 +22,7 @@ import argparse
 sys.path.append(os.path.join(os.path.dirname(__file__), "BuildScripts"))
 
 from setupenv import add_target_argument
-
-# Mapping of scripts to their compatibility with each target
-COMPATIBILITY = {
-    "Build_DirectX-Headers.py": ["win-dx12-clang", "win-dx12-msvc"],
-    "Build_DirectXTex.py":      ["win-dx12-clang", "win-dx12-msvc"],
-    "Build_SDL.py":             "all",
-    "Build_imgui.py":           "all",
-    "Build_stb.py":             "all",
-    "Build_tracy.py":           "all",
-    "Build_KTX-Software.py":    "all",
-}
-
-# Explicit build order (respects dependencies)
-BUILD_ORDER = [
-    "Build_SDL.py",             # Must be first because ImGui needs SDL
-    "Build_imgui.py",           # Depends on SDL
-    "Build_stb.py",             # Header-only, no deps
-    "Build_DirectX-Headers.py", # Only for Windows
-    "Build_DirectXTex.py",      # Only for Windows
-    "Build_tracy.py",
-    "Build_KTX-Software.py"
-]
+from thirdparties import BuildTable
 
 # Directory containing all build scripts (same as this script's directory)
 BUILD_SCRIPTS_DIR = os.path.dirname(__file__)
@@ -64,22 +43,21 @@ def main():
     failed = []
     skipped = []
 
-    for script_name in BUILD_ORDER:
+    for entry in BuildTable():
         # Check compatibility
-        compat = COMPATIBILITY.get(script_name, [])
-        if compat != "all" and args.target not in compat:
-            print(f"⏭️  Skipping {script_name}: incompatible with {args.target}")
-            skipped.append(script_name)
+        if not entry.supports(args.target):
+            print(f"⏭️  Skipping {entry.script}: incompatible with {args.target}")
+            skipped.append(entry.script)
             continue
 
-        script_path = os.path.join(BUILD_SCRIPTS_DIR, script_name)
+        script_path = os.path.join(BUILD_SCRIPTS_DIR, entry.script)
         if not os.path.isfile(script_path):
-            print(f"⚠️  Skipping {script_name}: file not found at {script_path}")
-            skipped.append(script_name)
+            print(f"⚠️  Skipping {entry.script}: file not found at {script_path}")
+            skipped.append(entry.script)
             continue
 
         print(f"\n{'─'*60}")
-        print(f"Running {script_name}")
+        print(f"Running {entry.script}")
         print(f"{'─'*60}")
 
         try:
@@ -88,11 +66,11 @@ def main():
                 "--target", args.target,
                 "--config", args.config
             ], check=True)
-            print(f"✅ {script_name} completed successfully")
-            succeeded.append(script_name)
+            print(f"✅ {entry.script} completed successfully")
+            succeeded.append(entry.script)
         except subprocess.CalledProcessError as e:
-            print(f"❌ {script_name} failed with error: {e}")
-            failed.append(script_name)
+            print(f"❌ {entry.script} failed with error: {e}")
+            failed.append(entry.script)
             # Stop on first failure (dependencies not met)
             break
 

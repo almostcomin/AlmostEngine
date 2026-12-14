@@ -7,6 +7,9 @@ import sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from setupenv import add_target_argument
+from thirdparties import Get3rdPartyConf
+
+_entry = Get3rdPartyConf("stb")
 
 def main():
     parser = argparse.ArgumentParser(description="Copy stb header files (header-only library)")
@@ -17,8 +20,8 @@ def main():
     args = parser.parse_args()
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    source_dir = os.path.join(script_dir, "../3rdParty/Sources/stb")
-    install_dir = os.path.join(script_dir, "../3rdParty/stb/include/stb")
+    source_dir = os.path.join(script_dir, _entry.source_rel)
+    install_dir = os.path.join(script_dir, _entry.install_rel, "include", "stb")
 
     os.makedirs(install_dir, exist_ok=True)
 

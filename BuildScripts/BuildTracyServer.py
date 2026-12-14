@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -----------------------------------------------------------------------------
 # Build script for the Tracy profiler server (GUI tool).
-# Uses the existing build_project() helper from BuildScripts.
+# Uses the existing BuildProject() helper from BuildScripts.
 # The server is built in Release mode (no debugging needed for a tool).
 # Build artifacts go to a separate folder, and the final executable
 # is installed into ../Tools/tracy_server.
@@ -12,7 +12,7 @@ import os
 
 # Import the common build helper
 sys.path.append(os.path.join(os.path.dirname(__file__), "BuildScripts"))
-from buildcommon import build_project
+from buildcommon import BuildProject
 
 # Keep CPM's source cache under the project's _build dir, absolute and short.
 # Why: the default cache lives at `<build_dir>/.cpm-cache/` and on Windows the
@@ -26,11 +26,8 @@ os.makedirs(_cpm_cache, exist_ok=True)
 os.environ["CPM_SOURCE_CACHE"] = _cpm_cache
 
 # Build the profiler server
-build_project(
-    name="TracyProfiler",
-    source_rel="../3rdParty/Sources/tracy/profiler",   # Only the profiler subdir
-    build_base_rel="../3rdParty/_build/tracy_profiler", # Separate from client build
-    install_base_rel="../Tools/_tracy_server",          # Where the executable goes
+BuildProject(
+    name="tracy-server",
     default_args=[],                                    # No extra CMake flags
     extra_args_func=None,                               # No extra args function
 )

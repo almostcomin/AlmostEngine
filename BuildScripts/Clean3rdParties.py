@@ -10,7 +10,8 @@ Usage:
 """
 
 import os
-import shutil
+
+from buildcommon import rmtree_force
 
 # Build trees live here (outside the submodule sources)
 BUILD_DIR = os.path.abspath(
@@ -30,7 +31,7 @@ def main():
     for entry in sorted(os.listdir(BUILD_DIR)):
         print(f"   - {entry}")
 
-    shutil.rmtree(BUILD_DIR)
+    rmtree_force(BUILD_DIR)
     print("\n✅ 3rd-party build trees removed (installed libs and headers kept)")
 
 if __name__ == "__main__":

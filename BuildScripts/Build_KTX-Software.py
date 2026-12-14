@@ -3,7 +3,7 @@ import sys
 import os
 import shutil
 sys.path.append(os.path.join(os.path.dirname(__file__), "BuildScripts"))
-from buildcommon import build_project
+from buildcommon import BuildProject
 from pathlib import Path
 
 def install_ktx_artifacts(target, config, source_dir, install_dir, build_dir):
@@ -20,7 +20,14 @@ def install_ktx_artifacts(target, config, source_dir, install_dir, build_dir):
     if target.startswith("linux"):
         lib_src = build_dir / "lib" / "libktx_read.a"
     else:
-        lib_src = build_dir / "lib" / config / "ktx_read.lib"
+        # Multi-config generators (Visual Studio) place the library in
+        # lib/<config>/; single-config generators (Ninja) place it
+        # directly in lib/.
+        candidates = [
+            build_dir / "lib" / config / "ktx_read.lib",
+            build_dir / "lib" / "ktx_read.lib",
+        ]
+        lib_src = next((c for c in candidates if c.is_file()), candidates[0])
 
     if not lib_src.is_file():
         raise FileNotFoundError(
@@ -99,11 +106,8 @@ def install_ktx_artifacts(target, config, source_dir, install_dir, build_dir):
     print(f"  [KTX] Installed headers {copied} -> {include_dst_dir}")    
 
 
-build_project(
+BuildProject(
     name                = "KTX-Software",
-    source_rel          = "../3rdParty/Sources/KTX-Software",
-    build_base_rel      = "../3rdParty/_build/KTX-Software",
-    install_base_rel    = "../3rdParty/KTX-Software",
     default_args        = [
         "-DBUILD_SHARED_LIBS=OFF",
         "-DLIBKTX_VERSION_FULL=OFF",

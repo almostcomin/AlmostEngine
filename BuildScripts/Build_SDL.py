@@ -2,13 +2,14 @@
 import sys
 import os
 sys.path.append(os.path.join(os.path.dirname(__file__), "BuildScripts"))
-from buildcommon import build_project
+from buildcommon import BuildProject
 
 def sdl_extra_args(target, config):
     """Return SDL-specific CMake arguments."""
     base = [
         "-DSDL_STATIC=ON",
         "-DSDL_SHARED=OFF",
+        "-DSDL_TESTS=OFF",
         "-DSDL_VIDEO=ON",
         "-DSDL_INPUT=ON",
         "-DSDL_EVENTS=ON",
@@ -27,11 +28,8 @@ def sdl_extra_args(target, config):
         pass
     return base
 
-build_project(
-    name                = "SDL3",
-    source_rel          = "../3rdParty/Sources/SDL",
-    build_base_rel      = "../3rdParty/_build/SDL",
-    install_base_rel    = "../3rdParty/SDL",
+BuildProject(
+    name                = "SDL",
     default_args        = [],  # No default args, use extra_args_func
     extra_args_func     = sdl_extra_args,
 )

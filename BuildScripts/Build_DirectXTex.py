@@ -2,13 +2,10 @@
 import sys
 import os
 sys.path.append(os.path.join(os.path.dirname(__file__), "BuildScripts"))
-from buildcommon import build_project
+from buildcommon import BuildProject
 
-build_project(
+BuildProject(
     name                = "DirectXTex",
-    source_rel          = "../3rdParty/Sources/DirectXTex",
-    build_base_rel      = "../3rdParty/_build/DirectXTex",
-    install_base_rel    = "../3rdParty/DirectXTex",
     default_args        = [
         "-DBUILD_TOOLS=OFF",
         "-DBUILD_SHARED_LIBS=OFF",
