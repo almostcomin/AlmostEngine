@@ -835,9 +835,19 @@ std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx
             mat->BaseColorTexture = LoadTexture(baseColor.texture, true, false, cache, out_handlesToWait);
 
         // FBX multiplies the color by its factor, ufbx does not fold the factor into the color
-        // (it only normalizes missing factors based on the color value)
+        // (it only normalizes missing factors based on the color value).
+        // For PBR shading models written by 3ds Max (OSL/Arnold) the base color scalar is the
+        // material template constant and a connected base color map replaces it (Max/Arnold
+        // semantics); honoring the scalar would half-tint the material (0.5 template grays).
         const float baseFactor = (float)srcMat->pbr.base_factor.value_real;
-        mat->BaseColor = float3{ (float)baseColor.value_vec4.x, (float)baseColor.value_vec4.y, (float)baseColor.value_vec4.z } * baseFactor;
+        if (!fbxShader && baseColor.texture)
+        {
+            mat->BaseColor = float3{ 1.f, 1.f, 1.f } * baseFactor;
+        }
+        else
+        {
+            mat->BaseColor = float3{ (float)baseColor.value_vec4.x, (float)baseColor.value_vec4.y, (float)baseColor.value_vec4.z } * baseFactor;
+        }
 
         mat->Opacity = 1.f;
         if (fbxShader)
@@ -860,14 +870,27 @@ std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx
             mat->Opacity = (float)srcMat->pbr.opacity.value_real;
         }
 
-        // PBR shading models written by 3ds Max encode the transparency amount directly in
-        // TransparencyFactor (0 = opaque). The strict band keeps out ufbx-synthesized factors
-        // and Maya's blanket factor 1.0 (opaque), which would otherwise flip every material
-        // of a Maya-authored file to fully transparent.
-        const float fbxTransparency = (float)srcMat->fbx.transparency_factor.value_real;
-        const bool maxTransparency = fbxTransparency > 1e-4f && fbxTransparency < 1.0f - 1e-4f;
-        if (!fbxShader && maxTransparency)
-            mat->Opacity = std::min(mat->Opacity, 1.0f - fbxTransparency);
+        // PBR shading models written by 3ds Max encode the transparency amount in two places
+        // that disagree: the OSL "transmission" attribute (bound from 3dsMax|Parameters|
+        // transparency via the shader binding table, e.g. 0.65 in the Sponza dirt decal —
+        // what Intel's own glTF conversion honors) and the legacy TransparencyFactor (0.39
+        // there). The OSL value is the authoritative one. The strict band keeps out
+        // ufbx-synthesized factors and Maya's blanket factor 1.0 (opaque), which would
+        // otherwise flip every material of a Maya-authored file to fully transparent.
+        // A mirrored transparency is plain alpha blending (Intel's glTF maps it to
+        // alphaMode BLEND), not transmission.
+        float maxTransparencyAmount = 0.f;
+        {
+            const float oslTransparency = (float)srcMat->pbr.transmission_factor.value_real;
+            const float fbxTransparency = (float)srcMat->fbx.transparency_factor.value_real;
+            if (!fbxShader && oslTransparency > 1e-4f && oslTransparency < 1.0f - 1e-4f)
+                maxTransparencyAmount = oslTransparency;
+            else if (!fbxShader && fbxTransparency > 1e-4f && fbxTransparency < 1.0f - 1e-4f)
+                maxTransparencyAmount = fbxTransparency;
+        }
+        const bool maxTransparency = maxTransparencyAmount > 0.f;
+        if (maxTransparency)
+            mat->Opacity = std::min(mat->Opacity, 1.0f - maxTransparencyAmount);
 
         // Lambert has no specular term, fall back to a fully rough material
         mat->MetallicFactor = srcMat->pbr.metalness.has_value ? (float)srcMat->pbr.metalness.value_real : 0.f;

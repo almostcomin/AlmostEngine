@@ -231,7 +231,7 @@ void alm::fw::FrameworkApp::RefreshUIData()
 void alm::fw::FrameworkApp::ShowArrow(const gfx::Transform& transform)
 {
 	// Lazy load
-	if (!m_ArrowMeshY)
+	if (!m_ArrowMeshY.is_valid())
 	{
 		auto importResult = alm::gfx::ImportGlTF("arrowY.gltf", m_DeviceManager.get());
 		if (!importResult)
@@ -271,6 +271,11 @@ void alm::fw::FrameworkApp::HideArrow()
 {
 	if (m_ArrowMeshY)
 	{
+		if (!m_ArrowMeshY.is_valid())
+		{
+			m_ArrowMeshY.reset();
+			return;
+		}
 		for (auto walker = gfx::SceneGraph::Walker{ m_ArrowMeshY.get() }; walker; walker.Next())
 		{
 			auto node = *walker;
