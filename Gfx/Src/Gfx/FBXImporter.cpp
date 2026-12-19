@@ -16,6 +16,7 @@
 #include "Gfx/SceneLights.h"
 #include "Gfx/TextureLoader.h"
 #include "RHI/Device.h"
+#include <stb/stb_image.h>
 #include <cstring>
 #include <fstream>
 #include <filesystem>
@@ -202,6 +203,89 @@ enum class AlphaProbe
     Unknown, // unsupported format or read failure: no domain promotion
 };
 
+// Shared tail of the alpha probes: classify the sampled mip 0 alpha range.
+AlphaProbe ClassifyAlphaValues(uint8_t minAlpha, uint8_t maxAlpha)
+{
+    if (maxAlpha <= 64)
+        return AlphaProbe::None; // fully transparent, render opaque rather than invisible
+    if (minAlpha > 192)
+        return AlphaProbe::None; // uniformly opaque alpha
+    if (minAlpha <= 64 && maxAlpha >= 192)
+        return AlphaProbe::Mask; // binary cutout mask
+    return AlphaProbe::Semi;     // mid-range alpha, translucent
+}
+
+// Alpha probe for non-DDS images (PNG, TGA, ...) via stb. Only the file header is parsed
+// first: images that cannot carry an alpha channel (RGB, grayscale) are classified without
+// decoding any pixel. Formats stb cannot parse (EXR, KTX2, truncated exotic headers) fall
+// back to Unknown.
+AlphaProbe ProbeImageAlphaViaStb(const std::filesystem::path& filePath)
+{
+    std::ifstream file(filePath, std::ios::binary);
+    if (!file)
+        return AlphaProbe::Unknown;
+
+    uint8_t header[1024] = {};
+    file.read(reinterpret_cast<char*>(header), sizeof(header));
+    if (file.gcount() <= 0)
+        return AlphaProbe::Unknown;
+
+    int width = 0, height = 0, channels = 0;
+    std::vector<uint8_t> fileData;
+    if (!stbi_info_from_memory(header, int(file.gcount()), &width, &height, &channels))
+    {
+        // The header-only parse can fail on truncated data when large ancillary chunks
+        // (e.g. iTXt XMP metadata) precede the first IDAT: retry with the whole file.
+        file.clear();
+        file.seekg(0, std::ios::end);
+        fileData.resize(size_t(file.tellg()));
+        file.seekg(0, std::ios::beg);
+        if (!file.read(reinterpret_cast<char*>(fileData.data()), std::streamsize(fileData.size())))
+            return AlphaProbe::Unknown;
+        if (!stbi_info_from_memory(fileData.data(), int(fileData.size()), &width, &height, &channels))
+            return AlphaProbe::Unknown;
+    }
+
+    if (channels == 1 || channels == 3)
+        return AlphaProbe::None; // no alpha channel in the source image
+
+    if (channels != 2 && channels != 4)
+        return AlphaProbe::Unknown;
+
+    // The image may carry alpha: full decode, then sample a grid covering the whole mip 0
+    if (fileData.empty())
+    {
+        file.clear();
+        file.seekg(0, std::ios::end);
+        fileData.resize(size_t(file.tellg()));
+        file.seekg(0, std::ios::beg);
+        if (!file.read(reinterpret_cast<char*>(fileData.data()), std::streamsize(fileData.size())))
+            return AlphaProbe::Unknown;
+    }
+
+    int comp = 0;
+    uint8_t* bitmap = stbi_load_from_memory(fileData.data(), int(fileData.size()), &width, &height, &comp, 4);
+    if (!bitmap)
+        return AlphaProbe::Unknown;
+
+    const uint32_t w = uint32_t(width), h = uint32_t(height);
+    const uint32_t step = std::max(1u, uint32_t(std::sqrt(double(uint64_t(w) * h) / 1024.0)));
+
+    uint8_t minAlpha = 255, maxAlpha = 0;
+    for (uint32_t y = 0; y < h; y += step)
+    {
+        for (uint32_t x = 0; x < w; x += step)
+        {
+            const uint8_t a = bitmap[(uint64_t(y) * w + x) * 4 + 3];
+            minAlpha = std::min(minAlpha, a);
+            maxAlpha = std::max(maxAlpha, a);
+        }
+    }
+    stbi_image_free(bitmap);
+
+    return ClassifyAlphaValues(minAlpha, maxAlpha);
+}
+
 AlphaProbe ProbeTextureAlpha(const std::filesystem::path& filePath)
 {
     std::ifstream file(filePath, std::ios::binary);
@@ -211,7 +295,7 @@ AlphaProbe ProbeTextureAlpha(const std::filesystem::path& filePath)
     uint8_t header[148] = {};
     file.read(reinterpret_cast<char*>(header), sizeof(header));
     if (file.gcount() < 128 || ReadU32LE(header) != 0x20534444u)
-        return AlphaProbe::Unknown;
+        return ProbeImageAlphaViaStb(filePath);
 
     const uint32_t width = ReadU32LE(header + 16);
     const uint32_t height = ReadU32LE(header + 12);
@@ -297,13 +381,7 @@ AlphaProbe ProbeTextureAlpha(const std::filesystem::path& filePath)
         }
     }
 
-    if (maxAlpha <= 64)
-        return AlphaProbe::None; // fully transparent, render opaque rather than invisible
-    if (minAlpha > 192)
-        return AlphaProbe::None; // uniformly opaque alpha
-    if (minAlpha <= 64 && maxAlpha >= 192)
-        return AlphaProbe::Mask; // binary cutout mask
-    return AlphaProbe::Semi;     // mid-range alpha, translucent
+    return ClassifyAlphaValues(minAlpha, maxAlpha);
 }
 
 std::shared_ptr<LoadedTexture> LoadTexture(const ufbx_texture* texture, bool sRGB, bool normalMap,
