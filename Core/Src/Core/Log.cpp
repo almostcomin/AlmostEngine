@@ -89,6 +89,21 @@ void alm::log::ResetCallback()
     g_Callback = DefaultCallback;
 }
 
+void alm::log::SetOutputToConsole(bool enabled)
+{
+    g_OutputToConsole = enabled;
+}
+
+void alm::log::SetOutputToMessageBox(bool enabled)
+{
+    g_OutputToMessageBox = enabled;
+}
+
+void alm::log::SetOutputToDebug(bool enabled)
+{
+    g_OutputToDebug = enabled;
+}
+
 void alm::log::Message(Severity severity, std::string_view msg, std::string_view file, int line)
 {
     g_Callback(severity, msg, file, line);

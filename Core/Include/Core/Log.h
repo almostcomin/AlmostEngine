@@ -20,6 +20,11 @@ namespace alm::log
     void SetCallback(Callback cb);
     void ResetCallback();
 
+    // Runtime toggles for the default callback's output sinks (all enabled except console).
+    void SetOutputToConsole(bool enabled);
+    void SetOutputToMessageBox(bool enabled);
+    void SetOutputToDebug(bool enabled);
+
     void Message(Severity severity, std::string_view msg, std::string_view file, int line);
 
     template<typename... Args>

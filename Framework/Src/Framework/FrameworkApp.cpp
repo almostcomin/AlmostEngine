@@ -85,12 +85,14 @@ alm::fw::FrameworkApp::~FrameworkApp()
 
 void alm::fw::FrameworkApp::Run(const AppArgs& args)
 {
+	m_StartupArgs = args;
+
+	alm::log::SetOutputToConsole(GetStartupArgBool("console_log").value_or(false));
+
 	LOG_INFO("Initializing FrameworkApp...");
 
 	const std::string workingDir = alm::ToUtf8(std::filesystem::current_path());
 	LOG_INFO("Working directory: '{}'", workingDir.c_str());
-
-	m_StartupArgs = args;
 
 	if (!InitInternal())
 		return;
@@ -521,6 +523,7 @@ bool alm::fw::FrameworkApp::InitInternal()
 	LOG_INFO("   gpu_driven:    {}", gpuDriven);
 	LOG_INFO("   display_id:	{}", displayID);
 	LOG_INFO("   scrgb:			{}", scRGB);
+	LOG_INFO("   console_log:	{}", GetStartupArgBool("console_log").value_or(false));
 
 	LOG_INFO("Init SDL...");
 	{
