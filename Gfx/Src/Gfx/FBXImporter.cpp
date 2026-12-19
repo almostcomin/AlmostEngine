@@ -404,6 +404,32 @@ std::shared_ptr<LoadedTexture> LoadTexture(const ufbx_texture* texture, bool sRG
     return loadedTexture;
 }
 
+// Loads a single image file synchronously (no cache involvement); the caller decides
+// how to react to failures.
+std::expected<alm::gfx::TextureData, std::string> LoadSyncImage(
+    const std::filesystem::path& path, bool forceSRGB)
+{
+    alm::fs::File file{ path.generic_string() };
+    if (!file.IsOpen())
+        return std::unexpected(std::format("Failed to open file '{}'", path.generic_string()));
+
+    return alm::gfx::LoadImageTexture(alm::WeakBlob{ std::move(*file.Read()) }, forceSRGB);
+}
+
+// Uploads a baked TextureData and registers it in the per-import dedupe map. The cache
+// generates the mip chain from the single mip of the baked data. Returns null on failure.
+std::shared_ptr<LoadedTexture> CommitBakedTexture(alm::gfx::TextureData&& texData,
+    const std::string& texId, FbxTextureCache& cache, std::vector<alm::SignalListener>& out_handlesToWait)
+{
+    auto loadResult = cache.textureCache->Load(std::move(texData), texId, TextureLoadFlags::GenerateMips);
+    if (!loadResult)
+        return {};
+
+    out_handlesToWait.push_back(loadResult->second);
+    cache.textures[texId] = loadResult->first;
+    return loadResult->first;
+}
+
 std::shared_ptr<LoadedTexture> LoadBaseColorWithOpacityMask(const ufbx_texture* baseTex, const ufbx_texture* maskTex,
     FbxTextureCache& cache, std::vector<alm::SignalListener>& out_handlesToWait)
 {
@@ -434,38 +460,20 @@ std::shared_ptr<LoadedTexture> LoadBaseColorWithOpacityMask(const ufbx_texture* 
         return cachedHandle;
     }
 
-	alm::gfx::TextureData colorTextData;
+    auto colorResult = LoadSyncImage(colorPath, true);
+    if (!colorResult)
     {
-        alm::fs::File file{ colorPath.generic_string() };
-        if (!file.IsOpen())
-        {
-            LOG_WARNING("Failed to open file '{}'", colorPath.generic_string());
-            return {};
-        }
-        auto loadImageResult = alm::gfx::LoadImageTexture(alm::WeakBlob{ std::move(*file.Read()) }, true);
-        if (!loadImageResult)
-        {
-            LOG_WARNING("Failed to load image '{}': {}", colorPath.generic_string(), loadImageResult.error());
-            return {};
-        }
-		colorTextData = std::move(*loadImageResult);
+        LOG_WARNING("Failed to load base color '{}': {}", colorPath.generic_string(), colorResult.error());
+        return {};
     }
-    alm::gfx::TextureData maskTextData;
+    auto maskResult = LoadSyncImage(maskPath, false);
+    if (!maskResult)
     {
-        alm::fs::File file{ maskPath.generic_string() };
-        if (!file.IsOpen())
-        {
-            LOG_WARNING("Failed to open file '{}', ignoring the mask", maskPath.generic_string());
-            return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
-        }
-        auto loadImageResult = alm::gfx::LoadImageTexture(alm::WeakBlob{ std::move(*file.Read()) }, false);
-        if (!loadImageResult)
-        {
-            LOG_WARNING("Failed to load image '{}': {}, ignoring the mask", maskPath.generic_string(), loadImageResult.error());
-            return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
-        }
-        maskTextData = std::move(*loadImageResult);
+        LOG_WARNING("Failed to load opacity mask '{}': {}, ignoring the mask", maskPath.generic_string(), maskResult.error());
+        return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
     }
+    alm::gfx::TextureData colorTextData = std::move(*colorResult);
+    alm::gfx::TextureData maskTextData = std::move(*maskResult);
 
     // Guards
 	if (colorTextData.Width != maskTextData.Width || colorTextData.Height != maskTextData.Height)
@@ -552,17 +560,169 @@ std::shared_ptr<LoadedTexture> LoadBaseColorWithOpacityMask(const ufbx_texture* 
         maskPath.generic_string(), colorPath.generic_string());
 
     // Upload the baked texture; the cache generates the mip chain from the single mip.
-    auto loadResult = cache.textureCache->Load(std::move(colorTextData), texId, TextureLoadFlags::GenerateMips);
-    if (loadResult)
+    if (auto baked = CommitBakedTexture(std::move(colorTextData), texId, cache, out_handlesToWait))
+        return baked;
+
+    LOG_WARNING("Failed to commit baked base color '{}' with opacity mask '{}'",
+        colorPath.generic_string(), maskPath.generic_string());
+    return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
+}
+
+// FBX ships roughness and metalness as separate textures while the engine's MetalRough
+// texture follows the glTF convention (g=roughness, b=metalness): pack both into a single
+// linear RGBA8 texture. Channels without a usable map stay neutral (255) so the scalar
+// factors keep driving them at render time.
+struct PackedMetalRoughResult
+{
+    std::shared_ptr<LoadedTexture> texture;
+    bool roughnessFromMap = false;
+    bool metalnessFromMap = false;
+};
+
+PackedMetalRoughResult LoadMetalRoughTexture(const ufbx_texture* roughTex, const ufbx_texture* metalTex,
+    bool invertRoughness, FbxTextureCache& cache, std::vector<alm::SignalListener>& out_handlesToWait)
+{
+    ZoneScoped;
+
+    PackedMetalRoughResult result;
+
+    if (!roughTex && !metalTex)
+        return result;
+
+    const std::filesystem::path roughPath = roughTex ? ResolveTextureFile(roughTex, cache) : std::filesystem::path{};
+    const std::filesystem::path metalPath = metalTex ? ResolveTextureFile(metalTex, cache) : std::filesystem::path{};
+    bool hasRough = !roughPath.empty();
+    bool hasMetal = !metalPath.empty();
+    if (!hasRough && !hasMetal)
+        return result; // both embedded or unresolvable: keep the scalar factors as-is
+
+    std::vector<std::string> idPaths;
+    if (hasRough)
+        idPaths.push_back(roughPath.generic_string());
+    if (hasMetal)
+        idPaths.push_back(metalPath.generic_string());
+    std::string texId = TextureCache::BuildIDFromPaths(idPaths, TextureLoadFlags::GenerateMips);
+    if (invertRoughness)
+        texId.append(";invR");
+
+    auto it = cache.textures.find(texId);
+    if (it != cache.textures.end())
     {
-        out_handlesToWait.push_back(loadResult->second);
-        cache.textures[texId] = loadResult->first;
-        return loadResult->first;
+        result.texture = it->second;
+        return result;
+    }
+    if (auto cachedHandle = cache.textureCache->Get(texId))
+    {
+        cache.textures[texId] = cachedHandle;
+        result.texture = cachedHandle;
+        return result;
     }
 
-    LOG_WARNING("Failed to commit baked base color '{}' with opacity mask '{}': {}",
-        colorPath.generic_string(), maskPath.generic_string(), loadResult.error());
-    return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
+    // Load the connected maps (8-bit only); an unusable map degrades to a constant channel.
+    const auto is8BitRedReadable = [](const alm::gfx::TextureData& tex)
+    {
+        return tex.format == rhi::Format::RGBA8_UNORM || tex.format == rhi::Format::SRGBA8_UNORM
+            || tex.format == rhi::Format::R8_UNORM;
+    };
+
+    alm::gfx::TextureData roughData, metalData;
+    if (hasRough)
+    {
+        auto loadResult = LoadSyncImage(roughPath, false);
+        if (!loadResult || !is8BitRedReadable(*loadResult))
+        {
+            LOG_WARNING("Roughness map '{}' is not a usable 8-bit image, keeping the scalar value.",
+                roughPath.generic_string());
+            hasRough = false;
+        }
+        else
+            roughData = std::move(*loadResult);
+    }
+    if (hasMetal)
+    {
+        auto loadResult = LoadSyncImage(metalPath, false);
+        if (!loadResult || !is8BitRedReadable(*loadResult))
+        {
+            LOG_WARNING("Metalness map '{}' is not a usable 8-bit image, keeping the scalar value.",
+                metalPath.generic_string());
+            hasMetal = false;
+        }
+        else
+            metalData = std::move(*loadResult);
+    }
+    if (!hasRough && !hasMetal)
+        return result;
+
+    if (hasRough && hasMetal
+        && (roughData.Width != metalData.Width || roughData.Height != metalData.Height))
+    {
+        LOG_WARNING("Roughness map '{}' and metalness map '{}' have different dimensions, keeping the scalar values.",
+            roughPath.generic_string(), metalPath.generic_string());
+        return result;
+    }
+
+    // Pack into a linear RGBA8 texture: r=neutral, g=roughness, b=metalness, a=neutral.
+    const uint32_t width = hasRough ? roughData.Width : metalData.Width;
+    const uint32_t height = hasRough ? roughData.Height : metalData.Height;
+    const size_t pixelCount = size_t(width) * height;
+
+    const auto sampleRed = [](const alm::gfx::TextureData& tex, size_t i) -> uint8_t
+    {
+        const uint8_t* px = static_cast<const uint8_t*>(tex.Data.data());
+        return tex.format == rhi::Format::R8_UNORM ? px[i] : px[i * 4];
+    };
+
+    uint8_t* out = static_cast<uint8_t*>(malloc(pixelCount * 4));
+    if (!out)
+        return result;
+
+    for (size_t i = 0; i < pixelCount; ++i)
+    {
+        uint8_t* px = out + i * 4;
+        px[0] = 255;
+        px[3] = 255;
+        if (hasRough)
+        {
+            const uint8_t v = sampleRed(roughData, i);
+            px[1] = invertRoughness ? uint8_t(255 - v) : v;
+        }
+        else
+            px[1] = 255;
+        px[2] = hasMetal ? sampleRed(metalData, i) : 255;
+    }
+
+    alm::gfx::TextureData packedData;
+    packedData.format = rhi::Format::RGBA8_UNORM;
+    packedData.Width = width;
+    packedData.Height = height;
+    packedData.MipLevels = 1;
+    packedData.Dimension = rhi::TextureDimension::Texture2D;
+    packedData.OriginalChannelCount = 4;
+    packedData.DataLayout.resize(1);
+    packedData.DataLayout[0].resize(1);
+    packedData.DataLayout[0][0].DataOffset = 0;
+    packedData.DataLayout[0][0].RowPitch = size_t(width) * 4;
+    packedData.DataLayout[0][0].DataSize = pixelCount * 4;
+    packedData.Data = alm::Blob{ out, pixelCount * 4, out, [](void* ptr) { free(ptr); } };
+
+    LOG_INFO("Packed metal-rough texture ({}x{}) from roughness '{}' and metalness '{}'",
+        width, height,
+        hasRough ? roughPath.generic_string() : "<scalar>",
+        hasMetal ? metalPath.generic_string() : "<scalar>");
+
+    if (auto baked = CommitBakedTexture(std::move(packedData), texId, cache, out_handlesToWait))
+    {
+        result.texture = baked;
+        result.roughnessFromMap = hasRough;
+        result.metalnessFromMap = hasMetal;
+    }
+    else
+    {
+        LOG_WARNING("Failed to commit packed metal-rough texture from '{}' / '{}'",
+            roughPath.generic_string(), metalPath.generic_string());
+    }
+
+    return result;
 }
 
 std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx_scene* scene, FbxTextureCache& cache,
@@ -634,6 +794,31 @@ std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx
         // Lambert has no specular term, fall back to a fully rough material
         mat->MetallicFactor = srcMat->pbr.metalness.has_value ? (float)srcMat->pbr.metalness.value_real : 0.f;
         mat->RoughnessFactor = srcMat->pbr.roughness.has_value ? (float)srcMat->pbr.roughness.value_real : 1.f;
+
+        // FBX ships roughness and metalness as separate textures: pack them into the
+        // engine's MetalRough texture (g=roughness, b=metalness). A usable map replaces
+        // the scalar factor (Max/Arnold semantics); missing channels stay neutral (255)
+        // so the scalar keeps driving them.
+        const ufbx_texture* roughnessTex = ufbx_find_prop_texture(srcMat, "3dsMax|Parameters|roughness_map");
+        if (!roughnessTex)
+            roughnessTex = srcMat->pbr.roughness.texture;
+        const ufbx_texture* metalnessTex = ufbx_find_prop_texture(srcMat, "3dsMax|Parameters|metalness_map");
+        if (!metalnessTex)
+            metalnessTex = srcMat->pbr.metalness.texture;
+        if (roughnessTex || metalnessTex)
+        {
+            // Max physical material exposes an inversion toggle for its roughness map
+            const bool invertRoughness = ufbx_find_int(&srcMat->props, "3dsMax|Parameters|roughness_inv", 0) != 0;
+            auto packed = LoadMetalRoughTexture(roughnessTex, metalnessTex, invertRoughness, cache, out_handlesToWait);
+            if (packed.texture)
+            {
+                mat->MetalRoughTexture = packed.texture;
+                if (packed.roughnessFromMap)
+                    mat->RoughnessFactor = 1.f;
+                if (packed.metalnessFromMap)
+                    mat->MetallicFactor = 1.f;
+            }
+        }
 
         const ufbx_material_map& emission = srcMat->pbr.emission_color;
         mat->EmissiveTexture = LoadTexture(emission.texture, true, false, cache, out_handlesToWait);
