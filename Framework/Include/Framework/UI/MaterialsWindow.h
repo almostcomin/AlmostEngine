@@ -35,6 +35,7 @@ private:
 	alm::gfx::Material* m_SelectedMaterial = nullptr;
 	bool m_ScrollToSelectedMaterial = false;
 	ImGuiTextFilter m_Filter;
+	uint32_t m_VisibleDomainMask = ~0u; // Bit (size_t)MaterialDomain::Type set -> materials with that domain are listed.
 };
 
 } // namespace alm::fw

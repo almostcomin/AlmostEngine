@@ -573,9 +573,11 @@ void alm::fw::FrameworkUI::BuildRecentFilesMenu()
         for (const std::string& path : m_RecentFiles)
         {
             const bool exists = alm::fs::File::Exists(path);
+            ImGui::PushID(path.c_str());
             if (ImGui::MenuItem(std::filesystem::path(path).filename().string().c_str(), nullptr, false, exists))
                 m_RequestMergeFile(path.c_str());
             (void)ImGui::SetItemTooltip(exists ? "%s" : "Missing file: %s", path.c_str());
+            ImGui::PopID();
         }
         ImGui::EndMenu();
     }

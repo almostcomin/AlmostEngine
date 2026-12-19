@@ -521,7 +521,7 @@ bool alm::fw::FrameworkApp::InitInternal()
 	LOG_INFO("   gd:            {}", graphicsDebug);
 	LOG_INFO("   shaders_debug: {}", shadersDebug);
 	LOG_INFO("   gpu_driven:    {}", gpuDriven);
-	LOG_INFO("   display_id:	{}", displayID);
+	LOG_INFO("   display_id:    {}", displayID);
 	LOG_INFO("   scrgb:			{}", scRGB);
 	LOG_INFO("   console_log:	{}", GetStartupArgBool("console_log").value_or(false));
 

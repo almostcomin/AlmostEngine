@@ -802,14 +802,14 @@ void alm::gfx::RenderView::UpdateSpotLightsVisibleBuffer(rhi::ICommandList* comm
 
 	const auto& frustum = m_CameraFrustum;
 	auto testFrustum = [&frustum](const float3& pos, float radius) -> bool
+	{
+		for (const auto& plane : frustum.get_planes())
 		{
-			for (const auto& plane : frustum.get_planes())
-			{
-				if (plane.distance(pos) < -radius)
-					return false;
-			}
-			return true;
-		};
+			if (plane.distance(pos) < -radius)
+				return false;
+		}
+		return true;
+	};
 
 	std::vector<const alm::gfx::SceneSpotLight*> visibleSpotLights;
 	alm::gfx::SceneGraph::Walker walker{ *m_Scene->GetSceneGraph() };

@@ -8,6 +8,56 @@
 #include "Gfx/Material.h"
 #include "Gfx/DeviceManager.h"
 #include "Gfx/MaterialManager.h"
+#include <imgui/imgui_internal.h> // For ImGuiItemFlags_MixedValue
+
+namespace
+{
+    using alm::gfx::MaterialDomain;
+
+    constexpr uint32_t kAllDomainMask = (1u << (size_t)MaterialDomain::Type::_Size) - 1;
+    constexpr size_t kDomainFilterColumns = 2;
+    constexpr size_t kDomainFilterRows = ((size_t)MaterialDomain::Type::_Size + kDomainFilterColumns - 1) / kDomainFilterColumns;
+
+    // Per-domain checkboxes (mirrors WorldOutlinerWindow::BuildLeafTypeFilter).
+    void BuildDomainFilter(uint32_t& visibleDomainMask)
+    {
+        // Tri-state "All": checked = all visible, unchecked = none, mixed = partial.
+        const bool allOn = (visibleDomainMask & kAllDomainMask) == kAllDomainMask;
+        const bool allOff = visibleDomainMask == 0;
+        ImGui::PushItemFlag(ImGuiItemFlags_MixedValue, !allOn && !allOff);
+        bool allValue = allOn;
+        if (ImGui::Checkbox("All", &allValue))
+            visibleDomainMask = allOn ? 0u : kAllDomainMask;
+        ImGui::PopItemFlag();
+
+        if (ImGui::BeginTable("##domain_filter", (int)kDomainFilterColumns))
+        {
+            for (size_t row = 0; row < kDomainFilterRows; ++row)
+            {
+                ImGui::TableNextRow();
+                for (size_t col = 0; col < kDomainFilterColumns; ++col)
+                {
+                    const size_t domainIdx = row + col * kDomainFilterRows;
+                    ImGui::TableNextColumn();
+                    if (domainIdx >= (size_t)MaterialDomain::Type::_Size)
+                        continue;
+
+                    const auto domain = (MaterialDomain::Type)domainIdx;
+                    const uint32_t bit = 1u << domainIdx;
+
+                    bool visible = visibleDomainMask & bit;
+                    if (ImGui::Checkbox(MaterialDomain::GetString(domain), &visible))
+                        visibleDomainMask = visible ? (visibleDomainMask | bit) : (visibleDomainMask & ~bit);
+
+                    // Right click: show only this domain.
+                    if (ImGui::IsItemClicked(ImGuiMouseButton_Right))
+                        visibleDomainMask = bit;
+                }
+            }
+            ImGui::EndTable();
+        }
+    }
+}
 
 void alm::fw::MaterialsWindow::SelectMaterial(alm::gfx::Material* material)
 {
@@ -32,6 +82,7 @@ void alm::fw::MaterialsWindow::Build()
     if (ImGui::BeginChild("##materials_panel_left", ImVec2(400, 0), ImGuiChildFlags_ResizeX | ImGuiChildFlags_Borders))
     {
         m_Filter.Draw("Filter");
+        BuildDomainFilter(m_VisibleDomainMask);
 
         std::vector<gfx::MaterialRef> mats;
         mats.reserve(materialManager->GetMaterialCount());
@@ -40,6 +91,8 @@ void alm::fw::MaterialsWindow::Build()
         {
             gfx::MaterialRef matRef = materialManager->GetMaterial(i);
             if (!m_Filter.PassFilter(matRef.GetMaterial()->Name.c_str()))
+                continue;
+            if (!(m_VisibleDomainMask & (1u << (int)matRef.GetMaterial()->Domain)))
                 continue;
 
             mats.push_back(matRef);
@@ -52,79 +105,85 @@ void alm::fw::MaterialsWindow::Build()
 
         ImGui::Separator();
 
-        // Table
-        if (ImGui::BeginTable("##list", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_Sortable | ImGuiTableFlags_Reorderable))
+        // Scrollable table area (mirrors WorldOutlinerWindow "##world_outliner_tree"):
+        // the filter, domain checkboxes and count above stay visible while scrolling.
+        if (ImGui::BeginChild("##materials_list", ImVec2(0, 0), ImGuiChildFlags_None))
         {
-            ImGui::TableSetupColumn("Name");
-            ImGui::TableSetupColumn("Filename");
-            ImGui::TableSetupColumn("Ref Count");
-            ImGui::TableHeadersRow();
-
-            ImGuiTableSortSpecs* sortSpecs = ImGui::TableGetSortSpecs();
-            if (sortSpecs && sortSpecs->Specs->SortDirection != ImGuiSortDirection_None)
+            // Table
+            if (ImGui::BeginTable("##list", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_Sortable | ImGuiTableFlags_Reorderable))
             {
-                switch (sortSpecs->Specs->ColumnIndex)
+                ImGui::TableSetupColumn("Name");
+                ImGui::TableSetupColumn("Filename");
+                ImGui::TableSetupColumn("Ref Count");
+                ImGui::TableHeadersRow();
+
+                ImGuiTableSortSpecs* sortSpecs = ImGui::TableGetSortSpecs();
+                if (sortSpecs && sortSpecs->Specs->SortDirection != ImGuiSortDirection_None)
                 {
-                case 0:
-                    std::ranges::sort(mats, [&sortSpecs](const gfx::MaterialRef& l, const gfx::MaterialRef& r)
-                        {
-                            return sortSpecs->Specs->SortDirection == ImGuiSortDirection_Ascending ?
-                                l.GetMaterial()->Name < r.GetMaterial()->Name :
-                                l.GetMaterial()->Name >= r.GetMaterial()->Name;
-                        });
-                    break;
-                case 1:
-                    std::ranges::sort(mats, [&sortSpecs](const gfx::MaterialRef& l, const gfx::MaterialRef& r)
-                        {
-                            return sortSpecs->Specs->SortDirection == ImGuiSortDirection_Ascending ?
-                                l.GetMaterial()->SourceFileName < r.GetMaterial()->SourceFileName :
-                                l.GetMaterial()->SourceFileName >= r.GetMaterial()->SourceFileName;
-                        });
-                    break;
-                case 2:
-                    std::ranges::sort(mats, [&sortSpecs](const gfx::MaterialRef& l, const gfx::MaterialRef& r)
-                        {
-                            return sortSpecs->Specs->SortDirection == ImGuiSortDirection_Ascending ?
-                                l.GetRefCount() < r.GetRefCount() : l.GetRefCount() >= r.GetRefCount();
-                        });
-                    break;
+                    switch (sortSpecs->Specs->ColumnIndex)
+                    {
+                    case 0:
+                        std::ranges::sort(mats, [&sortSpecs](const gfx::MaterialRef& l, const gfx::MaterialRef& r)
+                            {
+                                return sortSpecs->Specs->SortDirection == ImGuiSortDirection_Ascending ?
+                                    l.GetMaterial()->Name < r.GetMaterial()->Name :
+                                    l.GetMaterial()->Name >= r.GetMaterial()->Name;
+                            });
+                        break;
+                    case 1:
+                        std::ranges::sort(mats, [&sortSpecs](const gfx::MaterialRef& l, const gfx::MaterialRef& r)
+                            {
+                                return sortSpecs->Specs->SortDirection == ImGuiSortDirection_Ascending ?
+                                    l.GetMaterial()->SourceFileName < r.GetMaterial()->SourceFileName :
+                                    l.GetMaterial()->SourceFileName >= r.GetMaterial()->SourceFileName;
+                            });
+                        break;
+                    case 2:
+                        std::ranges::sort(mats, [&sortSpecs](const gfx::MaterialRef& l, const gfx::MaterialRef& r)
+                            {
+                                return sortSpecs->Specs->SortDirection == ImGuiSortDirection_Ascending ?
+                                    l.GetRefCount() < r.GetRefCount() : l.GetRefCount() >= r.GetRefCount();
+                            });
+                        break;
+                    }
                 }
+
+                for (const auto& matRef : mats)
+                {
+                    auto* mat = matRef.GetMaterial();
+                    if (!mat)
+                        continue;
+
+                    ImGui::PushID(mat);
+                    ImGui::TableNextRow();
+
+                    ImGui::TableSetColumnIndex(0);
+                    bool isSelected = (m_SelectedMaterial == mat);
+                    if (ImGui::Selectable(mat->Name.c_str(), isSelected, ImGuiSelectableFlags_SpanAllColumns))
+                    {
+                        m_SelectedMaterial = mat;
+                    }
+
+                    if (m_ScrollToSelectedMaterial && isSelected)
+                    {
+                        ImGui::SetScrollHereY(0.5f);
+                        m_ScrollToSelectedMaterial = false;
+                    }
+
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted(mat->SourceFileName.c_str());
+
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%d", matRef.GetRefCount() - 1);
+
+                    ImGui::PopID();
+                }
+
+                ImGui::EndTable();
+                m_ScrollToSelectedMaterial = false;
             }
-
-            for (const auto& matRef : mats)
-            {
-                auto* mat = matRef.GetMaterial();
-                if (!mat)
-                    continue;
-
-                ImGui::PushID(mat);
-                ImGui::TableNextRow();
-
-                ImGui::TableSetColumnIndex(0);
-                bool isSelected = (m_SelectedMaterial == mat);
-                if (ImGui::Selectable(mat->Name.c_str(), isSelected, ImGuiSelectableFlags_SpanAllColumns))
-                {
-                    m_SelectedMaterial = mat;
-                }
-
-                if (m_ScrollToSelectedMaterial && isSelected)
-                {
-                    ImGui::SetScrollHereY(0.5f);
-                    m_ScrollToSelectedMaterial = false;
-                }
-
-                ImGui::TableNextColumn();
-                ImGui::TextUnformatted(mat->SourceFileName.c_str());
-
-                ImGui::TableNextColumn();
-                ImGui::Text("%d", matRef.GetRefCount() - 1);
-
-                ImGui::PopID();
-            }
-
-            ImGui::EndTable();
-            m_ScrollToSelectedMaterial = false;
         }
+        ImGui::EndChild();
     }
     ImGui::EndChild();
 
