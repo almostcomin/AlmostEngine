@@ -39,6 +39,13 @@ struct TextureData
     std::vector<std::vector<TextureSubresourceInfo>> DataLayout;
     alm::Blob Data;
 
+    // Number of channels with data in the source.
+    // Useful when the format has 4 channels (RGBA) but the source data had only 3 (RGB), so we
+    // can assume the A channel will be uniform 1.
+    // 0 means UNKNOWN: loaders that cannot derive it leave it unset; consumers must handle
+    // UNKNOWN explicitly instead of interpreting the channel layout from it.
+    uint8_t OriginalChannelCount = 0;
+
     const TextureSubresourceInfo& GetSubresourceInfo(uint32_t arraySlice, uint32_t mipLevel) const
     {
         assert(arraySlice < ArraySize && mipLevel < MipLevels);

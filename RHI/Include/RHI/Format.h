@@ -99,8 +99,8 @@ struct FormatInfo
 {
     Format format;
     const char* name;
-    uint8_t bytesPerBlock; // size of the pìxel or in block-compressed formats, the size of the block
-    uint8_t blockSize; // Tipically one, but in block-compressed formats can be 4 (for 4×4 blocks)
+    uint8_t bytesPerBlock; // size of the pï¿½xel or in block-compressed formats, the size of the block
+    uint8_t blockSize; // Tipically one, but in block-compressed formats can be 4 (for 4ï¿½4 blocks)
     FormatKind kind;
     bool hasRed : 1;
     bool hasGreen : 1;
@@ -110,6 +110,9 @@ struct FormatInfo
     bool hasStencil : 1;
     bool isSigned : 1;
     bool isSRGB : 1;
+    uint8_t channelCount; // Number of channels with visual data (0 for UNKNOWN and depth-only formats).
+                          // BC1 is reported as 3: its optional 1-bit punch-through alpha cannot be
+                          // distinguished from the format alone.
 };
 
 const FormatInfo& GetFormatInfo(Format format);

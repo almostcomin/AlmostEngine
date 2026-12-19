@@ -1285,10 +1285,8 @@ bool alm::fw::FrameworkUI::BuildTextureShowBrowseClear(const char* id, std::shar
     if (loadedTex && !loadedTex->SourcePath.empty())
     {
         size_t pos = loadedTex->SourcePath.find_last_of("/\\");
-        if (pos != std::string::npos)
-        {
-            title = loadedTex->SourcePath.substr(pos + 1);
-        }
+        title = (pos != std::string::npos) ? loadedTex->SourcePath.substr(pos + 1)
+                                           : loadedTex->SourcePath;
 
         displayName = title;
         title.append("##");

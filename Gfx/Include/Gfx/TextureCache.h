@@ -43,6 +43,7 @@ public:
 	~TextureCache();
 
 	static std::string BuildIDFromPath(const std::string& path, TextureLoadFlags flags);
+	static std::string BuildIDFromPaths(const std::vector<std::string>& paths, TextureLoadFlags flags);
 	std::shared_ptr<LoadedTexture> Get(const std::string& id);
 
 	LoadResult Load(const std::string& path, TextureLoadFlags flags);
@@ -52,7 +53,7 @@ public:
 	// Loads an already parsed TextureData (no file format parsing). Useful for procedurally
 	// generated textures. Textures are registered in the cache with the given id and uploaded
 	// without mip generation (the data must contain the full mip chain).
-	LoadResult Load(alm::gfx::TextureData&& texData, const std::string& id = MakeUniqueStringId());
+	LoadResult Load(alm::gfx::TextureData&& texData, const std::string& id = MakeUniqueStringId(), TextureLoadFlags flags = TextureLoadFlags::None);
 
 	void Update();
 

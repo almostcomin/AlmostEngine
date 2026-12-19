@@ -400,6 +400,7 @@ alm::gfx::LoadDDSTexture(const alm::WeakBlob& fileData, bool forceSRGB)
 	}
 
     alm::gfx::TextureData textureData = TextureDataFromScratchImage(std::move(image));
+    textureData.OriginalChannelCount = rhi::GetFormatInfo(textureData.format).channelCount;
     if (forceSRGB)
     {
         textureData.format = rhi::GetSRGB(textureData.format);
@@ -433,8 +434,17 @@ alm::gfx::LoadKTXTexture(const alm::WeakBlob& fileData, TextureLoadFlags flags, 
 
     // Chech if the texture needs transcoding
     rhi::Format rhiFmt = rhi::Format::UNKNOWN;
+
+    // Channel count of the source data. Captured BEFORE transcoding for basis
+    // textures: ktxTexture2_TranscodeBasis rewrites the DFD to describe the target
+    // format. ktxTexture2_GetNumComponents resolves the visual channel count from
+    // the DFD for the ETC1S/UASTC models; for directly compressed files it reports
+    // the block sample count (1), so those are derived from the format instead.
+    uint8_t numComponents = 0;
     if (ktxTexture2_NeedsTranscoding(ktxTex2))
     {
+        numComponents = (uint8_t)ktxTexture2_GetNumComponents(ktxTex2);
+
         // Transcode to a GPU native format
         ktx_transcode_fmt_e targetFormat = SelectTargetFormat(ktxTex2, flags, device);                
         result = ktxTexture2_TranscodeBasis(ktxTex2, targetFormat, 0);
@@ -453,9 +463,11 @@ alm::gfx::LoadKTXTexture(const alm::WeakBlob& fileData, TextureLoadFlags flags, 
             ktxTexture_Destroy(ktxTex);
             return std::unexpected(std::format("Unsupported vkFormat ({}) in KTX2 file.", ktxTex2->vkFormat));
         }
+        numComponents = rhi::GetFormatInfo(rhiFmt).channelCount;
     }
 
     alm::gfx::TextureData textureData = TextureDataFromKtxTexture(ktxTex, rhiFmt);
+    textureData.OriginalChannelCount = numComponents;
     if (has_any_flag(flags, TextureLoadFlags::ForceSRGB))
     {
         textureData.format = rhi::GetSRGB(textureData.format);
@@ -525,6 +537,8 @@ alm::gfx::LoadImageTexture(const alm::WeakBlob& fileData, bool forceSRGB)
 		return std::unexpected(std::format("Unsupported number of components ({})", channels));
 	}
 
+    texData.OriginalChannelCount = originalChannels;
+
     return texData;
 }
 
@@ -569,6 +583,8 @@ alm::gfx::LoadEXRTexture(const alm::WeakBlob& fileData)
 	texData.Data = alm::Blob{
 		reinterpret_cast<uint8_t*>(rgba), pixelCount * bytesPerPixel,
 		reinterpret_cast<uint8_t*>(rgba), [](void* ptr) { free(ptr); } };
+
+    texData.OriginalChannelCount = 4;
 
     return texData;
 }

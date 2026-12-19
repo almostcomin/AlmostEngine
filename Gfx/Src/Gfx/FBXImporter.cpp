@@ -14,6 +14,7 @@
 #include "Gfx/MeshInstance.h"
 #include "Gfx/SceneCamera.h"
 #include "Gfx/SceneLights.h"
+#include "Gfx/TextureLoader.h"
 #include "RHI/Device.h"
 #include <cstring>
 #include <fstream>
@@ -32,7 +33,7 @@ struct FbxTextureCache
 {
     std::filesystem::path path; // path of the FBX file being imported
     TextureCache* textureCache = nullptr;
-    std::unordered_map<const ufbx_texture*, std::shared_ptr<LoadedTexture>> textures;
+    std::unordered_map<std::string, std::shared_ptr<LoadedTexture>> textures;
 
     // Referenced texture folder (as baked in the FBX, normalized) -> actual folder found by
     // searching the FBX folder tree. Reused for further textures referencing the same folder.
@@ -311,11 +312,25 @@ std::shared_ptr<LoadedTexture> LoadTexture(const ufbx_texture* texture, bool sRG
     if (!texture)
         return {};
 
-    auto it = cache.textures.find(texture);
-    if (it != cache.textures.end())
-        return it->second;
+    const auto& texPath = ResolveTextureFile(texture, cache);
+
+    alm::gfx::TextureLoadFlags textureFlags = TextureLoadFlags::GenerateMips;
+    if (sRGB)
+        textureFlags |= alm::gfx::TextureLoadFlags::ForceSRGB;
+	if (normalMap)
+		textureFlags |= alm::gfx::TextureLoadFlags::IsNormalMap;
 
     std::string name = texture->name.length > 0 ? texture->name.data : "<unnamed>";
+
+    // Embedded textures and unresolvable references have no path: key them by name so they
+    // do not all share the same dedupe entry (BuildIDFromPath of an empty path).
+    const std::string texId = texPath.empty()
+        ? "embedded:" + name
+        : TextureCache::BuildIDFromPath(texPath.generic_string(), textureFlags);
+
+    auto it = cache.textures.find(texId);
+    if (it != cache.textures.end())
+        return it->second;
 
     // Layered textures are not supported, fall back to the topmost file layer.
     const ufbx_texture* fileTexture = texture;
@@ -335,14 +350,7 @@ std::shared_ptr<LoadedTexture> LoadTexture(const ufbx_texture* texture, bool sRG
         return {};
     }
 
-    auto flags = TextureLoadFlags::GenerateMips;
-    if (sRGB)
-        flags |= TextureLoadFlags::ForceSRGB;
-    if (normalMap)
-        flags |= TextureLoadFlags::IsNormalMap;
-
     std::shared_ptr<LoadedTexture> loadedTexture;
-
     if (fileTexture->content.size > 0)
     {
         // Embedded content: copy the blob, the ufbx scene is freed before the async decode/upload completes.
@@ -351,11 +359,13 @@ std::shared_ptr<LoadedTexture> LoadTexture(const ufbx_texture* texture, bool sRG
 
         std::string ext{ alm::GetExtensionFromPath(fileTexture->filename.length > 0 ? fileTexture->filename.data : name) };
         auto format = TextureCache::GetFileFormatFromExtension(ext);
-        auto loadResult = cache.textureCache->Load(alm::WeakBlob{ blob }, format, flags, name);
+        auto loadResult = cache.textureCache->Load(alm::WeakBlob{ blob }, format, textureFlags, texId);
         if (loadResult)
         {
             loadedTexture = loadResult->first;
             out_handlesToWait.push_back(loadResult->second);
+
+            cache.textures[texId] = loadedTexture;
         }
         else
         {
@@ -372,7 +382,7 @@ std::shared_ptr<LoadedTexture> LoadTexture(const ufbx_texture* texture, bool sRG
         std::filesystem::path filePath = ResolveTexturePath(referencedPath, cache);
         const bool resolvedBySearch = filePath != std::filesystem::path(cache.path.parent_path() / referencedPath);
 
-        auto loadResult = cache.textureCache->Load(filePath.generic_string(), flags);
+        auto loadResult = cache.textureCache->Load(filePath.generic_string(), textureFlags);
         if (loadResult)
         {
             if (resolvedBySearch)
@@ -381,6 +391,8 @@ std::shared_ptr<LoadedTexture> LoadTexture(const ufbx_texture* texture, bool sRG
             }
             loadedTexture = loadResult->first;
             out_handlesToWait.push_back(loadResult->second);
+
+            cache.textures[texId] = loadedTexture;
         }
         else
         {
@@ -389,14 +401,176 @@ std::shared_ptr<LoadedTexture> LoadTexture(const ufbx_texture* texture, bool sRG
         }
     }
 
-    cache.textures[texture] = loadedTexture;
     return loadedTexture;
+}
+
+std::shared_ptr<LoadedTexture> LoadBaseColorWithOpacityMask(const ufbx_texture* baseTex, const ufbx_texture* maskTex,
+    FbxTextureCache& cache, std::vector<alm::SignalListener>& out_handlesToWait)
+{
+    ZoneScoped;
+
+    if (!maskTex)
+    {
+		return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
+    }
+
+	const auto& colorPath = ResolveTextureFile(baseTex, cache);
+	const auto& maskPath = ResolveTextureFile(maskTex, cache);
+	if (colorPath.empty() || maskPath.empty())
+	{
+		LOG_WARNING("Base color texture or opacity mask texture is missing or embedded, ignoring the mask.");
+		return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
+	}
+
+    const std::string texId = TextureCache::BuildIDFromPaths({ colorPath.generic_string(), maskPath.generic_string() },
+        alm::gfx::TextureLoadFlags::GenerateMips | alm::gfx::TextureLoadFlags::ForceSRGB);
+
+    auto it = cache.textures.find(texId);
+    if (it != cache.textures.end())
+        return it->second;
+    if (auto cachedHandle = cache.textureCache->Get(texId))
+    {
+        cache.textures[texId] = cachedHandle;
+        return cachedHandle;
+    }
+
+	alm::gfx::TextureData colorTextData;
+    {
+        alm::fs::File file{ colorPath.generic_string() };
+        if (!file.IsOpen())
+        {
+            LOG_WARNING("Failed to open file '{}'", colorPath.generic_string());
+            return {};
+        }
+        auto loadImageResult = alm::gfx::LoadImageTexture(alm::WeakBlob{ std::move(*file.Read()) }, true);
+        if (!loadImageResult)
+        {
+            LOG_WARNING("Failed to load image '{}': {}", colorPath.generic_string(), loadImageResult.error());
+            return {};
+        }
+		colorTextData = std::move(*loadImageResult);
+    }
+    alm::gfx::TextureData maskTextData;
+    {
+        alm::fs::File file{ maskPath.generic_string() };
+        if (!file.IsOpen())
+        {
+            LOG_WARNING("Failed to open file '{}', ignoring the mask", maskPath.generic_string());
+            return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
+        }
+        auto loadImageResult = alm::gfx::LoadImageTexture(alm::WeakBlob{ std::move(*file.Read()) }, false);
+        if (!loadImageResult)
+        {
+            LOG_WARNING("Failed to load image '{}': {}, ignoring the mask", maskPath.generic_string(), loadImageResult.error());
+            return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
+        }
+        maskTextData = std::move(*loadImageResult);
+    }
+
+    // Guards
+	if (colorTextData.Width != maskTextData.Width || colorTextData.Height != maskTextData.Height)
+	{
+		LOG_WARNING("Base color texture '{}' and opacity mask '{}' have different dimensions, ignoring the mask.",
+			colorPath.generic_string(), maskPath.generic_string());
+		return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
+	}
+
+    // Channel layout guards: the bake walks raw 8-bit RGBA mip 0 data.
+    if (colorTextData.format != rhi::Format::SRGBA8_UNORM && colorTextData.format != rhi::Format::RGBA8_UNORM)
+    {
+        LOG_WARNING("Base color texture '{}' is not an 8-bit RGBA image, ignoring the mask.", colorPath.generic_string());
+        return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
+    }
+
+    const bool maskIsR8 = maskTextData.format == rhi::Format::R8_UNORM;
+    const bool maskIsRGBA = maskTextData.format == rhi::Format::RGBA8_UNORM
+        || maskTextData.format == rhi::Format::SRGBA8_UNORM;
+    if (!maskIsR8 && !maskIsRGBA)
+    {
+        LOG_WARNING("Opacity mask '{}' is not an 8-bit image, ignoring the mask.", maskPath.generic_string());
+        return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
+    }
+
+    // Mask channel selection:
+    //  - 3-channel sources were expanded by stb (alpha uniform 255): the mask lives in RGB.
+    //  - 4-channel sources carry the mask in alpha, unless the alpha is uniformly opaque
+    //    (a 32-bit image with the mask in RGB): detect it with an early-out scan.
+    //  - 1-channel sources use red.
+    enum class MaskChannel { Red, Alpha };
+    MaskChannel maskChannel = MaskChannel::Red;
+    if (maskIsRGBA)
+    {
+        switch (maskTextData.OriginalChannelCount)
+        {
+        case 3:
+            break;
+        case 4:
+        {
+            const uint8_t* maskPx = static_cast<const uint8_t*>(maskTextData.Data.data());
+            const size_t pixelCount = size_t(maskTextData.Width) * maskTextData.Height;
+            for (size_t i = 0; i < pixelCount; ++i)
+            {
+                if (maskPx[i * 4 + 3] != 255)
+                {
+                    maskChannel = MaskChannel::Alpha;
+                    break;
+                }
+            }
+            break;
+        }
+        default:
+            LOG_WARNING("Opacity mask '{}' has an unsupported channel layout ({}), ignoring the mask.",
+                maskPath.generic_string(), int(maskTextData.OriginalChannelCount));
+            return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
+        }
+    }
+
+    // Bake the mask into the base color alpha, in place (LoadImageTexture data has a single mip).
+    {
+        uint8_t* colorPx = static_cast<uint8_t*>(colorTextData.Data.data());
+        const uint8_t* maskPx = static_cast<const uint8_t*>(maskTextData.Data.data());
+        const size_t pixelCount = size_t(colorTextData.Width) * colorTextData.Height;
+        // A 3-channel base color source has a uniform opaque alpha: out alpha is the mask itself.
+        const bool colorUniformAlpha = colorTextData.OriginalChannelCount == 3;
+        const auto maskValueAt = [&](size_t i) -> uint8_t
+        {
+            if (maskIsR8)
+                return maskPx[i];
+            const uint8_t* maskPixel = maskPx + i * 4;
+            return (maskChannel == MaskChannel::Alpha) ? maskPixel[3]
+                : uint8_t(std::max({ maskPixel[0], maskPixel[1], maskPixel[2] }));
+        };
+
+        for (size_t i = 0; i < pixelCount; ++i)
+        {
+            const uint8_t maskValue = maskValueAt(i);
+            uint8_t& a = colorPx[i * 4 + 3];
+            a = colorUniformAlpha ? maskValue : uint8_t((a * maskValue + 127) / 255);
+        }
+    }
+    LOG_INFO("Baked opacity mask '{}' into the base color alpha of '{}'",
+        maskPath.generic_string(), colorPath.generic_string());
+
+    // Upload the baked texture; the cache generates the mip chain from the single mip.
+    auto loadResult = cache.textureCache->Load(std::move(colorTextData), texId, TextureLoadFlags::GenerateMips);
+    if (loadResult)
+    {
+        out_handlesToWait.push_back(loadResult->second);
+        cache.textures[texId] = loadResult->first;
+        return loadResult->first;
+    }
+
+    LOG_WARNING("Failed to commit baked base color '{}' with opacity mask '{}': {}",
+        colorPath.generic_string(), maskPath.generic_string(), loadResult.error());
+    return LoadTexture(baseTex, true, false, cache, out_handlesToWait);
 }
 
 std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx_scene* scene, FbxTextureCache& cache,
     MaterialManager* materialManager, const std::string& filename, const alm::gfx::ImportFBXParams& importParams,
     std::vector<alm::SignalListener>& out_handlesToWait)
 {
+    ZoneScoped;
+
     std::unordered_map<const ufbx_material*, MaterialRef> matMap;
 
     for (const ufbx_material* srcMat : scene->materials)
@@ -410,13 +584,24 @@ std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx
             || srcMat->shader_type == UFBX_SHADER_FBX_PHONG;
 
         const ufbx_material_map& baseColor = srcMat->pbr.base_color;
-        mat->BaseColorTexture = LoadTexture(baseColor.texture, true, false, cache, out_handlesToWait);
+
+        // Load Base Color + Opacity Texture
+        const ufbx_texture* opacityTex = ufbx_find_prop_texture(srcMat, "3dsMax|Parameters|transparency_map");
+        if (!opacityTex)
+            opacityTex = ufbx_find_prop_texture(srcMat, "3dsMax|Parameters|cutout_map");
+        if (!opacityTex)
+            opacityTex = srcMat->pbr.opacity.texture;   // attr OSL/Arnold
+        if (opacityTex)
+            mat->BaseColorTexture = LoadBaseColorWithOpacityMask(baseColor.texture, opacityTex, cache, out_handlesToWait);
+        else
+            mat->BaseColorTexture = LoadTexture(baseColor.texture, true, false, cache, out_handlesToWait);
+
         // FBX multiplies the color by its factor, ufbx does not fold the factor into the color
         // (it only normalizes missing factors based on the color value)
         const float baseFactor = (float)srcMat->pbr.base_factor.value_real;
         mat->BaseColor = float3{ (float)baseColor.value_vec4.x, (float)baseColor.value_vec4.y, (float)baseColor.value_vec4.z } * baseFactor;
 
-        float opacity = 1.f;
+        mat->Opacity = 1.f;
         if (fbxShader)
         {
             // FBX transparency model: TransparentColor is the light transmission filter (black
@@ -429,13 +614,22 @@ std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx
             const float transmission = std::max({ (float)transmissionColor.value_vec3.x,
                 (float)transmissionColor.value_vec3.y, (float)transmissionColor.value_vec3.z })
                 * (float)transmissionFactor.value_real;
-            opacity = 1.f - glm::clamp(transmission, 0.f, 1.f);
+            mat->Opacity = 1.f - glm::clamp(transmission, 0.f, 1.f);
         }
         else if (srcMat->pbr.opacity.has_value)
         {
-            opacity = (float)srcMat->pbr.opacity.value_real;
+            // Arnold/OSL "opacity": 1 = opaque
+            mat->Opacity = (float)srcMat->pbr.opacity.value_real;
         }
-        mat->Opacity = opacity;
+
+        // PBR shading models written by 3ds Max encode the transparency amount directly in
+        // TransparencyFactor (0 = opaque). The strict band keeps out ufbx-synthesized factors
+        // and Maya's blanket factor 1.0 (opaque), which would otherwise flip every material
+        // of a Maya-authored file to fully transparent.
+        const float fbxTransparency = (float)srcMat->fbx.transparency_factor.value_real;
+        const bool maxTransparency = fbxTransparency > 1e-4f && fbxTransparency < 1.0f - 1e-4f;
+        if (!fbxShader && maxTransparency)
+            mat->Opacity = std::min(mat->Opacity, 1.0f - fbxTransparency);
 
         // Lambert has no specular term, fall back to a fully rough material
         mat->MetallicFactor = srcMat->pbr.metalness.has_value ? (float)srcMat->pbr.metalness.value_real : 0.f;
@@ -465,12 +659,21 @@ std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx
 
         // Transmission is only meaningful for PBR shading models, FBX builtin transparency
         // is handled as plain opacity above.
+        // 3ds Max mirrors its transparency amount into both TransparencyFactor and the OSL
+        // "transmission" attribute of standard_surface; that mirrored pair is plain alpha
+        // transparency (Intel's own glTF conversion maps it to alphaMode BLEND), not
+        // transmission. Only trust pbr transmission when the Max path did not claim it.
         bool useTransmission = false;
-        if (!fbxShader && srcMat->features.transmission.enabled)
+        if (!fbxShader && !maxTransparency)
         {
-            mat->TransmissionTexture = LoadTexture(srcMat->pbr.transmission_color.texture, false, false, cache, out_handlesToWait);
-            mat->TransmissionFactor = srcMat->pbr.transmission_factor.has_value ? (float)srcMat->pbr.transmission_factor.value_real : 0.f;
-            useTransmission = true;
+            // standard_surface (OSL/Arnold) allows transmission with a value of 0 by default.
+            const float transmissionFactor = (float)srcMat->pbr.transmission_factor.value_real;
+            if (transmissionFactor > 1e-4f)
+            {
+                mat->TransmissionTexture = LoadTexture(srcMat->pbr.transmission_color.texture, false, false, cache, out_handlesToWait);
+                mat->TransmissionFactor = transmissionFactor;
+                useTransmission = true;
+            }
         }
 
         // FBX carries no culling state for its materials (ufbx never populates the double-sided
@@ -498,7 +701,7 @@ std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx
 
         if (useTransmission)
         {
-            mat->Domain = opacity < 1.f ? MaterialDomain::TransmissiveAlphaBlended : MaterialDomain::TransmissiveOpaque;
+            mat->Domain = mat->Opacity < 1.f ? MaterialDomain::TransmissiveAlphaBlended : MaterialDomain::TransmissiveOpaque;
         }
         else
         {
@@ -512,7 +715,7 @@ std::unordered_map<const ufbx_material*, MaterialRef> GetMaterialsMap(const ufbx
                 mat->Domain = MaterialDomain::AlphaBlended;
                 break;
             default:
-                mat->Domain = opacity < 1.f ? MaterialDomain::AlphaBlended : MaterialDomain::Opaque;
+                mat->Domain = mat->Opacity < 1.f ? MaterialDomain::AlphaBlended : MaterialDomain::Opaque;
                 break;
             }
         }
@@ -614,6 +817,8 @@ std::unordered_map<const ufbx_mesh*, std::vector<std::vector<FbxMeshVariant>>> L
     DataUploader* dataUploader, MaterialManager* materialManager, rhi::Device* device,
     std::vector<alm::SignalListener>& out_handlesToWait)
 {
+    ZoneScoped;
+
     std::unordered_map<const ufbx_mesh*, std::vector<std::vector<FbxMeshVariant>>> meshMap;
 
     for (const ufbx_mesh* srcMesh : scene->meshes)
@@ -860,6 +1065,8 @@ std::unordered_map<const ufbx_mesh*, std::vector<std::vector<FbxMeshVariant>>> L
 std::expected<alm::unique<alm::gfx::SceneGraphNode>, std::string>
     ImportFBX(const char* path, alm::gfx::DeviceManager* device, const ImportFBXParams& importParams)
 {
+    ZoneScoped;
+
     ufbx_load_opts opts = { };
 
     // Convert the scene to right-handed Y-up meters, matching the engine's conventions (same as glTF)

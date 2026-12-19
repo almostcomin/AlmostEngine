@@ -23,6 +23,7 @@
 ALM_DISABLE_THIRDPARTY_WARNINGS
 #define CGLTF_IMPLEMENTATION
 #include <cgltf.h>
+#include <cstring>
 ALM_RESTORE_WARNINGS
 
 namespace
@@ -601,7 +602,11 @@ GetMaterialsMap(const cgltf_data* objects, LoadTexCache& loadCache, const cgltf_
             LOG_ERROR("Material {} unsupported mode: Specular-Glossiness", srcMat.name);
             continue;
         }
-        assert(srcMat.has_pbr_metallic_roughness);
+        if (!srcMat.has_pbr_metallic_roughness)
+        {
+            // pbrMetallicRoughness is optional in glTF 2.0 spec; cgltf fills default values
+            LOG_WARNING("Material '{}' has no shading model (pbrMetallicRoughness omitted); using glTF defaults", srcMat.name);
+        }
 
         mat->BaseColorTexture = loadTex(srcMat.pbr_metallic_roughness.base_color_texture.texture, true, false);
         mat->MetalRoughTexture = loadTex(srcMat.pbr_metallic_roughness.metallic_roughness_texture.texture, false, false);
@@ -627,9 +632,31 @@ GetMaterialsMap(const cgltf_data* objects, LoadTexCache& loadCache, const cgltf_
         bool useTransmission = false;
         if (srcMat.has_transmission)
         {
-            mat->TransmissionTexture = loadTex(srcMat.transmission.transmission_texture.texture, false, false);
-            mat->TransmissionFactor = srcMat.transmission.transmission_factor;
-            useTransmission = true;
+            // glTF transmissionFactor is a multiplier over the transmission texture: an
+            // explicit 0 disables transmission even when the extension is present. cgltf
+            // leaves the factor at 0 when the JSON property is omitted (the spec default
+            // is 1.0), so the raw extension JSON is scanned to know whether the value
+            // was written down.
+            bool factorExplicit = false;
+            for (cgltf_size i = 0; i < srcMat.extensions_count; ++i)
+            {
+                if (srcMat.extensions[i].name
+                    && strcmp(srcMat.extensions[i].name, "KHR_materials_transmission") == 0)
+                {
+                    factorExplicit = srcMat.extensions[i].data
+                        && strstr(srcMat.extensions[i].data, "transmissionFactor") != nullptr;
+                    break;
+                }
+            }
+            const float transmissionFactor = factorExplicit
+                ? srcMat.transmission.transmission_factor : 1.0f;
+
+            if (transmissionFactor > 1e-4f)
+            {
+                mat->TransmissionTexture = loadTex(srcMat.transmission.transmission_texture.texture, false, false);
+                mat->TransmissionFactor = transmissionFactor;
+                useTransmission = true;
+            }
         }
 
         // Log warnings for all unsupported texture coordinate transformations
@@ -1222,9 +1249,17 @@ ImportGlTF(const char* path, alm::gfx::DeviceManager* device)
         }
         cameraMap[src] = camera;
     }
-    
-    // Build scene
-    assert(objects->scenes_count == 1); // only 1 scene allowed
+
+    // --- Build scene
+
+    if (objects->scenes_count > 1)
+    {
+        LOG_WARNING("cgltf read: multiple scenes in file {} provided, only the first scene will be imported.", path);
+    }
+    if (!objects->scene)
+    {
+        objects->scene = objects->scenes; // first scene
+    }
 
     auto rootNode = alm::make_unique_with_weak<SceneGraphNode>();
     rootNode->SetName(filename.c_str());
@@ -1232,10 +1267,6 @@ ImportGlTF(const char* path, alm::gfx::DeviceManager* device)
     std::vector<std::pair<const cgltf_node*, alm::weak<alm::gfx::SceneGraphNode>>> stack;
     stack.emplace_back(nullptr, rootNode.get_weak());
 
-    if (!objects->scene)
-    {
-        objects->scene = objects->scenes; // first scene
-    }
     const cgltf_node* srcNode = *objects->scene->nodes;
     while (srcNode)
     {
@@ -1337,8 +1368,15 @@ ImportGlTF(const char* path, alm::gfx::DeviceManager* device)
                 }
                 else
                 {
-                    const float threshold = 1.0f / 256.0f;
-                    leaf->SetRange(sqrtf(srcNode->light->intensity / threshold));
+                    constexpr float threshold = 1.0f / 256.0f;
+                    const float derived = sqrtf(srcNode->light->intensity / threshold);
+                    if (derived < 1.e-5f)
+                    {
+                        LOG_WARNING("Point light {} has 0 intensity. Will no light anything!", srcNode->name ? srcNode->name : "<noname>");
+                        leaf->SetRange(1.e-5f);
+                    }
+                    else
+                        leaf->SetRange(std::max(derived, 1.e-5f));
                 }
                 dstNode->SetLeaf(std::move(leaf));                
             } break;
@@ -1356,8 +1394,15 @@ ImportGlTF(const char* path, alm::gfx::DeviceManager* device)
                 }
                 else
                 {
-                    const float threshold = 1.0f / 256.0f;
-                    leaf->SetRange(sqrtf(srcNode->light->intensity / threshold));
+                    constexpr float threshold = 1.0f / 256.0f;
+                    const float derived = sqrtf(srcNode->light->intensity / threshold);
+                    if (derived < 1.e-5f)
+                    {
+                        LOG_WARNING("Spot light {} has 0 intensity. Will no light anything!", srcNode->name ? srcNode->name : "<noname>");
+                        leaf->SetRange(1.e-5f);
+                    }
+                    else
+                        leaf->SetRange(std::max(derived, 1.e-5f));
                 }
                 leaf->SetInnerConeAngleRad(srcNode->light->spot_inner_cone_angle);
                 leaf->SetOuterConeAngleRad(srcNode->light->spot_outer_cone_angle);

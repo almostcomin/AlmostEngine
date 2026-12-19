@@ -78,6 +78,21 @@ std::string alm::gfx::TextureCache::BuildIDFromPath(const std::string& path, Tex
     return result;
 }
 
+std::string alm::gfx::TextureCache::BuildIDFromPaths(const std::vector<std::string>& paths, TextureLoadFlags flags)
+{
+    std::string result;
+    for (const auto& path : paths)
+    {
+        result.append(path);
+        result.append(";");
+    }
+    if (has_any_flag(flags, TextureLoadFlags::ForceSRGB))
+    {
+        result.append("#SRGB");
+    }
+    return result;
+}
+
 std::shared_ptr<alm::gfx::LoadedTexture> alm::gfx::TextureCache::Get(const std::string& id)
 {
     std::scoped_lock lockMaps{ m_MapMutex };
@@ -140,7 +155,7 @@ alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::Load(const alm::WeakB
     return loadResult;
 }
 
-alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::Load(alm::gfx::TextureData&& texData, const std::string& id)
+alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::Load(alm::gfx::TextureData&& texData, const std::string& id, TextureLoadFlags flags)
 {
     auto textureHandle = Get(id);
     if (textureHandle)
@@ -148,7 +163,7 @@ alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::Load(alm::gfx::Textur
         return std::pair<std::shared_ptr<alm::gfx::LoadedTexture>, alm::SignalListener>(textureHandle, {});
     }
 
-    return CommitTextureData(std::move(texData), id, {}, TextureLoadFlags::None);
+    return CommitTextureData(std::move(texData), id, {}, flags);
 }
 
 void alm::gfx::TextureCache::Update()
