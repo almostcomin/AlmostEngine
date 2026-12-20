@@ -18,6 +18,7 @@
 #include "Gfx/RenderView.h"
 #include "Gfx/Camera.h"
 #include "Gfx/RenderStages/ObjectOutlineRenderStage.h"
+#include "Gfx/RenderStages/DebugRenderStage.h"
 #include "ImGuizmo/ImGuizmo.h"
 #include <SDL3/SDL.h>
 #include <imgui/imgui_internal.h>   // ImGui::IsMouseDragPastThreshold (BuildViewportPicking)
@@ -600,6 +601,10 @@ void alm::fw::WorldOutlinerWindow::SetSelectedNode(const alm::weak<alm::gfx::Sce
             outlineRS->SetSelectedObject(nullptr);
         }
     }
+
+    auto debugRS = m_UI.GetUIRenderView()->GetRenderGraph()->GetRenderStage<alm::gfx::DebugRenderStage>();
+    if (debugRS)
+        debugRS->SetSelectedNode(node);
 }
 
 void alm::fw::WorldOutlinerWindow::OpenWithSelectedNodeFocus()

@@ -446,18 +446,19 @@ namespace interop
         TextureSampledViewIndex GBuffer2DI;
     };
 
-    struct GridStageConstants
+    struct LineStageConstants
     {
         BufferUniformIndex sceneDI;
-        BufferReadOnlyIndex gridVerticesDI;
-        float cutDistance;
+        BufferReadOnlyIndex lineVerticesDI;
+        float cutDistance; // <= 0 disables the camera distance cut
         float _padding0;
     };
 
-    struct GridVertex
+    struct LineVertex
     {
         float3 pos;
-        uint colorIdx; // 0: minor, 1: major, 2: X axis, 3: Z axis
+        uint _padding0;
+        float4 color; // rgb + alpha, resolved in the shader (blending)
     };
 
     struct AABB

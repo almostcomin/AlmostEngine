@@ -43,7 +43,7 @@ private:
 	// Recreates the per-frame vertex buffers when their size no longer matches the required size
 	void EnsureFrameBuffers();
 	// Writes grid vertices to dst. Returns the vertex count.
-	size_t BuildGridGeometry(interop::GridVertex* dst, size_t maxVertexCount);
+	size_t BuildGridGeometry(interop::LineVertex* dst, size_t maxVertexCount);
 
 private:
 

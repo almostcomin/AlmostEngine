@@ -10,6 +10,14 @@
 
 #include <cmath>
 
+namespace
+{
+    constexpr float4 kMinorLineColor{ 0.55f, 0.55f, 0.55f, 0.40f };
+    constexpr float4 kMajorLineColor{ 0.60f, 0.60f, 0.60f, 0.85f };
+    constexpr float4 kAxisXColor{ 0.f, 0.f, 0.f, 1.f };
+    constexpr float4 kAxisZColor{ 0.f, 0.f, 0.f, 1.f };
+}
+
 void alm::gfx::GridRenderStage::Setup(RenderGraphBuilder& builder)
 {
 	m_TonemappedTexture = builder.GetTextureHandle("ToneMapped");
@@ -35,15 +43,15 @@ void alm::gfx::GridRenderStage::Render(alm::rhi::CommandListHandle commandList)
 	if (!vertexBuffer)
 		return;
 
-	const size_t maxVertexCount = m_BufferSizeBytes / sizeof(interop::GridVertex);
-	const size_t vertexCount = BuildGridGeometry((interop::GridVertex*)vertexBuffer->Map(), maxVertexCount);
+	const size_t maxVertexCount = m_BufferSizeBytes / sizeof(interop::LineVertex);
+	const size_t vertexCount = BuildGridGeometry((interop::LineVertex*)vertexBuffer->Map(), maxVertexCount);
 	vertexBuffer->Unmap();
 	if (vertexCount == 0)
 		return;
 
-	interop::GridStageConstants shaderConstants;
+	interop::LineStageConstants shaderConstants;
 	shaderConstants.sceneDI = GetRenderView()->GetSceneBufferUniformView();
-	shaderConstants.gridVerticesDI = vertexBuffer->GetReadOnlyView();
+	shaderConstants.lineVerticesDI = vertexBuffer->GetReadOnlyView();
 	shaderConstants.cutDistance = m_CutDistance;
 
 	commandList->BeginRenderPass(
@@ -67,11 +75,11 @@ void alm::gfx::GridRenderStage::OnAttached()
 
 	if (!m_RenderResources.VS)
 	{
-		m_RenderResources.VS = shaderFactory->LoadShader("Grid_vs", rhi::ShaderType::Vertex);
+		m_RenderResources.VS = shaderFactory->LoadShader("Line_vs", rhi::ShaderType::Vertex);
 	}
 	if (!m_RenderResources.PS)
 	{
-		m_RenderResources.PS = shaderFactory->LoadShader("Grid_ps", rhi::ShaderType::Pixel);
+		m_RenderResources.PS = shaderFactory->LoadShader("Line_ps", rhi::ShaderType::Pixel);
 	}
 
 	EnsureFrameBuffers();
@@ -119,7 +127,7 @@ size_t alm::gfx::GridRenderStage::ComputeRequiredBufferSize() const
 	// toX = ceil((pos + extent) / step). Worst case: ceil(2 * extent / step) + 3 lines.
 	// Two vertices per line, two directions (X-parallel and Z-parallel).
 	const float linesPerDir = ceilf(2.f * m_Extent / m_MinorStep) + 3.f;
-	return size_t(4.f * linesPerDir) * sizeof(interop::GridVertex);
+	return size_t(4.f * linesPerDir) * sizeof(interop::LineVertex);
 }
 
 void alm::gfx::GridRenderStage::EnsureFrameBuffers()
@@ -140,7 +148,7 @@ void alm::gfx::GridRenderStage::EnsureFrameBuffers()
 				.memoryAccess = rhi::MemoryAccess::Upload,
 				.shaderUsage = rhi::BufferShaderUsage::ReadOnly,
 				.sizeBytes = requiredSize,
-				.stride = sizeof(interop::GridVertex) },
+				.stride = sizeof(interop::LineVertex) },
 				rhi::ResourceState::SHADER_RESOURCE,
 				"Grid vertices buffer");
 	}
@@ -148,7 +156,7 @@ void alm::gfx::GridRenderStage::EnsureFrameBuffers()
 	m_BufferSizeBytes = requiredSize;
 }
 
-size_t alm::gfx::GridRenderStage::BuildGridGeometry(interop::GridVertex* dst, size_t maxVertexCount)
+size_t alm::gfx::GridRenderStage::BuildGridGeometry(interop::LineVertex* dst, size_t maxVertexCount)
 {
 	const Camera* camera = GetCamera();
 	if (!camera)
@@ -166,22 +174,18 @@ size_t alm::gfx::GridRenderStage::BuildGridGeometry(interop::GridVertex* dst, si
 	for (int i = fromX; i <= toX && (vertexCount + 2) <= maxVertexCount; ++i)
 	{
 		const float x = (float)i * m_MinorStep;
-		uint colorIdx = (i % m_MajorStep == 0) ? 1 : 0;
-		if (i == 0)
-			colorIdx = 3; // Z axis
-		dst[vertexCount++] = { float3(x, 0.f, (float)fromZ * m_MinorStep), colorIdx };
-		dst[vertexCount++] = { float3(x, 0.f, (float)toZ * m_MinorStep), colorIdx };
+		const float4& lineColor = (i == 0) ? kAxisZColor : ((i % m_MajorStep == 0) ? kMajorLineColor : kMinorLineColor);
+		dst[vertexCount++] = { float3(x, 0.f, (float)fromZ * m_MinorStep), 0u, lineColor };
+		dst[vertexCount++] = { float3(x, 0.f, (float)toZ * m_MinorStep), 0u, lineColor };
 	}
 
 	// Lines parallel to the X axis (constant Z)
 	for (int i = fromZ; i <= toZ && (vertexCount + 2) <= maxVertexCount; ++i)
 	{
 		const float z = (float)i * m_MinorStep;
-		uint colorIdx = (i % m_MajorStep == 0) ? 1 : 0;
-		if (i == 0)
-			colorIdx = 2; // X axis
-		dst[vertexCount++] = { float3((float)fromX * m_MinorStep, 0.f, z), colorIdx };
-		dst[vertexCount++] = { float3((float)toX * m_MinorStep, 0.f, z), colorIdx };
+		const float4& lineColor = (i == 0) ? kAxisXColor : ((i % m_MajorStep == 0) ? kMajorLineColor : kMinorLineColor);
+		dst[vertexCount++] = { float3((float)fromX * m_MinorStep, 0.f, z), 0u, lineColor };
+		dst[vertexCount++] = { float3((float)toX * m_MinorStep, 0.f, z), 0u, lineColor };
 	}
 
 	return vertexCount;
