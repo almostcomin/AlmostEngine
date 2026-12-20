@@ -537,7 +537,7 @@ std::shared_ptr<alm::gfx::LoadedTexture> LoadImage(const cgltf_image* image, boo
         }
         else
         {
-            LOG_ERROR("Failed to load texture from file '{}', cgltf file '{}'", textureSource.path, loadCache.path.string());
+            LOG_ERROR("Failed to load texture '{}', error '{}'", textureSource.path, loadResult.error());
         }
     }
 
@@ -946,6 +946,27 @@ LoadMeshes(const cgltf_data* objects, std::unordered_map<const cgltf_material*, 
             if (prim.type != cgltf_primitive_type_triangles ||
                 prim.attributes_count == 0)
             {
+                switch (prim.type)
+                {
+                case cgltf_primitive_type_invalid: 
+                    LOG_ERROR("cgltf_primitive_type_invalid not supported, ignoring mesh '{}'", debugName); break;
+                case cgltf_primitive_type_points:
+                    LOG_ERROR("cgltf_primitive_type_points not supported, ignoring mesh '{}'", debugName); break;
+                case cgltf_primitive_type_lines:
+                    LOG_ERROR("cgltf_primitive_type_lines not supported, ignoring mesh '{}'", debugName); break;
+                case cgltf_primitive_type_line_loop:
+                    LOG_ERROR("cgltf_primitive_type_line_loop not supported, ignoring mesh '{}'", debugName); break;
+                case cgltf_primitive_type_line_strip:
+                    LOG_ERROR("cgltf_primitive_type_line_strip not supported, ignoring mesh '{}'", debugName); break;
+                case cgltf_primitive_type_triangles:
+                    LOG_ERROR("cgltf_primitive_type_triangles not supported, ignoring mesh '{}'", debugName); break;
+                case cgltf_primitive_type_triangle_strip:
+                    LOG_ERROR("cgltf_primitive_type_triangle_strip not supported, ignoring mesh '{}'", debugName); break;
+                case cgltf_primitive_type_triangle_fan:
+                    LOG_ERROR("cgltf_primitive_type_triangle_fan not supported, ignoring mesh '{}'", debugName); break;
+                default:
+                    LOG_ERROR("invalid cgltf_primitive_type, ignoring mesh '{}'", debugName); break;
+                }
                 continue;
             }
 
