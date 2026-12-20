@@ -14,6 +14,7 @@
 #include "Gfx/Mesh.h"
 #include "Gfx/Material.h"
 #include "Gfx/SceneLights.h"
+#include "Gfx/SceneCamera.h"
 #include "Gfx/RenderView.h"
 #include "Gfx/Camera.h"
 #include "Gfx/RenderStages/ObjectOutlineRenderStage.h"
@@ -382,6 +383,96 @@ namespace
         }
     }
 
+    void BuildCameraLeaf(alm::gfx::SceneCamera* camera, alm::gfx::Camera* currentCamera)
+    {
+        auto* perspective = dynamic_cast<alm::gfx::PerspectiveCamera*>(camera);
+        auto* orthographic = perspective ? nullptr : dynamic_cast<alm::gfx::OrthographicCamera*>(camera);
+        assert(perspective || orthographic);
+
+        if (ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            ImGui::BeginTable("CameraProps", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoBordersInBody);
+            ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 40.0f);
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+
+            if (auto node = camera->GetNode())
+                PropertyRowText("Name", node->GetName().c_str());
+
+            ImGui::EndTable();
+
+            ImGui::Spacing();
+            ImGui::Separator();
+            ImGui::Spacing();
+
+            ImGui::BeginTable("CameraProjectionProps", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoBordersInBody);
+            ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+
+            if (perspective)
+            {
+                PropertyRowText("Projection", "Perspective");
+
+                float zNear = perspective->GetNear();
+                if (PropertyRowFloat("Near", zNear))
+                    perspective->SetNear(zNear);
+
+                if (perspective->HasFar())
+                {
+                    float zFar = perspective->GetFar();
+                    if (PropertyRowFloat("Far", zFar))
+                        perspective->SetFar(zFar);
+                }
+                else
+                {
+                    PropertyRowText("Far", "Infinite");
+                }
+
+                float vfov = perspective->GetVerticalFOVDeg();
+                if (PropertyRowFloat("Vertical FOV", vfov))
+                    perspective->SetVerticalFOV(glm::radians(vfov));
+
+                if (perspective->HasAspect())
+                {
+                    float aspect = perspective->GetAspect();
+                    if (PropertyRowFloat("Aspect", aspect))
+                        perspective->SetAspect(aspect);
+                }
+                else
+                {
+                    PropertyRowText("Aspect", "Auto");
+                }
+            }
+            else if (orthographic)
+            {
+                PropertyRowText("Projection", "Orthographic");
+
+                float zNear = orthographic->GetNear();
+                if (PropertyRowFloat("Near", zNear))
+                    orthographic->SetNear(zNear);
+
+                float zFar = orthographic->GetFar();
+                if (PropertyRowFloat("Far", zFar))
+                    orthographic->SetFar(zFar);
+
+                float xMag = orthographic->GetXMag();
+                if (PropertyRowFloat("X Magnification", xMag))
+                    orthographic->SetXMag(xMag);
+
+                float yMag = orthographic->GetYMag();
+                if (PropertyRowFloat("Y Magnification", yMag))
+                    orthographic->SetYMag(yMag);
+            }
+
+            ImGui::EndTable();
+
+            if (ImGui::Button("Adopt"))
+            {
+                if (currentCamera)
+                    alm::gfx::AdoptCamera(*currentCamera, *camera);
+            }
+        }
+    }
+
     void BuildPointLightLeaf(alm::gfx::ScenePointLight* light)
     {
         if (ImGui::CollapsingHeader("PointLight", ImGuiTreeNodeFlags_DefaultOpen))
@@ -653,9 +744,12 @@ void alm::fw::WorldOutlinerWindow::Build()
 
                     if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
                     {
-                        auto camera = m_UI.GetUIRenderView()->GetCamera();
-                        const alm::aabox3f& bounds = m_SelectedNode->GetWorldBounds(gfx::SceneContentType::Meshes);
-                        camera->Frame(bounds);
+                        if (m_SelectedNode->HasBounds(gfx::SceneContentType::Meshes))
+                        {
+                            auto camera = m_UI.GetUIRenderView()->GetCamera();
+                            const alm::aabox3f& bounds = m_SelectedNode->GetWorldBounds(gfx::SceneContentType::Meshes);
+                            camera->Frame(bounds);
+                        }
                     }
 
                     int depth = 0;
@@ -798,8 +892,11 @@ void alm::fw::WorldOutlinerWindow::Build()
                     BuildMeshInstanceLeaf(&m_UI, alm::checked_cast<const alm::gfx::MeshInstance*>(leaf));
                     break;
                 case alm::gfx::SceneGraphLeaf::Type::Camera:
-                    assert(0);
+                {
+                    auto* renderView = m_UI.GetUIRenderView();
+                    BuildCameraLeaf(alm::checked_cast<alm::gfx::SceneCamera*>(leaf), renderView ? renderView->GetCamera().get() : nullptr);
                     break;
+                }
                 case alm::gfx::SceneGraphLeaf::Type::DirectionalLight:
                     BuildDirLightLeaf(alm::checked_cast<alm::gfx::SceneDirectionalLight*>(leaf));
                     break;

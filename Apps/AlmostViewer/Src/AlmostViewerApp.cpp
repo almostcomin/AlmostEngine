@@ -24,6 +24,7 @@
 #include "Gfx/MaterialManager.h"
 #include "Gfx/RenderStages/CubemapSkyRenderStage.h"
 #include "Gfx/SceneIBL.h"
+#include "Gfx/SceneCamera.h"
 #include <SDL3/SDL.h>
 #include <imgui/imgui_impl_sdl3.h>
 
@@ -163,6 +164,13 @@ public:
 					m_MainCamera->Frame(bounds);
 
 					m_CameraController.SetSpeed(radius * 1.f);
+				}
+
+				if (!m_bMergeFile)
+				{
+					const auto& sceneCameras = m_Scene->GetSceneGraph()->GetSceneCameras();
+					if (!sceneCameras.empty())
+						alm::gfx::AdoptCamera(*m_MainCamera, **sceneCameras.begin());
 				}
 
 				CreateOrSetSun(false);

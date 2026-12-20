@@ -1,9 +1,13 @@
 #pragma once
 
 #include "Gfx/SceneGraphLeaf.h"
+#include <limits>
+#include <optional>
 
 namespace alm::gfx
 {
+
+class Camera;
 
 class SceneCamera : public SceneGraphLeaf
 {
@@ -14,6 +18,10 @@ public:
 	bool HasBounds() const override { return false; }
 	SceneContentFlags GetContentFlags() const override { return alm::gfx::SceneContentFlags::Cameras; }
 	Type GetType() const override { return Type::Camera; }
+
+	float3 GetPosition() const;
+	float3 GetForward() const;
+	float3 GetUp() const;
 
 private:
 };
@@ -28,6 +36,14 @@ public:
 	PerspectiveCamera& SetVerticalFOV(float fov) { m_VerticalFOV = fov; return *this; }
 	//! Negative to reset / not specified.
 	PerspectiveCamera& SetAspect(float aspect);
+
+	float GetNear() const { return m_zNear; }
+	float GetFar() const { return m_zFar.value_or(std::numeric_limits<float>::infinity()); }
+	bool HasFar() const { return m_zFar.has_value(); }
+	float GetVerticalFOVRad() const { return m_VerticalFOV; }
+	float GetVerticalFOVDeg() const { return glm::degrees(m_VerticalFOV); }
+	float GetAspect() const { return m_Aspect.value_or(0.f); }
+	bool HasAspect() const { return m_Aspect.has_value(); }
 
 private:
 
@@ -46,6 +62,11 @@ public:
 	OrthographicCamera& SetXMag(float xMag) { m_xMag = xMag; return *this; }
 	OrthographicCamera& SetYMag(float yMag) { m_yMag = yMag; return *this; }
 
+	float GetNear() const { return m_zNear; }
+	float GetFar() const { return m_zFar; }
+	float GetXMag() const { return m_xMag; }
+	float GetYMag() const { return m_yMag; }
+
 private:
 
 	float m_zNear = 0.f;
@@ -53,5 +74,7 @@ private:
 	float m_xMag = 1.f;
 	float m_yMag = 1.f;
 };
+
+void AdoptCamera(Camera& dstCamera, const SceneCamera& srcCamera);
 
 } // namespace st::gfx

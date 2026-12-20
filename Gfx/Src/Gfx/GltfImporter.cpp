@@ -1239,38 +1239,6 @@ ImportGlTF(const char* path, alm::gfx::DeviceManager* device)
     auto loadMeshesResult = LoadMeshes(objects, matMap, path, device->GetDataUploader(), device->GetMaterialManager(), device->GetDevice(), handlesToWait);
     auto meshMap = *loadMeshesResult;
 
-    // Cameras
-    std::unordered_map<const cgltf_camera*, std::shared_ptr<SceneCamera>> cameraMap;
-    for (size_t camera_idx = 0; camera_idx < objects->cameras_count; camera_idx++)
-    {
-        const cgltf_camera* src = &objects->cameras[camera_idx];
-        std::shared_ptr<SceneCamera> camera;
-
-        if (src->type == cgltf_camera_type_perspective)
-        {
-            std::shared_ptr<PerspectiveCamera> perspectiveCamera = std::make_shared<PerspectiveCamera>();
-            perspectiveCamera->SetNear(src->data.perspective.znear);
-            perspectiveCamera->SetVerticalFOV(src->data.perspective.yfov);
-            if (src->data.perspective.has_zfar)
-                perspectiveCamera->SetFar(src->data.perspective.zfar);
-            if (src->data.perspective.has_aspect_ratio)
-                perspectiveCamera->SetAspect(src->data.perspective.aspect_ratio);
-            
-            camera = perspectiveCamera;
-        }
-        else
-        {
-            std::shared_ptr<OrthographicCamera> orthoCamera = std::make_shared<OrthographicCamera>();
-            orthoCamera->SetNear(src->data.orthographic.znear)
-                .SetFar(src->data.orthographic.zfar)
-                .SetXMag(src->data.orthographic.xmag)
-                .SetYMag(src->data.orthographic.ymag);
-
-            camera = orthoCamera;
-        }
-        cameraMap[src] = camera;
-    }
-
     // --- Build scene
 
     if (objects->scenes_count > 1)
@@ -1314,8 +1282,6 @@ ImportGlTF(const char* path, alm::gfx::DeviceManager* device)
 
         if (srcNode->mesh)
         {
-            assert(!srcNode->camera && !srcNode->light);
-
             auto found = meshMap.find(srcNode->mesh);
             if (found != meshMap.end() && !found->second.empty())
             {
@@ -1351,20 +1317,37 @@ ImportGlTF(const char* path, alm::gfx::DeviceManager* device)
 
         if (srcNode->camera)
         {
-            assert(!srcNode->mesh && !srcNode->light);
-
-            auto found = cameraMap.find(srcNode->camera);
-            if (found != cameraMap.end())
+            switch (srcNode->camera->type)
             {
-                //auto camera = found->second;
-                auto leaf = alm::make_unique_with_weak<alm::gfx::SceneCamera>();
-                dstNode->SetLeaf(std::move(leaf));
+            case cgltf_camera_type_perspective:
+            {
+                auto perspectiveCamera = alm::make_unique_with_weak<PerspectiveCamera>();
+                perspectiveCamera->SetNear(srcNode->camera->data.perspective.znear);
+                perspectiveCamera->SetVerticalFOV(srcNode->camera->data.perspective.yfov);
+                if (srcNode->camera->data.perspective.has_zfar)
+                    perspectiveCamera->SetFar(srcNode->camera->data.perspective.zfar);
+                if (srcNode->camera->data.perspective.has_aspect_ratio)
+                    perspectiveCamera->SetAspect(srcNode->camera->data.perspective.aspect_ratio);
+                dstNode->SetLeaf(std::move(perspectiveCamera));
+            } break;
+
+            case cgltf_camera_type_orthographic:
+            {
+                auto orthoCamera = alm::make_unique_with_weak<OrthographicCamera>();
+                orthoCamera->SetNear(srcNode->camera->data.orthographic.znear)
+                    .SetFar(srcNode->camera->data.orthographic.zfar)
+                    .SetXMag(srcNode->camera->data.orthographic.xmag)
+                    .SetYMag(srcNode->camera->data.orthographic.ymag);
+                dstNode->SetLeaf(std::move(orthoCamera));
+            } break;
+
+            default:
+                LOG_ERROR("Invalid camera type");
             }
         }
 
         if (srcNode->light)
         {
-            assert(!srcNode->mesh && !srcNode->camera);
             switch (srcNode->light->type)
             {
             case cgltf_light_type_directional:

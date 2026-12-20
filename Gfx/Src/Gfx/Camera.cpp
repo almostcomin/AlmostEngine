@@ -80,6 +80,12 @@ void alm::gfx::Camera::SetProjectionModel(alm::gfx::Camera::ProjectionModel mode
 
 void alm::gfx::Camera::Frame(const alm::aabox3f& bounds)
 {
+	if (!bounds.valid())
+	{
+		LOG_WARNING("Invalid bounds");
+		return;
+	}
+
 	const float3 targetPos = bounds.center();
 	const float radius = glm::length(bounds.diagonal()) / 2.f;
 	const float distance = radius / sinf(m_VerticalFov / 2.f);
