@@ -34,7 +34,7 @@ public:
 	static constexpr uint32_t kMaxStagedInstanceCount		= 2048;
 	static constexpr uint32_t kMaxMaterialCount				= 4096;
 	static constexpr uint32_t kMaxTerrainMaterialCount		= 256;
-	static constexpr uint32_t kMaxMeshRefCount				= 8192;
+	static constexpr uint32_t kMaxMeshRefCount				= 16384;
 	
 	static constexpr uint32_t kBackToFrontBase = kMaxStaticInstanceCount + kMaxTransientInstanceCount;
 

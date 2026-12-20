@@ -433,6 +433,14 @@ alm::rhi::BufferOwner alm::rhi::dx12::GpuDevice::CreateBuffer(const BufferDesc& 
 
 alm::rhi::TextureOwner alm::rhi::dx12::GpuDevice::CreateTexture(const TextureDesc& desc, ResourceState initialState, const std::string& debugName)
 {
+	if (has_any_flag(desc.shaderUsage, TextureShaderUsage::Storage)
+		&& IsBlockCompressedFormat(desc.format))
+	{
+		LOG_ERROR("CreateTexture '{}': Storage usage is not supported for block-compressed format {}.",
+			debugName, GetFormatString(desc.format));
+		return nullptr;
+	}
+
 	D3D12_RESOURCE_DESC d3d12Desc = BuildD3d12Desc(desc);
 
 	D3D12_HEAP_PROPERTIES heapProps = {};

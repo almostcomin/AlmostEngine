@@ -117,6 +117,7 @@ struct FormatInfo
 
 const FormatInfo& GetFormatInfo(Format format);
 bool IsDepthFormat(Format format);
+bool IsBlockCompressedFormat(Format format);
 Format GetNonSRGB(Format format);
 Format GetSRGB(Format format);
 const char* GetFormatString(Format format);

@@ -40,7 +40,19 @@ std::pair<alm::rhi::TextureOwner, uint32_t> CreateTextureFromTexData(const alm::
         desc.mipLevels = std::bit_width(maxDim);
         if (desc.mipLevels != originalMips)
         {
-            desc.shaderUsage |= alm::rhi::TextureShaderUsage::Storage; // Needed for mip generation
+			if(alm::rhi::IsBlockCompressedFormat(desc.format))
+            {
+                LOG_WARNING(
+                    "Texture '{}' uses block-compressed format {} without a full mip chain; "
+                    "mips will not be generated. Regenerate the asset offline (e.g. texconv -m).",
+                    texData.DebugName, alm::rhi::GetFormatString(desc.format));
+
+				desc.mipLevels = originalMips;
+            }
+            else
+            {
+                desc.shaderUsage |= alm::rhi::TextureShaderUsage::Storage; // Needed for mip generation
+            }
         }
     }
     return { device->CreateTexture(desc, alm::rhi::ResourceState::COPY_DST, texData.DebugName), originalMips };

@@ -104,6 +104,11 @@ bool alm::rhi::IsDepthFormat(Format format)
     }
 }
 
+bool alm::rhi::IsBlockCompressedFormat(Format format)
+{
+	return GetFormatInfo(format).blockSize > 1;
+}
+
 alm::rhi::Format alm::rhi::GetNonSRGB(Format format)
 {
     switch (format)
