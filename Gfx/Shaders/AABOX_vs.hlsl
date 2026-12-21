@@ -1,6 +1,8 @@
 #include "Interop/RenderResources.h"
 #include "BindlessRS.hlsli"
 
+//[shader("vertex")]
+
 struct VS_OUTPUT
 {
     float4 pos : SV_Position;

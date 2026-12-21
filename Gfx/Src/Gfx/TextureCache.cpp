@@ -121,6 +121,8 @@ std::shared_ptr<alm::gfx::LoadedTexture> alm::gfx::TextureCache::Get(const std::
 
 alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::Load(const std::string& path, TextureLoadFlags flags)
 {
+    ZoneScoped;
+
     std::string id = BuildIDFromPath(path, flags);
     auto textureHandle = Get(id);
     if (textureHandle)
@@ -152,6 +154,8 @@ alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::Load(const std::strin
 alm::gfx::TextureCache::LoadResult alm::gfx::TextureCache::Load(const alm::WeakBlob& blob, FileFormat format, TextureLoadFlags flags,
     const std::string& id)
 {
+    ZoneScoped;
+
     auto textureHandle = Get(id);
     if (textureHandle)
     {

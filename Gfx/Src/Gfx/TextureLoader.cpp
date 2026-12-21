@@ -391,6 +391,8 @@ namespace
 std::expected<alm::gfx::TextureData, std::string>
 alm::gfx::LoadDDSTexture(const alm::WeakBlob& fileData, bool forceSRGB)
 {
+    ZoneScoped;
+
 	DirectX::TexMetadata metadata;
     auto image = std::make_unique<DirectX::ScratchImage>();
 	HRESULT hr = DirectX::LoadFromDDSMemory((std::byte*)fileData.data(), fileData.size(), DirectX::DDS_FLAGS_NONE, &metadata, *image);
@@ -411,6 +413,7 @@ alm::gfx::LoadDDSTexture(const alm::WeakBlob& fileData, bool forceSRGB)
 std::expected<alm::gfx::TextureData, std::string>
 alm::gfx::LoadKTXTexture(const alm::WeakBlob& fileData, TextureLoadFlags flags, rhi::Device* device)
 {
+    ZoneScoped;
     ktxTexture* ktxTex = nullptr;
 
     // Create texture from memory
@@ -478,6 +481,8 @@ alm::gfx::LoadKTXTexture(const alm::WeakBlob& fileData, TextureLoadFlags flags, 
 std::expected<alm::gfx::TextureData, std::string>
 alm::gfx::LoadImageTexture(const alm::WeakBlob& fileData, bool forceSRGB)
 {
+    ZoneScoped;
+
 	int width = 0, height = 0, originalChannels = 0;
 	if (!stbi_info_from_memory((stbi_uc*)fileData.data(), fileData.size(), &width, &height, &originalChannels))
 	{
@@ -545,6 +550,8 @@ alm::gfx::LoadImageTexture(const alm::WeakBlob& fileData, bool forceSRGB)
 std::expected<alm::gfx::TextureData, std::string>
 alm::gfx::LoadEXRTexture(const alm::WeakBlob& fileData)
 {
+    ZoneScoped;
+
 	// EXR is a linear float format, decoded as 4 channel RGBA (missing channels are filled)
 	float* rgba = nullptr;
 	int width = 0, height = 0;

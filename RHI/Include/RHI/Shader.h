@@ -8,7 +8,7 @@
 namespace alm::rhi
 {
     // Shader type mask. The values match ones used in Vulkan.
-    enum class ShaderType : uint16_t
+    enum class ShaderTypeMask : uint16_t
     {
         None = 0x0000,
 
@@ -33,7 +33,27 @@ namespace alm::rhi
 
         All = 0x3FFF
     };
-    ALM_ENUM_CLASS_FLAG_OPERATORS(ShaderType)
+    ALM_ENUM_CLASS_FLAG_OPERATORS(ShaderTypeMask)
+
+    enum class ShaderType : uint8_t
+	{
+		None = 0,
+		Compute = 1,
+		Vertex = 2,
+		Hull = 3,
+		Domain = 4,
+		Geometry = 5,
+		Pixel = 6,
+		Amplification = 7,
+		Mesh = 8,
+		RayGeneration = 9,
+		AnyHit = 10,
+		ClosestHit = 11,
+		Miss = 12,
+		Intersection = 13,
+		Callable = 14,
+        _Count
+	};
 
     inline const char* GetShaderTypeString(ShaderType type)
     {

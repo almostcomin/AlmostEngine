@@ -86,6 +86,7 @@ public:
 
         bool ShadersDebug = false;
         bool GPUDriven = true;
+		bool GlobalIllumination = false;
 
         bool EnableComputeQueue = true;
         bool EnableCopyQueue = true;

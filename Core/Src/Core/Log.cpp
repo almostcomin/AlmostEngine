@@ -47,17 +47,24 @@ void DefaultCallback(alm::log::Severity severity, std::string_view msg, std::str
                 std::string id = std::format("{}({})", file, line);
                 if (g_IgnoredMessages.find(id) == g_IgnoredMessages.end())
                 {
-                    int ret = MessageBoxA(0, actualMsg.c_str(), severityText.data(), MB_ABORTRETRYIGNORE | MB_ICONERROR);
-                    switch (ret)
+                    if (severity == alm::log::Severity::Fatal)
                     {
-                    case IDABORT:
-                        break;
-                    case IDRETRY:
-                        __debugbreak();
-                        break;
-                    case IDIGNORE:
-                        g_IgnoredMessages.insert(id);
-                        break;
+                        MessageBoxA(0, actualMsg.c_str(), severityText.data(), MB_OK | MB_ICONERROR);
+                    }
+                    else
+                    {
+                        int ret = MessageBoxA(0, actualMsg.c_str(), severityText.data(), MB_ABORTRETRYIGNORE | MB_ICONERROR);
+                        switch (ret)
+                        {
+                        case IDABORT:
+                            break;
+                        case IDRETRY:
+                            __debugbreak();
+                            break;
+                        case IDIGNORE:
+                            g_IgnoredMessages.insert(id);
+                            break;
+                        }
                     }
                 }
             }

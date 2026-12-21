@@ -496,6 +496,8 @@ FilePathOrInlineData LoadImageData(const cgltf_image* image, bool searchForDDS, 
 std::shared_ptr<alm::gfx::LoadedTexture> LoadImage(const cgltf_image* image, bool sRGB, bool normalMap, bool searchForDDS,
     LoadTexCache& loadCache, int imageIndex, const cgltf_options& options, std::vector<alm::SignalListener>& out_handlesToWait)
 {
+    ZoneScoped;
+
     auto it = loadCache.imageCache.find(image);
     if (it != loadCache.imageCache.end())
         return it->second;
@@ -580,6 +582,8 @@ std::unordered_map<const cgltf_material*, alm::gfx::MaterialRef>
 GetMaterialsMap(const cgltf_data* objects, LoadTexCache& loadCache, const cgltf_options& options, alm::gfx::MaterialManager* materialManager,
     std::vector<alm::SignalListener>& out_handlesToWait, alm::rhi::Device* device)
 {
+    ZoneScoped;
+
     std::unordered_map<const cgltf_material*, alm::gfx::MaterialRef> matMap;
     auto loadTex = [objects, &loadCache, &options, &out_handlesToWait](cgltf_texture* texture, bool sRGB, bool normalMap) 
         -> std::shared_ptr<alm::gfx::LoadedTexture>
@@ -713,6 +717,8 @@ GetMaterialsMap(const cgltf_data* objects, LoadTexCache& loadCache, const cgltf_
 [[maybe_unused]]
 void GetIndexVertexCount(const cgltf_data* objects, size_t& out_totalIndices, size_t& out_totalVertices, size_t& out_morphTargetTotalVertices, bool& out_hasJoints)
 {
+    ZoneScoped;
+
     out_totalIndices = 0;
     out_totalVertices = 0;
     out_morphTargetTotalVertices = 0;
@@ -760,6 +766,7 @@ void GetIndexVertexCount(const cgltf_data* objects, size_t& out_totalIndices, si
 template<typename T>
 void CollectPrimitiveIndices(const cgltf_primitive& prim, const cgltf_accessor& positions, alm::Blob& out_indexData, std::vector<uint32_t>& out_cpuIndices)
 {
+    ZoneScoped;
     static_assert(std::is_same_v<T, uint16_t> || std::is_same_v<T, uint32_t>, "Only 16 or 32 bit indices are allowed");
 
     if (prim.indices)
@@ -921,6 +928,8 @@ LoadMeshes(const cgltf_data* objects, std::unordered_map<const cgltf_material*, 
     const char* filename, alm::gfx::DataUploader* dataUploader, alm::gfx::MaterialManager* materialManager, alm::rhi::Device* device,
     std::vector<alm::SignalListener>& out_handlesToWait)
 {
+    ZoneScoped;
+
     std::unordered_map<const cgltf_mesh*, std::vector<std::shared_ptr<alm::gfx::Mesh>>> meshMap;
 
     for (size_t mesh_idx = 0; mesh_idx < objects->meshes_count; mesh_idx++)
@@ -1202,6 +1211,8 @@ namespace alm::gfx
 std::expected<alm::unique<alm::gfx::SceneGraphNode>, std::string>
 ImportGlTF(const char* path, alm::gfx::DeviceManager* device)
 {
+    ZoneScoped;
+
     std::string filename = std::filesystem::path(path).filename().string();
 
     LoadTexCache loadTexCache{};
@@ -1451,10 +1462,13 @@ ImportGlTF(const char* path, alm::gfx::DeviceManager* device)
         }        
     }
 
-    // Wait uploads
-    for (const auto& signal : handlesToWait)
+    // Wait for uploads
     {
-        signal.Wait();
+		ZoneScopedN("Wait for uploads");
+        for (const auto& signal : handlesToWait)
+        {
+            signal.Wait();
+        }
     }
 
     return rootNode;
