@@ -42,14 +42,13 @@ setup_pch(Gfx
 
 # Dependencies
 target_link_libraries(Gfx PUBLIC RHI)
+target_link_libraries(Gfx PRIVATE miniz)
 
 # Third-party: CGLTF
 target_include_directories(Gfx PRIVATE "${CMAKE_SOURCE_DIR}/3rdParty/Sources/cgltf")
 
 # Third-party: tinyexr
 target_include_directories(Gfx PRIVATE "${CMAKE_SOURCE_DIR}/3rdParty/Sources/tinyexr")
-target_include_directories(Gfx PRIVATE "${CMAKE_SOURCE_DIR}/3rdParty/Sources/tinyexr/deps/miniz")
-target_sources(Gfx PRIVATE "${CMAKE_SOURCE_DIR}/3rdParty/Sources/tinyexr/deps/miniz/miniz.c")
 
 # Third-party: SDL3
 target_include_directories(Gfx PUBLIC 

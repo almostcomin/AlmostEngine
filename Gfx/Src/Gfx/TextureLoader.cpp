@@ -12,7 +12,6 @@
 #include <DirectXTex.h>
 
 #include <ktx.h>
-//#include <ktxtexture2.h> // Necesario para ktxTexture2_TranscodeBasis
 
 ALM_DISABLE_THIRDPARTY_WARNINGS
 #define TINYEXR_USE_MINIZ (1)

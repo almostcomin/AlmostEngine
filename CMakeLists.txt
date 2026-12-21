@@ -11,6 +11,12 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 
 add_subdirectory(Core)
 add_subdirectory(RHI)
+
+# Third-party: miniz (zlib-subset required by tinyexr), kept out of the Gfx target
+add_library(miniz STATIC "${CMAKE_SOURCE_DIR}/3rdParty/Sources/tinyexr/deps/miniz/miniz.c")
+target_include_directories(miniz PUBLIC "${CMAKE_SOURCE_DIR}/3rdParty/Sources/tinyexr/deps/miniz")
+set_target_properties(miniz PROPERTIES FOLDER "3rdParty")
+
 add_subdirectory(Gfx)
 add_subdirectory(Framework)
 add_subdirectory(Apps/AlmostViewer)
