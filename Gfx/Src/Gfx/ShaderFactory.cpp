@@ -47,10 +47,9 @@ static std::string CanonizeDefine(const std::string& define)
 // Gates match active variants by define name (e.g. "GPU_CULL" matches "GPU_CULL=1" or naked
 // "GPU_CULL", but not "GPU_CULL=0"); all gates must match to apply, no gates always applies.
 // The highest applicable model wins; fallback is returned when no requirement applies.
-static alm::rhi::ShaderModel ParseRequiredModel(alm::WeakBlob src, const std::string& shaderName, const std::vector<std::string>& variants,
+static alm::rhi::ShaderModel ParseRequiredModel(const std::string_view src_view, const std::string& shaderName, const std::vector<std::string>& variants,
 	alm::rhi::ShaderModel fallback)
 {
-	const std::string_view src_view{ reinterpret_cast<const char*>(src.data()), src.size() };
 	constexpr std::string_view prefix = "ALM_REQUIRE_SM(";
 	alm::rhi::ShaderModel result = fallback;
 
@@ -160,12 +159,11 @@ static alm::rhi::ShaderModel ParseRequiredModel(alm::WeakBlob src, const std::st
 // Defines declared by the shader with ALM_REQUIRE_VARIANT(NAME[, NAME=value]...)
 // Tokens are returned as declared ("NAME" or "NAME=value"); a naked NAME is injected as NAME=0 when
 // missing from the caller's variant list (see LoadShader).
-static std::pair<std::vector<std::string>, bool> ParseRequiredVariants(alm::WeakBlob src, const std::string& shaderName)
+static std::pair<std::vector<std::string>, bool> ParseRequiredVariants(const std::string_view src_view, const std::string& shaderName)
 {
 	std::vector<std::string> declared;
 	bool ok = true;
 
-	const std::string_view src_view{ reinterpret_cast<const char*>(src.data()), src.size() };
 	constexpr std::string_view prefix = "ALM_REQUIRE_VARIANT(";
 
 	auto defineName = [](std::string_view define)
@@ -273,6 +271,101 @@ static std::pair<std::string, std::vector<std::string>> LoadDepsFile(const std::
 	return { toolchain, deps };
 }
 
+enum class ShaderStageGetError { Legacy, StageNotFound };
+static std::expected<std::string, ShaderStageGetError> GetShaderStage(const std::string_view source, alm::rhi::ShaderType shaderType)
+{
+	const std::string stageMarker = "[shader(\"" + std::string{ alm::rhi::GetShaderStageMarker(shaderType) } + "\")]";
+
+	// Split lines
+	std::vector<std::string_view> lines;
+	{
+		size_t cursor = 0;
+		while (cursor < source.size())
+		{
+			size_t lineEnd = source.find('\n', cursor);
+			if (lineEnd == std::string::npos)
+				lineEnd = source.size();
+			lines.emplace_back(source.substr(cursor, lineEnd - cursor));
+			cursor = lineEnd + 1;
+		}
+	}
+
+	auto isAnyStageMarker = [](std::string_view line) -> bool
+	{
+		return TrimToken(line).starts_with("[shader(");
+	};
+
+	auto isStageMarker = [stageMarker](std::string_view line) -> bool
+	{
+		return TrimToken(line).starts_with(stageMarker);
+	};
+
+	// 1 - Find first marker line to determine where the common code ends
+
+	size_t firstMarkerLine = std::string::npos;
+	for (size_t i = 0; i < lines.size(); ++i)
+	{
+		if (isAnyStageMarker(lines[i]))
+		{
+			firstMarkerLine = i;
+			break;
+		}
+	}
+	if (firstMarkerLine == std::string::npos)
+	{
+		// Legacy shader: no stage markers found, return error to indicate that the shader is legacy and should be handled differently
+		return std::unexpected(ShaderStageGetError::Legacy);
+	}
+
+	// 2 - Find the marker of the requested shader stage
+
+	size_t stageStartLine = std::string::npos;
+	for (size_t i = 0; i < lines.size(); ++i)
+	{
+		if (isStageMarker(lines[i]))
+		{
+			stageStartLine = i;
+			break;
+		}
+	}
+	if (stageStartLine == std::string::npos)
+	{
+		// Requested shader stage not found, return error to indicate that the requested shader stage is not present
+		return std::unexpected(ShaderStageGetError::StageNotFound);
+	}
+
+	// 3 - Find the end of the requested shader stage: either the next marker or the end of the source
+
+	size_t stageEndLine = lines.size(); // Default to end of source if no next marker is found
+	for (size_t i = stageStartLine + 1; i < lines.size(); ++i)
+	{
+		if (isAnyStageMarker(lines[i]))
+		{
+			stageEndLine = i;
+			break;
+		}
+	}
+
+	// 4 - Compose the result: common code + requested shader stage code
+
+	std::string result;
+	for (size_t i = 0; i < firstMarkerLine; ++i)
+	{
+		result += lines[i];
+		result += '\n';
+	}
+	// +2 because line numbers are 1-based and we want to point to the line after the marker
+	result += "#line " + std::to_string(stageStartLine + 2) + "\n";
+
+	for (size_t i = stageStartLine + 1; i < stageEndLine; ++i)
+	{
+		result += lines[i];
+		result += '\n';
+	}
+
+	return result;
+}
+
 alm::gfx::ShaderFactory::ShaderFactory(bool shadersDebug, alm::rhi::Device* device) : 
 	m_ShadersDebug{ shadersDebug }, m_Device(device)
 {}
@@ -313,7 +406,7 @@ alm::rhi::ShaderOwner alm::gfx::ShaderFactory::LoadShader(const std::string& nam
 		}
 	}
 
-	std::string nameWithVar = name;
+	std::string nameWithVar = name + "_" + GetShaderTypeProfileString(shaderType);
 	for (const std::string& v : sortedVar)
 	{
 		nameWithVar += "_" + v;
@@ -355,15 +448,35 @@ alm::rhi::ShaderOwner alm::gfx::ShaderFactory::LoadShader(const std::string& nam
 		}
 		srcFile.Close();
 
+		// Get required stage
+		std::string_view stageTextView{ (const char*)readResult->data(), readResult->size() };
+		auto stageResult = GetShaderStage(stageTextView, shaderType);
+		if (stageResult)
+		{
+			stageTextView = *stageResult;
+		}
+		else
+		{
+			if (stageResult.error() == ShaderStageGetError::Legacy)
+			{
+				LOG_WARNING("'{}': Legacy shader without stage markers, using entire source for compilation", srcPath.string());
+			}
+			else if (stageResult.error() == ShaderStageGetError::StageNotFound)
+			{
+				LOG_ERROR("'{}': Shader stage '{}' not found in source", srcPath.string(), GetShaderTypeProfileString(shaderType));
+				return {};
+			}
+		}
+
 		rhi::ShaderModel shaderModel = ParseRequiredModel(
-			alm::WeakBlob{ *readResult }, srcPath.filename().string(), sortedVar, rhi::ShaderModel::SM_6_6);
+			stageTextView, srcPath.filename().string(), sortedVar, rhi::ShaderModel::SM_6_6);
 		if (!m_Device->IsShaderModelSupported(shaderModel))
 		{
 			LOG_ERROR("Error on shader '{}': Required SM {} not supported", srcPath.string(), GetShaderModelString(shaderModel));
 			return {};
 		}
 
-		const auto [declaredVars, declaredOk] = ParseRequiredVariants(alm::WeakBlob{ *readResult }, srcPath.filename().string());
+		const auto [declaredVars, declaredOk] = ParseRequiredVariants(stageTextView, srcPath.filename().string());
 		if (!declaredOk)
 			return {};
 
@@ -462,7 +575,7 @@ alm::rhi::ShaderOwner alm::gfx::ShaderFactory::LoadShader(const std::string& nam
 		{
 			auto startTime = std::chrono::steady_clock::now();
 			rhi::ShaderCompiler::CompilationResult compilationResult = alm::rhi::ShaderCompiler::Compile(
-				srcPath.filename().string(), shaderType, alm::WeakBlob{ *readResult }, ToWide(SHADERS_SRC_FOLDER),
+				srcPath.string(), shaderType, stageTextView, ToWide(SHADERS_SRC_FOLDER),
 				"main", m_ShadersDebug, expandedVar, shaderModel);
 			auto elapsed = std::chrono::steady_clock::now() - startTime;
 

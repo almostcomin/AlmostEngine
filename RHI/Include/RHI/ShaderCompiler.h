@@ -13,7 +13,7 @@ struct CompilationResult
 	std::vector<std::string> Dependencies;
 };
 
-CompilationResult Compile(const std::string& shaderName, ShaderType shaderType, const alm::WeakBlob& srcData,
+CompilationResult Compile(const std::string& shaderName, ShaderType shaderType, const std::string_view srcCode,
 	const std::wstring& includeFolder, const std::string& entryPoint, bool debugMode, const std::vector<std::string>& variant,
 	ShaderModel model = ShaderModel::SM_6_6);
 

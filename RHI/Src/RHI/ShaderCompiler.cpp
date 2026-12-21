@@ -128,11 +128,89 @@ namespace
 
         return args;
     }
+    // DXC emits clang-style diagnostics ("GBuffers.hlsl:78:5: error: message") which Visual
+    // Studio's Output window cannot navigate. Rewrite them as MSVC-style
+    // ("GBuffers.hlsl(78,5): error: message"). Lines that are not diagnostic headers
+    // (source excerpts, carets) pass through unchanged.
+    static bool AppendDxcDiagnosticLine(std::string_view line, std::string& out)
+    {
+        static constexpr std::string_view severities[] = { "fatal error", "error", "warning", "note" };
+
+        auto isDigits = [](std::string_view token)
+        {
+            for (const char c : token)
+            {
+                if (c < '0' || c > '9')
+                    return false;
+            }
+            return !token.empty();
+        };
+
+        for (const std::string_view severity : severities)
+        {
+            std::string token{ ": " };
+            token += severity;
+            token += ": ";
+            const size_t sevPos = line.find(token);
+            if (sevPos == std::string_view::npos)
+                continue;
+
+            // The text before the severity must be "<file>:<line>:<col>"; parse it from the
+            // right so file names containing ':' (e.g. drive letters) are handled.
+            const std::string_view prefix = line.substr(0, sevPos);
+            const size_t colStart = prefix.rfind(':');
+            if (colStart == std::string_view::npos || colStart == 0)
+                return false;
+            const std::string_view col = prefix.substr(colStart + 1);
+            const size_t lineNoStart = prefix.rfind(':', colStart - 1);
+            if (lineNoStart == std::string_view::npos)
+                return false;
+            const std::string_view lineNo = prefix.substr(lineNoStart + 1, colStart - lineNoStart - 1);
+            const std::string_view file = prefix.substr(0, lineNoStart);
+            if (file.empty() || !isDigits(col) || !isDigits(lineNo))
+                return false;
+
+            out += file;
+            out += '(';
+            out += lineNo;
+            out += ',';
+            out += col;
+            out += "): ";
+            out += severity;
+            out += ": ";
+            out += line.substr(sevPos + token.size());
+            return true;
+        }
+        return false;
+    }
+
+    static std::string FormatDxcErrors(std::string_view dxcErrors)
+    {
+        std::string result;
+        result.reserve(dxcErrors.size());
+
+        size_t cursor = 0;
+        while (cursor < dxcErrors.size())
+        {
+            size_t lineEnd = dxcErrors.find('\n', cursor);
+            if (lineEnd == std::string_view::npos)
+                lineEnd = dxcErrors.size();
+            std::string_view line = dxcErrors.substr(cursor, lineEnd - cursor);
+            cursor = lineEnd + 1;
+            if (!line.empty() && line.back() == '\r')
+                line.remove_suffix(1);
+
+            if (!AppendDxcDiagnosticLine(line, result))
+                result += line;
+            result += '\n';
+        }
+        return result;
+    }
 
 } // anonymouse namespace
 
 alm::rhi::ShaderCompiler::CompilationResult alm::rhi::ShaderCompiler::Compile(
-    const std::string& shaderName, ShaderType shaderType, const alm::WeakBlob& srcData, const std::wstring& includeFolder,
+    const std::string& shaderName, ShaderType shaderType, const std::string_view srcCode, const std::wstring& includeFolder,
     const std::string& entryPoint, bool debugMode, const std::vector<std::string>& variant, alm::rhi::ShaderModel model)
 {
     if (!Utils)
@@ -152,8 +230,8 @@ alm::rhi::ShaderCompiler::CompilationResult alm::rhi::ShaderCompiler::Compile(
         compilationArguments.push_back(arg.c_str());
 
     const DxcBuffer sourceBuffer = {
-        .Ptr = srcData.data(),
-        .Size = srcData.size(),
+        .Ptr = srcCode.data(),
+        .Size = srcCode.size(),
         .Encoding = DXC_CP_ACP
     };
 
@@ -177,8 +255,9 @@ alm::rhi::ShaderCompiler::CompilationResult alm::rhi::ShaderCompiler::Compile(
     assert(SUCCEEDED(hr));
     if (errorsBlob && errorsBlob->GetStringLength() > 0)
     {
-        const LPCSTR errorMessage = errorsBlob->GetStringPointer();
-        LOG_ERROR("Shader compilation errors:\n'{}'", errorMessage);
+        const std::string formattedErrors = FormatDxcErrors(
+            { errorsBlob->GetStringPointer(), errorsBlob->GetStringLength() });
+        LOG_ERROR("Shader compilation errors:\n{}", formattedErrors);
     }
 
     HRESULT compileStatus = S_OK;

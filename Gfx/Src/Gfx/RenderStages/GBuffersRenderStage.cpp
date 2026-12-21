@@ -147,17 +147,17 @@ void alm::gfx::GBuffersRenderStage::OnAttached()
 		alm::gfx::ShaderFactory* shaderFactory = deviceManager->GetShaderFactory();
 		if (deviceManager->GPUDrivenEnabled())
 		{
-			m_VS = shaderFactory->LoadShader("GBuffers_vs", rhi::ShaderType::Vertex, { "GPU_CULL" });
+			m_VS = shaderFactory->LoadShader("GBuffers", rhi::ShaderType::Vertex, { "GPU_CULL" });
 			m_VS_Terrain = shaderFactory->LoadShader("GBuffers_Terrain_vs", rhi::ShaderType::Vertex, { "GPU_CULL" });
 		}
 		else
 		{
-			m_VS = shaderFactory->LoadShader("GBuffers_vs", rhi::ShaderType::Vertex);
+			m_VS = shaderFactory->LoadShader("GBuffers", rhi::ShaderType::Vertex);
 			m_VS_Terrain = shaderFactory->LoadShader("GBuffers_Terrain_vs", rhi::ShaderType::Vertex);
 		}
 		
-		m_PS_Opaque = shaderFactory->LoadShader("GBuffers_ps", rhi::ShaderType::Pixel);
-		m_PS_AlphaTest = shaderFactory->LoadShader("GBuffers_ps", rhi::ShaderType::Pixel, { "ALPHA_TEST" });
+		m_PS_Opaque = shaderFactory->LoadShader("GBuffers", rhi::ShaderType::Pixel);
+		m_PS_AlphaTest = shaderFactory->LoadShader("GBuffers", rhi::ShaderType::Pixel, { "ALPHA_TEST" });
 		m_PS_Terrain = shaderFactory->LoadShader("GBuffers_Terrain_ps", rhi::ShaderType::Pixel);
 	}
 

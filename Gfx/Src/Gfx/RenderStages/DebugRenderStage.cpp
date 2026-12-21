@@ -381,12 +381,12 @@ void alm::gfx::DebugRenderStage::CreateBBoxPSO()
 		if (!m_BBoxRenderResources.VS)
 		{
 			m_BBoxRenderResources.VS = GetDeviceManager()->GetShaderFactory()->LoadShader(
-				"AABOX_vs", rhi::ShaderType::Vertex);
+				"AABOX", rhi::ShaderType::Vertex);
 		}
 		if (!m_BBoxRenderResources.PS)
 		{
 			m_BBoxRenderResources.PS = GetDeviceManager()->GetShaderFactory()->LoadShader(
-				"AABOX_ps", rhi::ShaderType::Pixel);
+				"AABOX", rhi::ShaderType::Pixel);
 		}
 	}
 

@@ -55,29 +55,53 @@ namespace alm::rhi
         _Count
 	};
 
-    inline const char* GetShaderTypeString(ShaderType type)
+    inline const char* GetShaderStageMarker(ShaderType type)
     {
         switch (type)
         {
-        case ShaderType::Compute: return "Compute";
-        case ShaderType::Vertex: return "Vertex";
-        case ShaderType::Hull: return "Hull";
-        case ShaderType::Domain: return "Domain";
-        case ShaderType::Geometry: return "Geometry";
-        case ShaderType::Pixel: return "Pixel";
-        case ShaderType::Amplification: return "Amplification";
-        case ShaderType::Mesh: return "Mesh";
-        case ShaderType::RayGeneration: return "RayGeneration";
-        case ShaderType::AnyHit: return "AnyHit";
-        case ShaderType::ClosestHit: return "ClosestHit";
-        case ShaderType::Miss: return "Miss";
-        case ShaderType::Intersection: return "Intersection";
-        case ShaderType::Callable: return "Callable";
+        case ShaderType::Compute: return "compute";
+        case ShaderType::Vertex: return "vertex";
+        case ShaderType::Hull: return "hull";
+        case ShaderType::Domain: return "domain";
+        case ShaderType::Geometry: return "geometry";
+        case ShaderType::Pixel: return "pixel";
+        case ShaderType::Amplification: return "amplification";
+        case ShaderType::Mesh: return "mesh";
+        case ShaderType::RayGeneration: return "raygeneration";
+        case ShaderType::AnyHit: return "anyhit";
+        case ShaderType::ClosestHit: return "closesthit";
+        case ShaderType::Miss: return "miss";
+        case ShaderType::Intersection: return "intersection";
+        case ShaderType::Callable: return "callable";
         default:
             assert(0);
             return "<unknown>";
         }
     }
+
+	inline const char* GetShaderTypeProfileString(ShaderType type)
+	{
+		switch (type)
+		{
+		case ShaderType::Compute: return "cs";
+		case ShaderType::Vertex: return "vs";
+		case ShaderType::Hull: return "hs";
+		case ShaderType::Domain: return "ds";
+		case ShaderType::Geometry: return "gs";
+		case ShaderType::Pixel: return "ps";
+		case ShaderType::Amplification: return "as";
+		case ShaderType::Mesh: return "ms";
+		case ShaderType::RayGeneration: return "rgen";
+		case ShaderType::AnyHit: return "ahs";
+		case ShaderType::ClosestHit: return "chs";
+		case ShaderType::Miss: return "miss";
+		case ShaderType::Intersection: return "is";
+		case ShaderType::Callable: return "call";
+		default:
+			assert(0);
+			return "<unknown>";
+		}
+	}
 
     struct ShaderDesc
     {
