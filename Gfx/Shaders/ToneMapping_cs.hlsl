@@ -1,11 +1,10 @@
-// ALM_REQUIRE_VARIANT(ODT_MODE=0, TONEMAPPER=0)
-// ODT_MODE: 0 = SDR (sRGB fit), 1..3 = HDR ODT peaks 1000/2000/4000 nits
-// TONEMAPPER: 0 = ACES output transform, 1 = GT7 tone mapping
-
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "Common.hlsli"
 #include "Color.hlsli"
+
+ALM_REQUIRE_VARIANT(ODT_MODE=0, TONEMAPPER=0)
+// ODT_MODE: 0 = SDR (sRGB fit), 1..3 = HDR ODT peaks 1000/2000/4000 nits
+// TONEMAPPER: 0 = ACES output transform, 1 = GT7 tone mapping
 
 //**********************************************************************
 // ACES 1.x output transform

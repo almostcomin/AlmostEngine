@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 
 // Based on https://learnopengl.com/Guest-Articles/2022/Phys.-Based-Bloom
 

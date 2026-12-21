@@ -1,8 +1,7 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "Material.hlsli"
 
-// ALM_REQUIRE_VARIANT(ALPHA_TEST)
+ALM_REQUIRE_VARIANT(ALPHA_TEST)
 
 ConstantBuffer<interop::DepthPrepassStageConstants> StageConstants : register(b0);
 

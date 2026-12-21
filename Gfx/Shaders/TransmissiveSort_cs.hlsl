@@ -24,10 +24,9 @@
 // https://tamnd.github.io/brain/wiki/algorithms/01/11/318/
 //=============================================================================
 
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 
-// ALM_REQUIRE_SM(6.8)
+ALM_REQUIRE_SM(6.8)
 
 #define N interop::SORTED_TRANSMISSIVE_CAPACITY   // (power of 2)
 

@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "SceneLights.hlsli"
 
 ConstantBuffer<interop::WBOITAccumStageConstants> StageConstants : register(b0);

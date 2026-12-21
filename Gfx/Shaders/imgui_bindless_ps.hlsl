@@ -1,5 +1,5 @@
+#include "Prelude.hlsli"
 #include "Interop/ImGUI_CB.h"
-#include "BindlessRS.hlsli"
 
 using ImGuiTexFlags = uint;
 static const ImGuiTexFlags ImGuiTexFlags_None               = 0;

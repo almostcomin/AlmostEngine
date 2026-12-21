@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "Color.hlsli"
 
 // These values must match the st::rhi::ColorSpace enum

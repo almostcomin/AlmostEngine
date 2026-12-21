@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 
 [RootSignature(BindlessRootSignature)]
 float4 main() : SV_Target

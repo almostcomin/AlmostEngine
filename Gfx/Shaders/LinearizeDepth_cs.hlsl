@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "Common.hlsli"
 
 ConstantBuffer<interop::LinearizeDepthConstants> Constants : register(b0);

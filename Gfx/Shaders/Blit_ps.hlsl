@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 
 ConstantBuffer<interop::BlitGraphicsConstants> Constants : register(b0);
 

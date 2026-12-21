@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 
 ConstantBuffer<interop::ObjectOutlineConstants> StageConstants : register(b0);
 

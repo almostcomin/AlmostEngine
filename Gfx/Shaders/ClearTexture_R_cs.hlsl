@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 
 ConstantBuffer<interop::ClearTextureConstants> Constants : register(b0);
 

@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "Color.hlsli"
 
 ConstantBuffer<interop::GenMipsConstants> Constants : register(b0);

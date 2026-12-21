@@ -19,12 +19,11 @@
 // (the stage must run its reset + readback blocks; see GPUCullingRenderStage).
 //--------------------------------------------------------------------------
 
-// ALM_REQUIRE_VARIANT(RETRIEVE_STATS)
-// ALM_REQUIRE_SM(6.8)
-
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "RenderFlags.hlsli"
+
+ALM_REQUIRE_VARIANT(RETRIEVE_STATS)
+ALM_REQUIRE_SM(6.8)
 
 static const uint INVALID_INDEX = 0xFFFFFFFFu;
 

@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "Common.hlsli"
 
 // Based on NVidia's Donut sample: https://github.com/NVIDIA-RTX/Donut

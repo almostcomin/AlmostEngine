@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "CloudsCommon.hlsli"
 
 ConstantBuffer<interop::CloudsShadowmapConstants> Constants : register(b0);

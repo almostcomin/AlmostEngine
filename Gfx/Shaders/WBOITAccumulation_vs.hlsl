@@ -1,9 +1,8 @@
-// ALM_REQUIRE_VARIANT(GPU_CULL)
-// ALM_REQUIRE_SM(6.8; GPU_CULL)
-
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "Common.hlsli"
+
+ALM_REQUIRE_VARIANT(GPU_CULL)
+ALM_REQUIRE_SM(6.8; GPU_CULL)
 
 ConstantBuffer<interop::WBOITAccumStageConstants> StageConstants : register(b0);
 ConstantBuffer<interop::MeshPassProcessorConstants> DrawConstants : register(b1);

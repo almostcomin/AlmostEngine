@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "TerrainMaterial.hlsli"
 #include "HeightmapCommon.hlsli"
 #include "GBuffersCommon.hlsli"

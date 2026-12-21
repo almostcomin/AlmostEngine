@@ -1,7 +1,6 @@
+#include "Prelude.hlsli"
 #include "sh2/s2h.hlsl"
 #include "sh2/s2h_3d.hlsl"
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
 #include "Common.hlsli"
 
 #define S2S_FRAMEBUFFERSIZE() sceneConstants.ViewportResolution.xy

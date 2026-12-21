@@ -1,10 +1,9 @@
-// ALM_REQUIRE_VARIANT(GPU_CULL, SHADOW_MATRIX)
-// ALM_REQUIRE_SM(6.8; GPU_CULL)
-
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "Common.hlsli"
 #include "HeightmapCommon.hlsli"
+
+ALM_REQUIRE_VARIANT(GPU_CULL, SHADOW_MATRIX)
+ALM_REQUIRE_SM(6.8; GPU_CULL)
 
 ConstantBuffer<interop::DepthPrepassStageConstants> StageConstants : register(b0);
 ConstantBuffer<interop::MeshPassProcessorConstants> DrawConstants : register(b1);

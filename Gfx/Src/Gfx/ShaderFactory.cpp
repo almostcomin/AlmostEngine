@@ -33,6 +33,25 @@ static std::string_view OccurrenceLine(std::string_view src, size_t occurrence)
 	return line;
 }
 
+// Occurrences of a directive must start their line (first non-blank token), so a commented
+// directive ("// ALM_REQUIRE_SM(...)") is just a comment and is ignored.
+static size_t FindDirective(std::string_view src, std::string_view prefix, size_t from)
+{
+	size_t pos = src.find(prefix, from);
+	while (pos != std::string::npos)
+	{
+		size_t lineStart = src.rfind('\n', pos);
+		lineStart = (lineStart == std::string_view::npos) ? 0 : lineStart + 1;
+		size_t cursor = lineStart;
+		while (cursor < pos && IsSpace(src[cursor]))
+			++cursor;
+		if (cursor == pos)
+			return pos;
+		pos = src.find(prefix, pos + prefix.size());
+	}
+	return std::string::npos;
+}
+
 // Canonical define spelling: a naked define implicitly carries value 1, so both forms are
 // equivalent and must share compile arguments, cache keys and .bin/.deps file names
 static std::string CanonizeDefine(const std::string& define)
@@ -47,6 +66,9 @@ static std::string CanonizeDefine(const std::string& define)
 // Gates match active variants by define name (e.g. "GPU_CULL" matches "GPU_CULL=1" or naked
 // "GPU_CULL", but not "GPU_CULL=0"); all gates must match to apply, no gates always applies.
 // The highest applicable model wins; fallback is returned when no requirement applies.
+// Directives must start their line (first non-blank token; a commented directive is just a
+// comment and is ignored). The shader must include Prelude.hlsli first, which defines the
+// directives as empty macros.
 static alm::rhi::ShaderModel ParseRequiredModel(const std::string_view src_view, const std::string& shaderName, const std::vector<std::string>& variants,
 	alm::rhi::ShaderModel fallback)
 {
@@ -94,12 +116,12 @@ static alm::rhi::ShaderModel ParseRequiredModel(const std::string_view src_view,
 		return false;
 	};
 
-	size_t pos = src_view.find(prefix);
+	size_t pos = FindDirective(src_view, prefix, 0);
 	while (pos != std::string::npos)
 	{
 		const size_t occurrencePos = pos;
 		size_t cursor = pos + prefix.size();
-		pos = src_view.find(prefix, pos + prefix.size()); // Next occurrence, if any
+		pos = FindDirective(src_view, prefix, pos + prefix.size()); // Next occurrence, if any
 
 		alm::rhi::ShaderModel candidate{};
 		if (src_view.compare(cursor, 3, "6.6") == 0)
@@ -159,6 +181,9 @@ static alm::rhi::ShaderModel ParseRequiredModel(const std::string_view src_view,
 // Defines declared by the shader with ALM_REQUIRE_VARIANT(NAME[, NAME=value]...)
 // Tokens are returned as declared ("NAME" or "NAME=value"); a naked NAME is injected as NAME=0 when
 // missing from the caller's variant list (see LoadShader).
+// Directives must start their line (first non-blank token; a commented directive is just a
+// comment and is ignored). The shader must include Prelude.hlsli first, which defines the
+// directives as empty macros.
 static std::pair<std::vector<std::string>, bool> ParseRequiredVariants(const std::string_view src_view, const std::string& shaderName)
 {
 	std::vector<std::string> declared;
@@ -180,12 +205,12 @@ static std::pair<std::vector<std::string>, bool> ParseRequiredVariants(const std
 		});
 	};
 
-	size_t pos = src_view.find(prefix);
+	size_t pos = FindDirective(src_view, prefix, 0);
 	while (pos != std::string::npos)
 	{
 		const size_t occurrencePos = pos;
 		size_t cursor = pos + prefix.size();
-		pos = src_view.find(prefix, pos + prefix.size()); // Next occurrence, if any
+		pos = FindDirective(src_view, prefix, pos + prefix.size()); // Next occurrence, if any
 
 		const size_t close = src_view.find(')', cursor);
 		const size_t end = (close != std::string_view::npos) ? close : src_view.size();

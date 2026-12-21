@@ -1,8 +1,7 @@
-// ALM_REQUIRE_VARIANT(ALPHA_TEST)
-
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "Material.hlsli"
+
+ALM_REQUIRE_VARIANT(ALPHA_TEST)
 
 ConstantBuffer<interop::ShadowmapStageConstats> StageConstants : register(b0);
 

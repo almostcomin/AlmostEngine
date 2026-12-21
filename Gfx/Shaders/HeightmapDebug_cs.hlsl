@@ -1,6 +1,5 @@
+#include "Prelude.hlsli"
 #include "sh2/s2h.hlsl"
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
 
 ConstantBuffer<interop::HeightmapDebugConstants> Constants : register(b0);
 

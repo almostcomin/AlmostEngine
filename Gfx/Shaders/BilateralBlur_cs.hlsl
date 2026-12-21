@@ -1,7 +1,6 @@
-// ALM_REQUIRE_VARIANT(HORIZONTAL, VERTICAL)
+#include "Prelude.hlsli"
 
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+ALM_REQUIRE_VARIANT(HORIZONTAL, VERTICAL)
 
 #define GROUP_SIZE 128
 #define RADIUS 4

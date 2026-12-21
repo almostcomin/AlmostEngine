@@ -1,12 +1,11 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "GBuffersCommon.hlsli"
 #include "Common.hlsli"
 
 [shader("vertex")]
 
-// ALM_REQUIRE_VARIANT(GPU_CULL)
-// ALM_REQUIRE_SM(6.8; GPU_CULL)
+ALM_REQUIRE_VARIANT(GPU_CULL)
+ALM_REQUIRE_SM(6.8; GPU_CULL)
 
 ConstantBuffer<interop:: GBufferStageConstats> StageConstants : register(b0);
 ConstantBuffer<interop:: MeshPassProcessorConstants> DrawConstants : register(b1);
@@ -84,7 +83,7 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
 
 [shader("pixel")]
 
-// ALM_REQUIRE_VARIANT(ALPHA_TEST)
+ALM_REQUIRE_VARIANT(ALPHA_TEST)
 
 ConstantBuffer<interop:: GBufferStageConstats> StageConstants : register(b0);
 

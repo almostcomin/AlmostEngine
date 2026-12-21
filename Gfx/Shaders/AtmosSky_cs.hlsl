@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "Common.hlsli"
 
 // Physically-based atmospheric scattering using the Rayleigh + Mie model.
@@ -185,7 +184,7 @@ ScatterResult Scatter(float3 rayOriginLocal, float3 rayDir, float sceneDepth, Co
     //   mu = 0.0  -> looking perpendicular to the sun
     //   mu = -1.0 -> looking directly away from the sun (back scattering)
     float mu    = dot(rayDir, skyData.ToSunDirection);
-    float opmu2 = 1.0 + mu * mu; // Shared factor (1 + mu²) used by both phase functions
+    float opmu2 = 1.0 + mu * mu; // Shared factor (1 + muï¿½) used by both phase functions
 
     // Rayleigh phase function: nearly isotropic with a slight forward/backward bias.
     // Constant factor: 3 / (16 * PI) = 0.0596831

@@ -1,5 +1,4 @@
-﻿#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "Noise.hlsli"
 #include "Common.hlsli"
 #include "CloudsCommon.hlsli"

@@ -1,5 +1,5 @@
+#include "Prelude.hlsli"
 #include "Interop/ImGUI_CB.h"
-#include "BindlessRS.hlsli"
 
 ConstantBuffer<interop::ImGUI_CB> CB : register(b0);
 

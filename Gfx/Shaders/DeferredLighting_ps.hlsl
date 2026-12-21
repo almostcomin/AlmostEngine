@@ -1,5 +1,4 @@
-#include "Interop/RenderResources.h"
-#include "BindlessRS.hlsli"
+#include "Prelude.hlsli"
 #include "SceneLights.hlsli"
 #include "GBuffersCommon.hlsli"
 #include "Common.hlsli"
