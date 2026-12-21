@@ -119,16 +119,16 @@ void alm::gfx::WireframeRenderStage::OnAttached()
 		alm::gfx::ShaderFactory* shaderFactory = deviceManager->GetShaderFactory();
 		if (deviceManager->GPUDrivenEnabled())
 		{
-			m_VS = shaderFactory->LoadShader("WireframeStage_vs", rhi::ShaderType::Vertex, { "GPU_CULL" });
-			m_VS_Terrain = shaderFactory->LoadShader("Terrain_POSO_vs", rhi::ShaderType::Vertex, { "GPU_CULL" });
+			m_VS = shaderFactory->LoadShader("WireframeStage", rhi::ShaderType::Vertex, { "GPU_CULL" });
+			m_VS_Terrain = shaderFactory->LoadShader("Terrain_POSO", rhi::ShaderType::Vertex, { "GPU_CULL" });
 		}
 		else
 		{
-			m_VS = shaderFactory->LoadShader("WireframeStage_vs", rhi::ShaderType::Vertex);
-			m_VS_Terrain = shaderFactory->LoadShader("Terrain_POSO_vs", rhi::ShaderType::Vertex);
+			m_VS = shaderFactory->LoadShader("WireframeStage", rhi::ShaderType::Vertex);
+			m_VS_Terrain = shaderFactory->LoadShader("Terrain_POSO", rhi::ShaderType::Vertex);
 		}
 
-		m_PS = shaderFactory->LoadShader("WireframeStage_ps", rhi::ShaderType::Pixel);
+		m_PS = shaderFactory->LoadShader("WireframeStage", rhi::ShaderType::Pixel);
 	}
 
 	// Create PSO

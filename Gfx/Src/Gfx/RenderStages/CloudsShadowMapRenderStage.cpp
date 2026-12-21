@@ -81,7 +81,7 @@ void alm::gfx::CloudsShadowmapRenderStage::OnAttached()
 	auto* shaderFactory = deviceManager->GetShaderFactory();
 	auto* device = deviceManager->GetDevice();
 
-	m_CS = shaderFactory->LoadShader("CloudsShadowmap_cs", rhi::ShaderType::Compute);
+	m_CS = shaderFactory->LoadShader("CloudsShadowmap", rhi::ShaderType::Compute);
 	m_PSO = device->CreateComputePipelineState({ .CS = m_CS.get_weak() }, "CloudsShadowmap");
 
 	m_CloudsShadowmapCB.InitUniformBuffer(sizeof(interop::CloudsShadowmapData), deviceManager, "CloudsShadowmapConstantBuffer");

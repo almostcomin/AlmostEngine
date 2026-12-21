@@ -60,7 +60,7 @@ void alm::gfx::CubemapSkyRenderStage::OnAttached()
 	auto* commonResources = deviceManager->GetCommonResources();
 	auto* shaderFactory = deviceManager->GetShaderFactory();
 
-	m_PS = shaderFactory->LoadShader("CubemapSky_ps", rhi::ShaderType::Pixel);
+	m_PS = shaderFactory->LoadShader("CubemapSky", rhi::ShaderType::Pixel);
 
 	{
 		rhi::DepthStencilState depthStencilState{

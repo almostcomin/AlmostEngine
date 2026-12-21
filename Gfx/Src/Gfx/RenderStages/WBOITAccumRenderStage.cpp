@@ -144,13 +144,13 @@ void alm::gfx::WBOITAccumRenderStage::OnAttached()
 		alm::gfx::ShaderFactory* shaderFactory = deviceManager->GetShaderFactory();
 		if (deviceManager->GPUDrivenEnabled())
 		{
-			m_VS = shaderFactory->LoadShader("WBOITAccumulation_vs", rhi::ShaderType::Vertex, { "GPU_CULL" });
+			m_VS = shaderFactory->LoadShader("WBOITAccumulation", rhi::ShaderType::Vertex, { "GPU_CULL" });
 		}
 		else
 		{
-			m_VS = shaderFactory->LoadShader("WBOITAccumulation_vs", rhi::ShaderType::Vertex);
+			m_VS = shaderFactory->LoadShader("WBOITAccumulation", rhi::ShaderType::Vertex);
 		}
-		m_PS = shaderFactory->LoadShader("WBOITAccumulation_ps", rhi::ShaderType::Pixel);
+		m_PS = shaderFactory->LoadShader("WBOITAccumulation", rhi::ShaderType::Pixel);
 	}
 
 	// PSOs

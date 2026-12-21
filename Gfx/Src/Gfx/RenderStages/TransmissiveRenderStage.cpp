@@ -132,13 +132,13 @@ void alm::gfx::TransmissiveRenderStage::OnAttached()
 		alm::gfx::ShaderFactory* shaderFactory = deviceManager->GetShaderFactory();
 		if (deviceManager->GPUDrivenEnabled())
 		{
-			m_VS = shaderFactory->LoadShader("Transmissive_vs", rhi::ShaderType::Vertex, { "GPU_CULL" });
+			m_VS = shaderFactory->LoadShader("Transmissive", rhi::ShaderType::Vertex, { "GPU_CULL" });
 		}
 		else
 		{
-			m_VS = shaderFactory->LoadShader("Transmissive_vs", rhi::ShaderType::Vertex);
+			m_VS = shaderFactory->LoadShader("Transmissive", rhi::ShaderType::Vertex);
 		}
-		m_PS = shaderFactory->LoadShader("Transmissive_ps", rhi::ShaderType::Pixel);
+		m_PS = shaderFactory->LoadShader("Transmissive", rhi::ShaderType::Pixel);
 	}
 
 	// PSOs

@@ -213,11 +213,11 @@ void alm::gfx::GPUCullingRenderStage::OnAttached()
 	alm::gfx::ShaderFactory* shaderFactory = deviceManager->GetShaderFactory();
 	rhi::Device* device = deviceManager->GetDevice();
 
-	m_PrepareCS = shaderFactory->LoadShader("CullingPrepare_cs", rhi::ShaderType::Compute);
-	m_CullingCS = shaderFactory->LoadShader("Culling_cs", rhi::ShaderType::Compute);
-	m_CullingStatsCS = shaderFactory->LoadShader("Culling_cs", rhi::ShaderType::Compute, { "RETRIEVE_STATS" });
-	m_CompactCS = shaderFactory->LoadShader("CullingCompact_cs", rhi::ShaderType::Compute);
-	m_TransmissiveCS = shaderFactory->LoadShader("TransmissiveSort_cs", rhi::ShaderType::Compute);
+	m_PrepareCS = shaderFactory->LoadShader("CullingPrepare", rhi::ShaderType::Compute);
+	m_CullingCS = shaderFactory->LoadShader("Culling", rhi::ShaderType::Compute);
+	m_CullingStatsCS = shaderFactory->LoadShader("Culling", rhi::ShaderType::Compute, { "RETRIEVE_STATS" });
+	m_CompactCS = shaderFactory->LoadShader("CullingCompact", rhi::ShaderType::Compute);
+	m_TransmissiveCS = shaderFactory->LoadShader("TransmissiveSort", rhi::ShaderType::Compute);
 
 	m_PreparePSO = device->CreateComputePipelineState(rhi::ComputePipelineStateDesc{
 		.CS = m_PrepareCS.get_weak() }, "GPUCullingPrepare");

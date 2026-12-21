@@ -173,8 +173,8 @@ void alm::gfx::CloudsRenderStage::OnAttached()
 	auto* commonResources = deviceManager->GetCommonResources();
 	auto* shaderFactory = deviceManager->GetShaderFactory();
 
-	m_CloudsCS = shaderFactory->LoadShader("Clouds_cs", rhi::ShaderType::Compute);
-	m_CompositePS = shaderFactory->LoadShader("CloudsComposite_ps", rhi::ShaderType::Pixel);
+	m_CloudsCS = shaderFactory->LoadShader("Clouds", rhi::ShaderType::Compute);
+	m_CompositePS = shaderFactory->LoadShader("CloudsComposite", rhi::ShaderType::Pixel);
 
 	// Clouds PSO
 	{

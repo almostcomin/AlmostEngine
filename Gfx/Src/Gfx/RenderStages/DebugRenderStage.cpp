@@ -414,7 +414,7 @@ void alm::gfx::DebugRenderStage::CreateS2HPSO()
 	if (!m_S2HRenderResources.CS)
 	{
 		m_S2HRenderResources.CS = GetDeviceManager()->GetShaderFactory()->LoadShader(
-			"Debug_cs", rhi::ShaderType::Compute);
+			"Debug", rhi::ShaderType::Compute);
 	}
 
 	// Create PSO
@@ -433,7 +433,7 @@ void alm::gfx::DebugRenderStage::CreatemHeightmapResources()
 	if (!m_HeightmapResources.CS)
 	{
 		m_HeightmapResources.CS = GetDeviceManager()->GetShaderFactory()->LoadShader(
-			"HeightmapDebug_cs", rhi::ShaderType::Compute);
+			"HeightmapDebug", rhi::ShaderType::Compute);
 	}
 
 	// Create PSO
@@ -452,12 +452,12 @@ void alm::gfx::DebugRenderStage::CreateLinePSO()
 	if (!m_LineRenderResources.VS)
 	{
 		m_LineRenderResources.VS = GetDeviceManager()->GetShaderFactory()->LoadShader(
-			"Line_vs", rhi::ShaderType::Vertex);
+			"Line", rhi::ShaderType::Vertex);
 	}
 	if (!m_LineRenderResources.PS)
 	{
 		m_LineRenderResources.PS = GetDeviceManager()->GetShaderFactory()->LoadShader(
-			"Line_ps", rhi::ShaderType::Pixel);
+			"Line", rhi::ShaderType::Pixel);
 	}
 
 	rhi::BlendState blendState;

@@ -56,7 +56,7 @@ void alm::gfx::CompositeRenderStage::OnAttached()
 	// Load shaders
 	{
 		alm::gfx::ShaderFactory* shaderFactory = m_RenderGraph->GetDeviceManager()->GetShaderFactory();
-		m_PS = shaderFactory->LoadShader("Composite_ps", rhi::ShaderType::Pixel);
+		m_PS = shaderFactory->LoadShader("Composite", rhi::ShaderType::Pixel);
 	}
 
 	// Create PSO

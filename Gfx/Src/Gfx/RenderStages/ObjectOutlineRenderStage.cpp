@@ -75,8 +75,8 @@ void alm::gfx::ObjectOutlineRenderStage::OnAttached()
 
 	// Load shaders
 	{
-		m_VS = shaderFactory->LoadShader("ObjectOutline_vs", rhi::ShaderType::Vertex);
-		m_PS = shaderFactory->LoadShader("ObjectOutline_ps", rhi::ShaderType::Pixel);
+		m_VS = shaderFactory->LoadShader("ObjectOutline", rhi::ShaderType::Vertex);
+		m_PS = shaderFactory->LoadShader("ObjectOutline", rhi::ShaderType::Pixel);
 	}
 
 	// Create PSO

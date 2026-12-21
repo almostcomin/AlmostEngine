@@ -12,12 +12,12 @@
 alm::gfx::CommonResources::CommonResources(alm::gfx::ShaderFactory* shaderFactory, MaterialManager* materialManager, alm::rhi::Device* device) :
 	m_ShaderFactory(shaderFactory), m_MaterialManager(materialManager),	m_Device(device)
 {
-	m_BlitVS = m_ShaderFactory->LoadShader("Blit_vs", rhi::ShaderType::Vertex);
-	m_BlitPS = m_ShaderFactory->LoadShader("Blit_ps", rhi::ShaderType::Pixel);
-	m_BlitCS = m_ShaderFactory->LoadShader("Blit_cs", rhi::ShaderType::Compute);
-	m_ClearBufferCS = m_ShaderFactory->LoadShader("ClearBuffer_cs", rhi::ShaderType::Compute);
-	m_ClearTexture_RGBA_CS = m_ShaderFactory->LoadShader("ClearTexture_RGBA_cs", rhi::ShaderType::Compute);
-	m_ClearTexture_R_CS = m_ShaderFactory->LoadShader("ClearTexture_R_cs", rhi::ShaderType::Compute);
+	m_BlitVS = m_ShaderFactory->LoadShader("Blit", rhi::ShaderType::Vertex);
+	m_BlitPS = m_ShaderFactory->LoadShader("Blit", rhi::ShaderType::Pixel);
+	m_BlitCS = m_ShaderFactory->LoadShader("Blit", rhi::ShaderType::Compute);
+	m_ClearBufferCS = m_ShaderFactory->LoadShader("ClearBuffer", rhi::ShaderType::Compute);
+	m_ClearTexture_RGBA_CS = m_ShaderFactory->LoadShader("ClearTexture_RGBA", rhi::ShaderType::Compute);
+	m_ClearTexture_R_CS = m_ShaderFactory->LoadShader("ClearTexture_R", rhi::ShaderType::Compute);
 
 	// Create blit PSO desc
 	{

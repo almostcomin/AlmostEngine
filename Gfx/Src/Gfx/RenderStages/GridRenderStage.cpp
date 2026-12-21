@@ -75,11 +75,11 @@ void alm::gfx::GridRenderStage::OnAttached()
 
 	if (!m_RenderResources.VS)
 	{
-		m_RenderResources.VS = shaderFactory->LoadShader("Line_vs", rhi::ShaderType::Vertex);
+		m_RenderResources.VS = shaderFactory->LoadShader("Line", rhi::ShaderType::Vertex);
 	}
 	if (!m_RenderResources.PS)
 	{
-		m_RenderResources.PS = shaderFactory->LoadShader("Line_ps", rhi::ShaderType::Pixel);
+		m_RenderResources.PS = shaderFactory->LoadShader("Line", rhi::ShaderType::Pixel);
 	}
 
 	EnsureFrameBuffers();

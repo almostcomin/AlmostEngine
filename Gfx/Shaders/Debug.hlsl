@@ -1,0 +1,105 @@
+#include "Prelude.hlsli"
+#include "sh2/s2h.hlsl"
+#include "sh2/s2h_3d.hlsl"
+#include "Common.hlsli"
+[shader("compute")]
+
+
+#define S2S_FRAMEBUFFERSIZE() sceneConstants.ViewportResolution.xy
+#define S2S_MOUSEPOS() sceneConstants.MouseState.xy
+#define S2S_CAMERA_POS() sceneConstants.CamWorldPos.xyz
+#define S2S_NEAR() sceneConstants.CamZNear
+#define S2S_INV_VIEW_PROJECTION() sceneConstants.InvCamViewProjMatrix
+
+ConstantBuffer<interop::DebugStageS2H> Constants : register(b0);
+
+void printFloat3(inout ContextGather ui, float3 v)
+{
+    s2h_printFloat(ui, v.x);
+    s2h_printTxt(ui, _COMMA, _SPACE);
+    s2h_printFloat(ui, v.y);
+    s2h_printTxt(ui, _COMMA, _SPACE);
+    s2h_printFloat(ui, v.z);
+}
+
+void mainImage(out float4 fragColor, in float2 fragCoord, in float4 background, float3 normal, interop::SceneConstants sceneConstants)
+{
+    Context3D context3d;
+    ContextGather ui;
+    
+    float3 ro = S2S_CAMERA_POS();
+    float2 pxPos = float2(fragCoord.x, S2S_FRAMEBUFFERSIZE().y - fragCoord.y);
+    float2 uv = pxPos / S2S_FRAMEBUFFERSIZE();
+    float3 worldPos;
+    {
+        float2 screenPos = uv * 2.0 - 1.0;
+        screenPos.y = -screenPos.y;
+        float4 worldPosHom = mul(S2S_INV_VIEW_PROJECTION(), float4(screenPos, S2S_NEAR(), 1.0));
+        worldPos = worldPosHom.xyz / worldPosHom.w;
+    }
+    
+    s2h_init(context3d, ro, normalize(worldPos - ro));    
+    
+    s2h_init(ui, float2(fragCoord.x, S2S_FRAMEBUFFERSIZE().y - fragCoord.y));
+    
+    s2h_setCursor(ui, float2(10, 40));
+    s2h_setScale(ui, 2.0);        
+    ui.textColor = float4(0, 0, 0, 1);
+    
+    s2h_printTxt(ui, _P, _i, _x, _e, _l);
+    s2h_printTxt(ui, _COLON, _SPACE);
+    s2h_printFloat(ui, S2S_MOUSEPOS().x);
+    s2h_printTxt(ui, _COMMA, _SPACE);
+    s2h_printFloat(ui, S2S_MOUSEPOS().y);
+    
+    s2h_printLF(ui);
+    
+    s2h_printTxt(ui, _U, _V, _COLON, _SPACE);
+    s2h_printFloat(ui, S2S_MOUSEPOS().x / S2S_FRAMEBUFFERSIZE().x);
+    s2h_printTxt(ui, _COMMA, _SPACE);
+    s2h_printFloat(ui, S2S_MOUSEPOS().y / S2S_FRAMEBUFFERSIZE().y);
+        
+    s2h_printLF(ui);    
+    s2h_printLF(ui);
+    
+    s2h_printTxt(ui, _N, _o, _r, _m, _a);
+    s2h_printTxt(ui, _l, _COLON, _SPACE);
+    s2h_printFloat(ui, normal.x);
+    s2h_printTxt(ui, _COMMA, _SPACE);
+    s2h_printFloat(ui, normal.y);
+    s2h_printTxt(ui, _COMMA, _SPACE);
+    s2h_printFloat(ui, normal.z);
+    
+    s2h_drawArrowWS(context3d, float3(0, 0, 0), float3(0, 1, 0), float4(1, 0, 0, 1), 0.1);
+
+    fragColor = background;
+    fragColor = lerp(fragColor, float4(context3d.dstColor.rgb, 1), context3d.dstColor.a);
+    fragColor = fragColor * (1.0 - ui.dstColor.a) + ui.dstColor;
+}
+
+[RootSignature(BindlessRootSignature)]
+[numthreads(8, 8, 1)]
+void main(uint2 DTid : SV_DispatchThreadID)
+{
+    RWTexture2D<float4> inputTex = ResourceDescriptorHeap[Constants.inputTextureDI];
+    RWTexture2D<float4> outputTex = ResourceDescriptorHeap[Constants.outputTextureDI];
+    ConstantBuffer<interop::SceneConstants> sceneConstants = ResourceDescriptorHeap[Constants.sceneDI];
+    
+    float2 dimensions = S2S_FRAMEBUFFERSIZE();
+    float4 bg = inputTex[DTid];
+    
+    float3 normal = float3(0.0, 0.0, 0.0);
+    if (Constants.GBuffer2DI != INVALID_DESCRIPTOR_INDEX)
+    {
+        Texture2D GBuffer2 = ResourceDescriptorHeap[Constants.GBuffer2DI];
+        float2 uv = S2S_MOUSEPOS() / S2S_FRAMEBUFFERSIZE();
+        float2 encodedNormal = GBuffer2.SampleLevel(pointClampSampler, uv, 0).xy;
+        normal = DecodeNormal(encodedNormal);
+    }
+    
+    float4 fragColor = float4(0, 0, 0, 0);
+    mainImage(fragColor, float2(DTid.x + 0.5, dimensions.y - float(DTid.y) - 0.5), bg, normal, sceneConstants);
+    
+    outputTex[DTid] = fragColor;
+}
+

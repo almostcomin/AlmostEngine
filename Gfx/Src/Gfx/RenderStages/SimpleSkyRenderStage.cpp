@@ -86,7 +86,7 @@ void alm::gfx::SimpleSkyRenderStage::OnAttached()
 	auto* commonResources = deviceManager->GetCommonResources();
 	auto* shaderFactory = deviceManager->GetShaderFactory();
 
-	m_PS = shaderFactory->LoadShader("SimpleSky_ps", rhi::ShaderType::Pixel);
+	m_PS = shaderFactory->LoadShader("SimpleSky", rhi::ShaderType::Pixel);
 
 	{
 		rhi::DepthStencilState depthStencilState{

@@ -31,10 +31,10 @@ alm::gfx::DataUploader::DataUploader(ShaderFactory* shaderFactory, rhi::Device* 
 
 	m_ProcessInFlightCommandsThread = std::thread([this] { this->AsyncUpdate(); });
 
-	m_GenMips_CS = shaderFactory->LoadShader("GenMips_cs", rhi::ShaderType::Compute);
+	m_GenMips_CS = shaderFactory->LoadShader("GenMips", rhi::ShaderType::Compute);
 	m_GenMips_PSO = m_Device->CreateComputePipelineState({ m_GenMips_CS.get_weak() }, "GenMipsPSO");
 
-	m_GenMipsRenorm_CS = shaderFactory->LoadShader("GenMipsRenorm_cs", rhi::ShaderType::Compute);
+	m_GenMipsRenorm_CS = shaderFactory->LoadShader("GenMipsRenorm", rhi::ShaderType::Compute);
 	m_GenMipsRenorm_PSO = m_Device->CreateComputePipelineState({ m_GenMipsRenorm_CS.get_weak() }, "m_GenMipsRenorm");
 }
 

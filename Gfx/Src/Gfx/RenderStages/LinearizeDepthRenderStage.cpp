@@ -51,7 +51,7 @@ void alm::gfx::LinearizeDepthRenderStage::OnAttached()
 	// Load shaders
 	{
 		alm::gfx::ShaderFactory* shaderFactory = deviceManager->GetShaderFactory();
-		m_LinearizeDepthCS = shaderFactory->LoadShader("LinearizeDepth_cs", rhi::ShaderType::Compute);
+		m_LinearizeDepthCS = shaderFactory->LoadShader("LinearizeDepth", rhi::ShaderType::Compute);
 	}
 
 	// Create PSOs

@@ -119,7 +119,7 @@ void alm::gfx::AtmosSkyRenderStage::OnAttached()
 	auto* device = deviceManager->GetDevice();
 	auto* shaderFactory = deviceManager->GetShaderFactory();
 
-	m_CS = shaderFactory->LoadShader("AtmosSky_cs", rhi::ShaderType::Compute);
+	m_CS = shaderFactory->LoadShader("AtmosSky", rhi::ShaderType::Compute);
 	m_PSO = device->CreateComputePipelineState(rhi::ComputePipelineStateDesc{ .CS = m_CS.get_weak() }, "AtmosSkyRenderStage");
 
 	m_ShaderCB.InitUniformBuffer(sizeof(interop::AtmosSkyData), deviceManager, "AtmosSkyData");

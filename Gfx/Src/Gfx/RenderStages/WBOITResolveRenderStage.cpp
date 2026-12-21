@@ -61,7 +61,7 @@ void alm::gfx::WBOITResolveRenderStage::OnAttached()
 	// Load shaders
 	{
 		alm::gfx::ShaderFactory* shaderFactory = deviceManager->GetShaderFactory();
-		m_PS = shaderFactory->LoadShader("WBOITResolve_ps", rhi::ShaderType::Pixel);
+		m_PS = shaderFactory->LoadShader("WBOITResolve", rhi::ShaderType::Pixel);
 	}
 
 	// Create PSO

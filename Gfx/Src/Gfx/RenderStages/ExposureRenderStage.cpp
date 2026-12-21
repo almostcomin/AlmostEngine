@@ -234,8 +234,8 @@ void alm::gfx::ExposureRenderStage::OnAttached()
 	{
 		alm::gfx::ShaderFactory* shaderFactory = deviceManager->GetShaderFactory();
 
-		m_BuildHistogramCS = shaderFactory->LoadShader("BuildLuminanceHistogram_cs", rhi::ShaderType::Compute);
-		m_ComputeExposureCS = shaderFactory->LoadShader("ComputeExposure_cs", rhi::ShaderType::Compute);
+		m_BuildHistogramCS = shaderFactory->LoadShader("BuildLuminanceHistogram", rhi::ShaderType::Compute);
+		m_ComputeExposureCS = shaderFactory->LoadShader("ComputeExposure", rhi::ShaderType::Compute);
 	}
 
 	// Create PSOs

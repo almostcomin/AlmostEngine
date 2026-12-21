@@ -152,9 +152,9 @@ void alm::gfx::SSAORenderStage::OnAttached()
 	// Load shaders
 	{
 		alm::gfx::ShaderFactory* shaderFactory = deviceManager->GetShaderFactory();
-		m_SSAO_CS = shaderFactory->LoadShader("SSAO_cs", rhi::ShaderType::Compute);
-		m_BilateralBlurV_CS = shaderFactory->LoadShader("BilateralBlur_cs", rhi::ShaderType::Compute, { "VERTICAL" });
-		m_BilateralBlurH_CS = shaderFactory->LoadShader("BilateralBlur_cs", rhi::ShaderType::Compute, { "HORIZONTAL" });
+		m_SSAO_CS = shaderFactory->LoadShader("SSAO", rhi::ShaderType::Compute);
+		m_BilateralBlurV_CS = shaderFactory->LoadShader("BilateralBlur", rhi::ShaderType::Compute, { "VERTICAL" });
+		m_BilateralBlurH_CS = shaderFactory->LoadShader("BilateralBlur", rhi::ShaderType::Compute, { "HORIZONTAL" });
 	}
 
 	// Create PSOs

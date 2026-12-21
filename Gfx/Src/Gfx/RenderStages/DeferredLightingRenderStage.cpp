@@ -113,8 +113,8 @@ void alm::gfx::DeferredLightingRenderStage::OnAttached()
 	// Load shaders
 	{
 		alm::gfx::ShaderFactory* shaderFactory = deviceManager->GetShaderFactory();
-		m_PS = shaderFactory->LoadShader("DeferredLighting_ps", rhi::ShaderType::Pixel);
-		m_PS_Debug = shaderFactory->LoadShader("DeferredLighting_DEBUG_ps", rhi::ShaderType::Pixel);
+		m_PS = shaderFactory->LoadShader("DeferredLighting", rhi::ShaderType::Pixel);
+		m_PS_Debug = shaderFactory->LoadShader("DeferredLighting_DEBUG", rhi::ShaderType::Pixel);
 	}
 
 	// Create PSO

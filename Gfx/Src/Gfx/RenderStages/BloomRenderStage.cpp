@@ -170,9 +170,9 @@ void alm::gfx::BloomRenderStage::OnAttached()
 
 	// Create shaders
 	{
-		m_DownsampleShader = shaderFactory->LoadShader("BloomDownsample_cs", rhi::ShaderType::Compute);
-		m_UpsampleShader = shaderFactory->LoadShader("BloomUpsample_cs", rhi::ShaderType::Compute);
-		m_MixShader = shaderFactory->LoadShader("BloomMix_ps", rhi::ShaderType::Pixel);
+		m_DownsampleShader = shaderFactory->LoadShader("BloomDownsample", rhi::ShaderType::Compute);
+		m_UpsampleShader = shaderFactory->LoadShader("BloomUpsample", rhi::ShaderType::Compute);
+		m_MixShader = shaderFactory->LoadShader("BloomMix", rhi::ShaderType::Pixel);
 	}
 
 	// Create PSOs

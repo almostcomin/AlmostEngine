@@ -149,8 +149,8 @@ bool alm::gfx::ImGuiRenderStage::Init()
 
     // Load shaders
     {
-        m_VS = shaderFactory->LoadShader("imgui_bindless_vs", rhi::ShaderType::Vertex);
-        m_PS = shaderFactory->LoadShader("imgui_bindless_ps", rhi::ShaderType::Pixel);
+        m_VS = shaderFactory->LoadShader("imgui_bindless", rhi::ShaderType::Vertex);
+        m_PS = shaderFactory->LoadShader("imgui_bindless", rhi::ShaderType::Pixel);
         if (!m_VS || !m_PS)
         {
             LOG_ERROR("Failed to create ImGui shaders");

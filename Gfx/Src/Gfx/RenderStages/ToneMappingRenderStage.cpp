@@ -127,7 +127,7 @@ void alm::gfx::ToneMappingRenderStage::RecreateTonemappingPSO()
 	rhi::Device* device = deviceManager->GetDevice();
 
 	// Load the new variant and create its PSO first, so a failure keeps the current one
-	auto shader = deviceManager->GetShaderFactory()->LoadShader("ToneMapping_cs", rhi::ShaderType::Compute,
+	auto shader = deviceManager->GetShaderFactory()->LoadShader("ToneMapping", rhi::ShaderType::Compute,
 		{ std::format("ODT_MODE={}", m_ODTMode), std::format("TONEMAPPER={}", (uint32_t)m_Tonemapper) });
 	if (!shader)
 		return;
