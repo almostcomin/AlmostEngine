@@ -100,6 +100,12 @@ public:
         ptr_ = ptr;
     }
 
+    template <typename U>
+    HRESULT As(ComPtr<U>& other) noexcept
+    {
+        return ptr_ ? ptr_->QueryInterface(IID_PPV_ARGS(&other)) : E_NOINTERFACE;
+    }
+
 private:
 
     T* ptr_ = nullptr;

@@ -39,8 +39,11 @@ namespace alm::rhi::dx12
 		TextureOwner CreateHandleForNativeTexture(void* obj, const TextureDesc& desc, const std::string& debugName) override;
 		FramebufferOwner CreateFramebuffer(const FramebufferDesc& desc, const std::string& debugName) override;
 		CommandListOwner CreateCommandList(const CommandListParams& params, const std::string& debugName) override;
+
 		GraphicsPipelineStateOwner CreateGraphicsPipelineState(const GraphicsPipelineStateDesc& desc, const FramebufferInfo& fbInfo, const std::string& debugName) override;
 		ComputePipelineStateOwner CreateComputePipelineState(const ComputePipelineStateDesc& desc, const std::string& debugName) override;
+		RaytracingPipelineStateOwner CreateRaytracingPipelineState(const RaytracingPipelineStateDesc& desc, const std::string& debugName) override;
+
 		FenceOwner CreateFence(uint64_t initialVale, const std::string& debugName) override;
 		CommandSignatureOwner CreateCommandSignature(const CommandSignatureDesc& desc, const std::string& debugName) override;
 		TimerQueryOwner CreateTimerQuery(const std::string& debugName) override;
@@ -90,6 +93,8 @@ namespace alm::rhi::dx12
 
 		bool SupportBindless() const override { return m_HeapDirectlyIndexedSupported; }
 		bool SupportGPUDriven() const override { return m_ExtendedCommandInfoSupported; }
+		bool IsRayTracingSupported() const override { return m_RayTracingSupported; }
+
 		std::pair<int, int> GetMaxShaderModelSupported() const override;
 		bool IsShaderModelSupported(rhi::ShaderModel sm) const override;
 

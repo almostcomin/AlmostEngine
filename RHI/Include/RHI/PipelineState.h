@@ -33,6 +33,38 @@ struct ComputePipelineStateDesc
     ShaderHandle CS;
 };
 
+struct RaytracingHitGroupDesc
+{
+    std::string ExportName;
+
+    ShaderHandle ClosestHitShader;
+    ShaderHandle AnyHitShader;
+    ShaderHandle IntersectionShader;
+};
+
+struct RaytracingShaderConfigDesc
+{
+    uint32_t MaxPayloadSize = 32;
+    uint32_t MaxAttributeSize = 8;
+};
+
+struct RaytracingPipelineConfigDesc
+{
+    uint32_t MaxTraceRecursionDepth = 2;
+};
+
+struct RaytracingPipelineStateDesc
+{
+    ShaderHandle RayGenerationShader;
+    std::vector<ShaderHandle> MissShaders;
+    std::vector<ShaderHandle> CallableShaders;
+
+	std::vector<RaytracingHitGroupDesc> HitGroups;
+
+	RaytracingShaderConfigDesc ShaderConfig;
+	RaytracingPipelineConfigDesc PipelineConfig;
+};
+
 class IGraphicsPipelineState : public IResource
 {
 public:
@@ -45,6 +77,14 @@ class IComputePipelineState : public IResource
 {
 protected:
     IComputePipelineState(Device* device, const std::string& debugName) : IResource{ device, debugName } {};
+};
+
+class IRaytracingPipelineState : public IResource
+{
+public:
+    virtual const RaytracingPipelineStateDesc& GetDesc() const = 0;
+protected:
+    IRaytracingPipelineState(Device* device, const std::string& debugName) : IResource{ device, debugName } {};
 };
 
 } // namespace st::rhi

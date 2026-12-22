@@ -40,8 +40,11 @@ namespace alm::rhi
         virtual TextureOwner CreateHandleForNativeTexture(void* obj, const TextureDesc& desc, const std::string& debugName) = 0;
         virtual FramebufferOwner CreateFramebuffer(const FramebufferDesc& desc, const std::string& debugName) = 0;
         virtual CommandListOwner CreateCommandList(const CommandListParams& params, const std::string& debugName) = 0;
+
         virtual GraphicsPipelineStateOwner CreateGraphicsPipelineState(const GraphicsPipelineStateDesc& desc, const FramebufferInfo& fbInfo, const std::string& debugName) = 0;
         virtual ComputePipelineStateOwner CreateComputePipelineState(const ComputePipelineStateDesc& desc, const std::string& debugName) = 0;
+        virtual RaytracingPipelineStateOwner CreateRaytracingPipelineState(const RaytracingPipelineStateDesc& desc, const std::string& debugName) = 0;
+
         virtual FenceOwner CreateFence(uint64_t initialVale, const std::string& debugName) = 0;
         virtual CommandSignatureOwner CreateCommandSignature(const CommandSignatureDesc& desc, const std::string& debugName) = 0;
         virtual TimerQueryOwner CreateTimerQuery(const std::string& debugName) = 0;
@@ -101,6 +104,8 @@ namespace alm::rhi
 
         virtual bool SupportBindless() const = 0;
         virtual bool SupportGPUDriven() const = 0;
+        virtual bool IsRayTracingSupported() const = 0;
+
         virtual std::pair<int, int> GetMaxShaderModelSupported() const = 0;
         virtual bool IsShaderModelSupported(rhi::ShaderModel sm) const = 0;
 

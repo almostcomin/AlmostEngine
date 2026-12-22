@@ -65,6 +65,7 @@ public:
         Succeeded,
         BindlessNotSupported,
         GPUDrivenNotSupported,
+        RayTracingNotSupported,
         GenericError
     };
 
@@ -178,6 +179,7 @@ public:
     float GetGPUFrameTime(); // Millisec
 
     bool GPUDrivenEnabled() const;
+	bool GlobalIlluminationEnabled() const { return m_DeviceParams.GlobalIllumination; }
 
     alm::rhi::Device* GetDevice() { return m_Device.get(); }
 

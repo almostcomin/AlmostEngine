@@ -55,8 +55,37 @@ namespace alm::rhi
         _Count
 	};
 
+	inline const char* GetShaderTypeString(ShaderType type)
+	{
+		static_assert(static_cast<int>(ShaderType::_Count) == 15,
+			"GetShaderTypeString needs to be updated for new shader types");
+		switch (type)
+		{
+		case ShaderType::Compute: return "Compute";
+		case ShaderType::Vertex: return "Vertex";
+		case ShaderType::Hull: return "Hull";
+		case ShaderType::Domain: return "Domain";
+		case ShaderType::Geometry: return "Geometry";
+		case ShaderType::Pixel: return "Pixel";
+		case ShaderType::Amplification: return "Amplification";
+		case ShaderType::Mesh: return "Mesh";
+		case ShaderType::RayGeneration: return "RayGeneration";
+		case ShaderType::AnyHit: return "AnyHit";
+		case ShaderType::ClosestHit: return "ClosestHit";
+		case ShaderType::Miss: return "Miss";
+		case ShaderType::Intersection: return "Intersection";
+		case ShaderType::Callable: return "Callable";
+		default:
+			assert(0);
+			return "<unknown>";
+		}
+	}
+
     inline const char* GetShaderStageMarker(ShaderType type)
     {
+		static_assert(static_cast<int>(ShaderType::_Count) == 15,
+			"GetShaderStageMarker needs to be updated for new shader types");
+
         switch (type)
         {
         case ShaderType::Compute: return "compute";
@@ -81,6 +110,9 @@ namespace alm::rhi
 
 	inline const char* GetShaderTypeProfileString(ShaderType type)
 	{
+		static_assert(static_cast<int>(ShaderType::_Count) == 15,
+			"GetShaderTypeProfileString needs to be updated for new shader types");
+
 		switch (type)
 		{
 		case ShaderType::Compute: return "cs";
@@ -97,6 +129,25 @@ namespace alm::rhi
 		case ShaderType::Miss: return "miss";
 		case ShaderType::Intersection: return "is";
 		case ShaderType::Callable: return "call";
+		default:
+			assert(0);
+			return "<unknown>";
+		}
+	}
+
+	inline const char* GetRayTracingShaderFunctionName(ShaderType type)
+	{
+		static_assert(static_cast<int>(ShaderType::_Count) == 15,
+			"GetRayTracingShaderFunctionName needs to be updated for new shader types");
+
+		switch (type)
+		{
+		case ShaderType::RayGeneration: return "RayGenMain";
+		case ShaderType::AnyHit: return "AnyHitMain";
+		case ShaderType::ClosestHit: return "ClosestHitMain";
+		case ShaderType::Miss: return "MissMain";
+		case ShaderType::Intersection: return "IntersectionMain";
+		case ShaderType::Callable: return "CallableMain";
 		default:
 			assert(0);
 			return "<unknown>";

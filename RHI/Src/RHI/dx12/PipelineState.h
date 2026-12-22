@@ -32,7 +32,6 @@ namespace alm::rhi::dx12
 		void Release(Device* device) override { m_PSO.Reset(); }
 
 		ComPtr<ID3D12PipelineState> m_PSO;
-
 		D3D12_GRAPHICS_PIPELINE_STATE_DESC m_D3d12Desc;
 		GraphicsPipelineStateDesc m_Desc;
 	};
@@ -59,8 +58,28 @@ namespace alm::rhi::dx12
 		void Release(Device* device) override { m_PSO.Reset(); }
 
 		ComPtr<ID3D12PipelineState> m_PSO;
-
 		D3D12_COMPUTE_PIPELINE_STATE_DESC m_D3d12Desc;
 	};
 
+	class RaytracingPipelineState : public IRaytracingPipelineState
+	{
+	public:
+		RaytracingPipelineState(ComPtr<ID3D12StateObject> stateObject, const RaytracingPipelineStateDesc& desc, Device* device, const std::string& debugName);
+
+		const RaytracingPipelineStateDesc& GetDesc() const override { return m_Desc; }
+
+		ResourceType GetResourceType() const override { return ResourceType::RaytracingPipelineState; }
+		NativeResource GetNativeResource() override { return m_StateObject.Get(); }
+
+		void* GetShaderIdentifier(const std::string& exportName) const;
+		ID3D12StateObject* GetD3d12StateObject() { return m_StateObject.Get(); }
+
+	private:
+
+		void Release(Device* device) override;
+
+		ComPtr<ID3D12StateObject> m_StateObject;
+		ComPtr<ID3D12StateObjectProperties> m_StateObjectProperties;
+		RaytracingPipelineStateDesc m_Desc;
+	};
 } // namespace st::rhi::dx12

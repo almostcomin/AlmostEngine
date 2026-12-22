@@ -204,6 +204,8 @@ alm::gfx::dx12::DeviceManager::InternalInitResult alm::gfx::dx12::DeviceManager:
         return { InitResult::BindlessNotSupported };
     if(params.GPUDriven && !m_Device->SupportGPUDriven())
         return { InitResult::GPUDrivenNotSupported };
+	if (params.GlobalIllumination && !m_Device->IsRayTracingSupported())
+		return { InitResult::RayTracingNotSupported };
 
     auto swapChainResult = CreateSwapChain();
     if(!swapChainResult)

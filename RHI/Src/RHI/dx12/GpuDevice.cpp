@@ -425,8 +425,8 @@ alm::rhi::BufferOwner alm::rhi::dx12::GpuDevice::CreateBuffer(const BufferDesc& 
 		&heapProps, D3D12_HEAP_FLAG_NONE, &d3d12Desc, MapResourceState(initialState), nullptr, IID_PPV_ARGS(&d3d12Buffer));
 	HR_RETURN_NULL(hr);
 
-	auto ws_nmame = ToWide(debugName.c_str());
-	d3d12Buffer->SetName(ws_nmame.c_str());
+	auto ws_name = ToWide(debugName.c_str());
+	d3d12Buffer->SetName(ws_name.c_str());
 
 	return InsertNewResource<IBuffer>(new Buffer{ fixedDesc, d3d12Buffer.Get(), this, debugName });
 }
@@ -464,8 +464,8 @@ alm::rhi::TextureOwner alm::rhi::dx12::GpuDevice::CreateTexture(const TextureDes
 		IID_PPV_ARGS(&d3d12Texture));
 	HR_RETURN_NULL(hr);
 
-	auto ws_nmame = ToWide(debugName.c_str());
-	d3d12Texture->SetName(ws_nmame.c_str());
+	auto ws_name = ToWide(debugName.c_str());
+	d3d12Texture->SetName(ws_name.c_str());
 
 	return InsertNewResource<ITexture>(new Texture{ desc, d3d12Texture, this, debugName });
 }
@@ -479,8 +479,8 @@ alm::rhi::TextureOwner alm::rhi::dx12::GpuDevice::CreateHandleForNativeTexture(v
 
 	ID3D12Resource* d3d12Resource = static_cast<ID3D12Resource*>(obj);
 
-	auto ws_nmame = ToWide(debugName.c_str());
-	d3d12Resource->SetName(ws_nmame.c_str());
+	auto ws_name = ToWide(debugName.c_str());
+	d3d12Resource->SetName(ws_name.c_str());
 
 	return InsertNewResource<ITexture>(new Texture{ desc, d3d12Resource, this, debugName });
 }
@@ -575,8 +575,8 @@ alm::rhi::CommandListOwner alm::rhi::dx12::GpuDevice::CreateCommandList(const Co
 	hr = m_D3d12Device->CreateCommandList(0, d3dCommandListType, d3d12CommandAllocator.Get(), nullptr, IID_PPV_ARGS(&d3d12CommandList));
 	HR_RETURN_NULL(hr);
 
-	auto ws_nmame = ToWide(debugName.c_str());
-	d3d12CommandList->SetName(ws_nmame.c_str());
+	auto ws_name = ToWide(debugName.c_str());
+	d3d12CommandList->SetName(ws_name.c_str());
 
 	d3d12CommandList->Close(); // Start closed
 
@@ -612,8 +612,8 @@ alm::rhi::GraphicsPipelineStateOwner alm::rhi::dx12::GpuDevice::CreateGraphicsPi
 	HRESULT hr = m_D3d12Device->CreateGraphicsPipelineState(&d3d12Desc, IID_PPV_ARGS(&d3d12PSO));
 	HR_RETURN_NULL(hr);
 
-	auto ws_nmame = ToWide(debugName.c_str());
-	d3d12PSO->SetName(ws_nmame.c_str());
+	auto ws_name = ToWide(debugName.c_str());
+	d3d12PSO->SetName(ws_name.c_str());
 
 	return InsertNewResource<IGraphicsPipelineState>(new GraphicsPipelineState{ d3d12PSO, d3d12Desc, desc, this, debugName });
 }
@@ -628,10 +628,146 @@ alm::rhi::ComputePipelineStateOwner alm::rhi::dx12::GpuDevice::CreateComputePipe
 	HRESULT hr = m_D3d12Device->CreateComputePipelineState(&d3d12Desc, IID_PPV_ARGS(&d3d12PSO));
 	HR_RETURN_NULL(hr);
 
-	auto ws_nmame = ToWide(debugName.c_str());
-	d3d12PSO->SetName(ws_nmame.c_str());
+	auto ws_name = ToWide(debugName.c_str());
+	d3d12PSO->SetName(ws_name.c_str());
 
 	return InsertNewResource<IComputePipelineState>(new ComputePipelineState{ d3d12PSO, d3d12Desc, this, debugName });
+}
+
+alm::rhi::RaytracingPipelineStateOwner alm::rhi::dx12::GpuDevice::CreateRaytracingPipelineState(const RaytracingPipelineStateDesc& desc, const std::string& debugName)
+{
+	if (!m_RayTracingSupported)
+	{
+		LOG_ERROR("Raytracing is not supported on this device");
+		return nullptr;
+	}
+
+	constexpr size_t MaxUniqueStrings = 256;
+	constexpr size_t MaxUniqueShaders = 64;
+	constexpr size_t MaxUniqueHitGroups = 64;
+	constexpr size_t MaxSubobjects = MaxUniqueShaders + MaxUniqueHitGroups + 4;
+
+	std::array<std::wstring, MaxUniqueStrings> wideStringsCache;
+	size_t wideStringsCacheCount = 0;
+	std::array<std::pair<D3D12_EXPORT_DESC, D3D12_DXIL_LIBRARY_DESC>, MaxUniqueShaders> exportDescs;
+	size_t exportDescCount = 0;
+	std::array<D3D12_HIT_GROUP_DESC, MaxUniqueHitGroups> hitGroupDescs;
+	size_t hitGroupDescCount = 0;
+	std::unordered_map<ShaderHandle, const wchar_t*> exportCache;
+
+	auto cacheWideString = [&](const std::string& str) -> const wchar_t*
+	{
+		if (wideStringsCacheCount >= wideStringsCache.size())
+		{
+			LOG_FATAL("Too many unique strings for raytracing pipeline state creation");
+			return nullptr;
+		}
+		wideStringsCache[wideStringsCacheCount++] = ToWide(str.c_str());
+		return wideStringsCache[wideStringsCacheCount - 1].c_str();
+	};
+
+	auto createLibExports = [&](ShaderHandle shader) -> const wchar_t*
+	{
+		if (!shader)
+			return nullptr;
+
+		auto it = exportCache.find(shader);
+		if (it != exportCache.end())
+			return it->second;
+
+		if (exportDescCount >= exportDescs.size())
+		{
+			LOG_FATAL("Too many unique shaders for raytracing pipeline state creation");
+			return nullptr;
+		}
+
+		const auto* exportName = cacheWideString(shader->GetDesc().EntryPoint);
+
+		exportDescs[exportDescCount].first = {};
+		exportDescs[exportDescCount].first.Name = exportName;
+		exportDescs[exportDescCount].first.ExportToRename = nullptr;
+		exportDescs[exportDescCount].first.Flags = D3D12_EXPORT_FLAG_NONE;
+
+		exportDescs[exportDescCount].second = {};
+		exportDescs[exportDescCount].second.DXILLibrary = { shader->GetBytecode().data(), shader->GetBytecode().size() };
+		exportDescs[exportDescCount].second.NumExports = 1;
+		exportDescs[exportDescCount].second.pExports = &exportDescs[exportDescCount].first;
+
+		exportCache[shader] = exportName;
+		exportDescCount++;
+		return exportName;
+	};
+
+	createLibExports(desc.RayGenerationShader);
+	for (const ShaderHandle& shader : desc.MissShaders)
+	{
+		createLibExports(shader);
+	}
+	for (const ShaderHandle& shader : desc.CallableShaders)
+	{
+		createLibExports(shader);
+	}
+
+	if (desc.HitGroups.size() > hitGroupDescs.size())
+	{
+		LOG_FATAL("Too many unique hit groups for raytracing pipeline state creation");
+		return nullptr;
+	}
+	for(const RaytracingHitGroupDesc& hitGroupDesc : desc.HitGroups)
+	{
+		D3D12_HIT_GROUP_DESC& hitGroup = hitGroupDescs[hitGroupDescCount];
+		const auto* hitGroupName = cacheWideString(hitGroupDesc.ExportName);
+
+		hitGroup.HitGroupExport = hitGroupName;
+		hitGroup.Type = D3D12_HIT_GROUP_TYPE_TRIANGLES;
+		hitGroup.ClosestHitShaderImport = createLibExports(hitGroupDesc.ClosestHitShader);
+		hitGroup.AnyHitShaderImport = createLibExports(hitGroupDesc.AnyHitShader);
+		hitGroup.IntersectionShaderImport = createLibExports(hitGroupDesc.IntersectionShader);
+
+		hitGroupDescCount++;
+	}
+
+	D3D12_RAYTRACING_SHADER_CONFIG shaderConfig = {};
+	shaderConfig.MaxPayloadSizeInBytes = desc.ShaderConfig.MaxPayloadSize;
+	shaderConfig.MaxAttributeSizeInBytes = desc.ShaderConfig.MaxAttributeSize;
+
+	D3D12_RAYTRACING_PIPELINE_CONFIG pipelineConfig = {};
+	pipelineConfig.MaxTraceRecursionDepth = desc.PipelineConfig.MaxTraceRecursionDepth;
+
+	D3D12_GLOBAL_ROOT_SIGNATURE globalRootSignature = {};
+	globalRootSignature.pGlobalRootSignature = m_BindlessRootSignature.Get();
+
+	std::array<D3D12_STATE_SUBOBJECT, MaxSubobjects> subobjects;
+	for (size_t i = 0; i < exportDescCount; ++i)
+	{
+		subobjects[i].Type = D3D12_STATE_SUBOBJECT_TYPE_DXIL_LIBRARY;
+		subobjects[i].pDesc = &exportDescs[i].second;
+	}
+	for (size_t i = 0; i < hitGroupDescCount; ++i)
+	{
+		subobjects[exportDescCount + i].Type = D3D12_STATE_SUBOBJECT_TYPE_HIT_GROUP;
+		subobjects[exportDescCount + i].pDesc = &hitGroupDescs[i];
+	}
+	subobjects[exportDescCount + hitGroupDescCount].Type = D3D12_STATE_SUBOBJECT_TYPE_RAYTRACING_SHADER_CONFIG;
+	subobjects[exportDescCount + hitGroupDescCount].pDesc = &shaderConfig;
+	subobjects[exportDescCount + hitGroupDescCount + 1].Type = D3D12_STATE_SUBOBJECT_TYPE_RAYTRACING_PIPELINE_CONFIG;
+	subobjects[exportDescCount + hitGroupDescCount + 1].pDesc = &pipelineConfig;
+	subobjects[exportDescCount + hitGroupDescCount + 2].Type = D3D12_STATE_SUBOBJECT_TYPE_GLOBAL_ROOT_SIGNATURE;
+	subobjects[exportDescCount + hitGroupDescCount + 2].pDesc = &globalRootSignature;
+
+	D3D12_STATE_OBJECT_DESC d3d12Desc = {};
+	d3d12Desc.Type = D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE;
+	d3d12Desc.NumSubobjects = exportDescCount + hitGroupDescCount + 3;
+	d3d12Desc.pSubobjects = subobjects.data();
+
+	ComPtr<ID3D12StateObject> stateObject;
+	HRESULT hr = m_D3d12Device5->CreateStateObject(&d3d12Desc, IID_PPV_ARGS(&stateObject));
+	HR_RETURN_NULL(hr);
+
+	auto ws_name = ToWide(debugName.c_str());
+	stateObject->SetName(ws_name.c_str());
+
+	return InsertNewResource<IRaytracingPipelineState>(new RaytracingPipelineState{ stateObject, desc, this, debugName });
 }
 
 alm::rhi::FenceOwner alm::rhi::dx12::GpuDevice::CreateFence(uint64_t initialVale, const std::string& debugName)
@@ -640,8 +776,8 @@ alm::rhi::FenceOwner alm::rhi::dx12::GpuDevice::CreateFence(uint64_t initialVale
 	HRESULT hr = m_D3d12Device->CreateFence(initialVale, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&d3d12Fence));
 	HR_RETURN_NULL(hr);
 
-	auto ws_nmame = ToWide(debugName.c_str());
-	d3d12Fence->SetName(ws_nmame.c_str());
+	auto ws_name = ToWide(debugName.c_str());
+	d3d12Fence->SetName(ws_name.c_str());
 
 	return InsertNewResource<IFence>(new Fence{ d3d12Fence.Get(), this, debugName });
 }

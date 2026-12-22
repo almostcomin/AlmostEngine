@@ -90,24 +90,42 @@ namespace
             break;
         }
 
+        bool ignoreEntryPoint = false;
         std::wstring profile;
         switch (shaderType)
         {
-        case alm::rhi::ShaderType::Vertex:  profile = std::wstring(L"vs_") + sm; break;
-        case alm::rhi::ShaderType::Pixel:   profile = std::wstring(L"ps_") + sm; break;
-        case alm::rhi::ShaderType::Compute: profile = std::wstring(L"cs_") + sm; break;
-        default: break;
+        case alm::rhi::ShaderType::Vertex:          profile = std::wstring(L"vs_") + sm; break;
+        case alm::rhi::ShaderType::Pixel:           profile = std::wstring(L"ps_") + sm; break;
+        case alm::rhi::ShaderType::Compute:         profile = std::wstring(L"cs_") + sm; break;
+        // raytracing shaders use the "lib" profile, which is used to create a library of shader functions that
+        // can be linked together into a raytracing pipeline state object.
+        case alm::rhi::ShaderType::RayGeneration:
+        case alm::rhi::ShaderType::AnyHit:
+        case alm::rhi::ShaderType::ClosestHit:
+        case alm::rhi::ShaderType::Miss:
+        case alm::rhi::ShaderType::Intersection:
+        case alm::rhi::ShaderType::Callable:
+            profile = std::wstring(L"lib_") + sm;
+            ignoreEntryPoint = true;
+            break;
+        default:
+			LOG_ERROR("Unsupported shader type for compilation: {}", alm::rhi::GetShaderTypeString(shaderType));
+            break;
         }
 
         std::vector<std::wstring> args =
         {
             L"-HV", L"2021",
-            L"-E", wsEntryPoint,
             L"-T", profile,
             DXC_ARG_WARNINGS_ARE_ERRORS,       // L"-WX"
             DXC_ARG_ALL_RESOURCES_BOUND,       // L"-all_resources_bound"
             L"-enable-16bit-types"
         };
+        if(!ignoreEntryPoint)
+		{
+			args.push_back(L"-E");
+			args.push_back(wsEntryPoint);
+		}
 
         if (debugMode)
         {

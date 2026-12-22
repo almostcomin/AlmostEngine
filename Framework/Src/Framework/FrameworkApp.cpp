@@ -524,7 +524,7 @@ bool alm::fw::FrameworkApp::InitInternal()
 	LOG_INFO("   gpu_driven:    {}", gpuDriven);
 	LOG_INFO("   display_id:    {}", displayID);
 	LOG_INFO("   scrgb:			{}", scRGB);
-	LOG_INFO("   gi:			{}", globalIllumination);
+	LOG_INFO("   gi:            {}", globalIllumination);
 	LOG_INFO("   console_log:	{}", GetStartupArgBool("console_log").value_or(false));
 
 	LOG_INFO("Init SDL...");
@@ -623,6 +623,14 @@ bool alm::fw::FrameworkApp::InitInternal()
 			.ForceSDR = false,
 		};
 		alm::gfx::DeviceManager::InitResult result = m_DeviceManager->Init(initParams);
+
+		// Raytracing requires SM 6.6 + DXR; degrade to non-raytracing
+		if (result == alm::gfx::DeviceManager::InitResult::RayTracingNotSupported)
+		{
+			LOG_WARNING("Raytracing not supported on this hardware. Falling back to non-raytracing.");
+			initParams.GlobalIllumination = false;
+			result = m_DeviceManager->Init(initParams);
+		}
 
 		// GPU-driven requires SM 6.8 + ExtendedCommandInfo; degrade to CPU culling once
 		if (result == alm::gfx::DeviceManager::InitResult::GPUDrivenNotSupported)

@@ -21,6 +21,7 @@ namespace alm::rhi
 		Shader,
 		GraphicsPipelineState,
 		ComputePipelineState,
+		RaytracingPipelineState,
 		CommandSignature,
 		TimerQuery,
 
@@ -29,6 +30,9 @@ namespace alm::rhi
 
 	inline const char* ResourceTypeToString(ResourceType type)
 	{
+		static_assert(static_cast<int>(ResourceType::_Count) == 12,
+			"ResourceTypeToString needs to be updated for new resource types");
+
 		switch (type)
 		{
 		case ResourceType::Buffer: return "Buffer";
@@ -39,6 +43,7 @@ namespace alm::rhi
 		case ResourceType::Shader: return "Shader";
 		case ResourceType::GraphicsPipelineState: return "GraphicsPipelineState";
 		case ResourceType::ComputePipelineState: return "ComputePipelineState";
+		case ResourceType::RaytracingPipelineState: return "RaytracingPipelineState";
 		case ResourceType::CommandSignature: return "CommandSignature";
 		case ResourceType::TimerQuery: return "TimerQuery";
 		case ResourceType::Unknown:

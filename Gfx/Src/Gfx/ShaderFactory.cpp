@@ -391,13 +391,51 @@ static std::expected<std::string, ShaderStageGetError> GetShaderStage(const std:
 	return result;
 }
 
+static std::string GetEntryPoint(alm::rhi::ShaderType shaderType, const std::string& requestedEntryPoint)
+{
+	switch (shaderType)
+	{
+	case alm::rhi::ShaderType::Vertex:
+	case alm::rhi::ShaderType::Pixel:
+	case alm::rhi::ShaderType::Compute:
+	case alm::rhi::ShaderType::Hull:
+	case alm::rhi::ShaderType::Domain:
+	case alm::rhi::ShaderType::Geometry:
+	case alm::rhi::ShaderType::Mesh:
+	case alm::rhi::ShaderType::Amplification:
+		return requestedEntryPoint.empty() ? "main" : requestedEntryPoint;
+
+	// raytracing shaders have fixed entry points, so we ignore the requested entry point and use the default one
+	case alm::rhi::ShaderType::RayGeneration:
+	case alm::rhi::ShaderType::AnyHit:
+	case alm::rhi::ShaderType::ClosestHit:
+	case alm::rhi::ShaderType::Miss:
+	case alm::rhi::ShaderType::Intersection:
+	case alm::rhi::ShaderType::Callable:
+	{
+		std::string entryPoint = GetRayTracingShaderFunctionName(shaderType);
+		if (!requestedEntryPoint.empty() && requestedEntryPoint != entryPoint)
+		{
+			LOG_WARNING("Ignoring requested entry point '{}', using '{}' instead", requestedEntryPoint, entryPoint);
+		}
+		return entryPoint;
+	}
+
+	default:
+		LOG_ERROR("Unsupported shader type: {}", alm::rhi::GetShaderTypeString(shaderType));
+		return {};
+	}
+}
+
 alm::gfx::ShaderFactory::ShaderFactory(bool shadersDebug, alm::rhi::Device* device) : 
 	m_ShadersDebug{ shadersDebug }, m_Device(device)
 {}
 
 alm::rhi::ShaderOwner alm::gfx::ShaderFactory::LoadShader(const std::string& name, alm::rhi::ShaderType shaderType,
-	const std::vector<std::string>& variant)
+	const std::vector<std::string>& variant, const std::string& entryPoint)
 {
+	std::string actualEntryPoint = GetEntryPoint(shaderType, entryPoint);
+
 	std::vector<std::string> sortedVar = variant;
 	// Canonical spelling first, so "NAME" and "NAME=1" dedup into one define
 	for (std::string& v : sortedVar)
@@ -431,7 +469,7 @@ alm::rhi::ShaderOwner alm::gfx::ShaderFactory::LoadShader(const std::string& nam
 		}
 	}
 
-	std::string nameWithVar = name + "_" + GetShaderTypeProfileString(shaderType);
+	std::string nameWithVar = name + "_" + GetShaderTypeProfileString(shaderType) + "_" + actualEntryPoint;
 	for (const std::string& v : sortedVar)
 	{
 		nameWithVar += "_" + v;
@@ -542,7 +580,7 @@ alm::rhi::ShaderOwner alm::gfx::ShaderFactory::LoadShader(const std::string& nam
 		std::ranges::sort(expandedVar);
 
 		std::string toolchainString = alm::rhi::ShaderCompiler::GetToolchainString(
-			shaderType, shaderModel, "main", m_ShadersDebug, expandedVar);
+			shaderType, shaderModel, actualEntryPoint, m_ShadersDebug, expandedVar);
 
 		bool cacheValid = binExists && depsExists;
 		if (!cacheValid)
@@ -601,7 +639,7 @@ alm::rhi::ShaderOwner alm::gfx::ShaderFactory::LoadShader(const std::string& nam
 			auto startTime = std::chrono::steady_clock::now();
 			rhi::ShaderCompiler::CompilationResult compilationResult = alm::rhi::ShaderCompiler::Compile(
 				srcPath.string(), shaderType, stageTextView, ToWide(SHADERS_SRC_FOLDER),
-				"main", m_ShadersDebug, expandedVar, shaderModel);
+				actualEntryPoint, m_ShadersDebug, expandedVar, shaderModel);
 			auto elapsed = std::chrono::steady_clock::now() - startTime;
 
 			if (compilationResult.CompiledBlob)
@@ -644,7 +682,7 @@ alm::rhi::ShaderOwner alm::gfx::ShaderFactory::LoadShader(const std::string& nam
 	{
 		rhi::ShaderDesc shaderDesc{
 			.Type = shaderType,
-			.EntryPoint = "main"
+			.EntryPoint = actualEntryPoint
 		};
 
 		return m_Device->CreateShader(shaderDesc, cachedBytecode, nameWithVar);

@@ -13,6 +13,7 @@ class IShader;
 class IFramebuffer;
 class IGraphicsPipelineState;
 class IComputePipelineState;
+class IRaytracingPipelineState;
 class ICommandSignature;
 class ITimerQuery;
 
@@ -39,6 +40,9 @@ using GraphicsPipelineStateHandle = alm::weak<IGraphicsPipelineState>;
 
 using ComputePipelineStateOwner = alm::unique<IComputePipelineState>;
 using ComputePipelineStateHandle = alm::weak<IComputePipelineState>;
+
+using RaytracingPipelineStateOwner = alm::unique<IRaytracingPipelineState>;
+using RaytracingPipelineStateHandle = alm::weak<IRaytracingPipelineState>;
 
 using CommandSignatureOwner = alm::unique<ICommandSignature>;
 using CommandSignatureHandle = alm::weak<ICommandSignature>;
