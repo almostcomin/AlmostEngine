@@ -57,6 +57,8 @@ namespace alm::rhi
 
         virtual size_t GetCopyDataAlignment(CopyMethod method) = 0;
 
+        virtual RaytracingASPrebuildInfo GetRaytracingASPrebuildInfo(const RaytracingASBuildDesc& desc) = 0;
+
         virtual TextureSampledView CreateTextureSampledView(ITexture* texture, const TextureSubresourceSet& subresources = AllSubresources,
             Format format = Format::UNKNOWN, TextureDimension dimension = TextureDimension::Unknown) = 0;
         virtual TextureStorageView CreateTextureStorageView(ITexture* texture, const TextureSubresourceSet& subresources = AllSubresources,
@@ -72,10 +74,12 @@ namespace alm::rhi
         virtual BufferUniformView CreateBufferUniformView(IBuffer* buffer, uint32_t start = 0, int size = -1) = 0;
         virtual BufferReadOnlyView CreateBufferReadOnlyView(IBuffer* buffer, uint32_t start = 0, int size = -1) = 0;
         virtual BufferReadWriteView CreateBufferReadWriteView(IBuffer* buffer, uint32_t start = 0, int size = -1) = 0;
+		virtual BufferASView CreateBufferRaytracingASView(IBuffer* buffer, uint32_t start = 0) = 0;
 
         virtual void ReleaseBufferUniformView(BufferUniformView& v, bool immediate = false) = 0;
         virtual void ReleaseBufferReadOnlyView(BufferReadOnlyView& v, bool immediate = false) = 0;
         virtual void ReleaseBufferReadWriteView(BufferReadWriteView& v, bool immediate = false) = 0;
+		virtual void ReleaseBufferASView(BufferASView& v, bool immediate = false) = 0;
 
         template<class T>
         void ReleaseImmediately(unique<T>&& handle) {

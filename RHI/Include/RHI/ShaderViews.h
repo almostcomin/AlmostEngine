@@ -46,5 +46,6 @@ using TextureDepthTargetView = TextureView<TextureViewType::DepthTarget>;
 using BufferUniformView = BufferView<BufferViewType::Uniform>;
 using BufferReadOnlyView = BufferView<BufferViewType::ReadOnly>;
 using BufferReadWriteView = BufferView<BufferViewType::ReadWrite>;
+using BufferASView = BufferView<BufferViewType::RaytracingAS>;
 
 } // namespace st::rhi

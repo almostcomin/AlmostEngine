@@ -14,7 +14,7 @@ namespace alm::rhi::dx12
 		~Buffer() override;
 
 		const BufferDesc& GetDesc() const override { return m_Desc; }
-		GpuVirtualAddress GetGpuVirtualAddress() const override { return {}; }
+		GpuVirtualAddress GetGpuVirtualAddress() const override;
 
 		void* Map(uint64_t bufferStart = 0, size_t size = 0) override;
 		void Unmap(uint64_t bufferStart = 0, size_t size = 0) override;

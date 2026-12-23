@@ -448,6 +448,7 @@ void alm::rhi::dx12::CommandList::SetPipelineState(IGraphicsPipelineState* pso)
 
 		m_CurrentGraphicsPSO = static_pointer_cast<IGraphicsPipelineState>(pso->weak_from_this());
 		m_CurrentComputePSO = nullptr;
+		m_CurrentRaytracingPSO = nullptr;
 	}
 }
 
@@ -459,6 +460,18 @@ void alm::rhi::dx12::CommandList::SetPipelineState(IComputePipelineState* pso)
 
 		m_CurrentComputePSO = static_pointer_cast<IComputePipelineState>(pso->weak_from_this());
 		m_CurrentGraphicsPSO = nullptr;
+		m_CurrentRaytracingPSO = nullptr;
+	}
+}
+
+void alm::rhi::dx12::CommandList::SetPipelineState(IRaytracingPipelineState* pso)
+{
+	if (!m_CurrentRaytracingPSO || m_CurrentRaytracingPSO.get() != pso)
+	{
+		m_D3d12Commandlist->SetPipelineState1(pso->GetNativeResource());
+		m_CurrentRaytracingPSO = static_pointer_cast<IRaytracingPipelineState>(pso->weak_from_this());
+		m_CurrentGraphicsPSO = nullptr;
+		m_CurrentComputePSO = nullptr;
 	}
 }
 
@@ -633,6 +646,23 @@ void alm::rhi::dx12::CommandList::ExecuteIndirect(ICommandSignature* commandSig,
 		countBuffer ? countBuffer->GetNativeResource() : nullptr, countOffset);
 
 	++m_ExecuteIndirectCalls;
+}
+
+void alm::rhi::dx12::CommandList::BuildRaytracingAccelerationStructure(const RaytracingASBuildDesc& buildDesc, IBuffer* resultBuffer,
+	uint64_t resultOffset, IBuffer* scratchBuffer, uint64_t scratchOffset)
+{
+	assert(IsAligned(resultOffset, (uint64_t)D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT));
+	assert(IsAligned(scratchOffset, (uint64_t)D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT));
+
+	std::vector<D3D12_RAYTRACING_GEOMETRY_DESC> geometryDescs;
+
+	D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_DESC ASDesc = {};
+	ASDesc.DestAccelerationStructureData = resultBuffer->GetGpuVirtualAddress() + resultOffset;
+	ASDesc.Inputs = BuildD3d12ASInputs(buildDesc, geometryDescs);
+	ASDesc.SourceAccelerationStructureData = 0ull;
+	ASDesc.ScratchAccelerationStructureData = scratchBuffer->GetGpuVirtualAddress() + scratchOffset;
+
+	m_D3d12Commandlist->BuildRaytracingAccelerationStructure(&ASDesc, 0, nullptr);
 }
 
 void alm::rhi::dx12::CommandList::Discard(IBuffer* buffer)

@@ -46,6 +46,7 @@ namespace alm::rhi::dx12
 		
 		void SetPipelineState(IGraphicsPipelineState* pso) override;
 		void SetPipelineState(IComputePipelineState* pso) override;
+		void SetPipelineState(IRaytracingPipelineState* pso) override;
 
 		void SetViewport(const rhi::ViewportState& vp) override;
 
@@ -66,6 +67,9 @@ namespace alm::rhi::dx12
 
 		void ExecuteIndirect(ICommandSignature* commandSig, IBuffer* argBuffer, uint64_t argOffset,
 			IBuffer* countBuffer, uint64_t countOffset, uint32_t maxCommands) override;
+
+		void BuildRaytracingAccelerationStructure(const RaytracingASBuildDesc& buildDesc, IBuffer* resultBuffer,
+			uint64_t resultOffset, IBuffer* scratchBuffer, uint64_t scratchOffset) override;
 
 		void Discard(IBuffer* buffer) override;
 		void Discard(ITexture* texture, int mipLevel, int arraySlice) override;
@@ -96,6 +100,8 @@ namespace alm::rhi::dx12
 
 		alm::rhi::GraphicsPipelineStateHandle m_CurrentGraphicsPSO;
 		alm::rhi::ComputePipelineStateHandle m_CurrentComputePSO;
+		alm::rhi::RaytracingPipelineStateHandle m_CurrentRaytracingPSO;
+		
 		alm::rhi::FramebufferHandle m_CurrentFB;
 
 		std::vector<TimerQueryHandle> m_BeginTimerQueries;

@@ -56,6 +56,8 @@ namespace alm::rhi::dx12
 
 		size_t GetCopyDataAlignment(CopyMethod method) override;
 
+		RaytracingASPrebuildInfo GetRaytracingASPrebuildInfo(const RaytracingASBuildDesc& desc) override;
+
 		TextureSampledView CreateTextureSampledView(ITexture* texture, const TextureSubresourceSet& subresources,
 			Format format, TextureDimension dimension) override;
 		TextureStorageView CreateTextureStorageView(ITexture* texture, const TextureSubresourceSet& subresources,
@@ -71,10 +73,12 @@ namespace alm::rhi::dx12
 		BufferUniformView CreateBufferUniformView(IBuffer* buffer, uint32_t start = 0, int size = -1) override;
 		BufferReadOnlyView CreateBufferReadOnlyView(IBuffer* buffer, uint32_t start = 0, int size = -1) override;
 		BufferReadWriteView CreateBufferReadWriteView(IBuffer* buffer, uint32_t start = 0, int size = -1) override;
+		BufferASView CreateBufferRaytracingASView(IBuffer* buffer, uint32_t start = 0) override;
 
 		void ReleaseBufferUniformView(BufferUniformView& v, bool immediate = false) override;
 		void ReleaseBufferReadOnlyView(BufferReadOnlyView& v, bool immediate = false) override;
 		void ReleaseBufferReadWriteView(BufferReadWriteView& v, bool immediate = false) override;
+		void ReleaseBufferASView(BufferASView& v, bool immediate = false) override;
 
 		void ExecuteCommandLists(std::span<ICommandList* const> commandLists, QueueType type, IFence* signal, uint64_t value) override;
 		void ExecuteCommandList(ICommandList* commandList, QueueType type, IFence* signal, uint64_t value) override;
@@ -144,6 +148,7 @@ namespace alm::rhi::dx12
 		void CreateBufferCBV(IBuffer* buffer, D3D12_CPU_DESCRIPTOR_HANDLE descriptor, uint32_t offsetBytes, uint32_t sizeBytes);
 		void CreateBufferSRV(IBuffer* buffer, D3D12_CPU_DESCRIPTOR_HANDLE descriptor, uint32_t offsetBytes, uint32_t sizeBytes);
 		void CreateBufferUAV(IBuffer* buffer, D3D12_CPU_DESCRIPTOR_HANDLE descriptor, uint32_t offsetBytes, uint32_t sizeBytes);
+		void CreateBufferASV(IBuffer* buffer, D3D12_CPU_DESCRIPTOR_HANDLE descriptor, uint32_t offsetBytes);
 
 		template<class T>
 		alm::unique<T> InsertNewResource(T* p)

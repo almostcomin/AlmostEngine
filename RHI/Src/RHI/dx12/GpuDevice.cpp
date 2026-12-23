@@ -400,7 +400,7 @@ alm::rhi::BufferOwner alm::rhi::dx12::GpuDevice::CreateBuffer(const BufferDesc& 
 	d3d12Desc.SampleDesc.Count = 1;
 	d3d12Desc.SampleDesc.Quality = 0;
 	d3d12Desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-	d3d12Desc.Flags = (fixedDesc.shaderUsage & (BufferShaderUsage::ReadWrite | BufferShaderUsage::IndirectArguments)) == 0 ?
+	d3d12Desc.Flags = has_any_flag(fixedDesc.shaderUsage, BufferShaderUsage::ReadWrite | BufferShaderUsage::IndirectArguments | BufferShaderUsage::RaytracingAS) ?
 		D3D12_RESOURCE_FLAG_NONE : D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
 
 	// TODO: D3D12MA
@@ -618,7 +618,8 @@ alm::rhi::GraphicsPipelineStateOwner alm::rhi::dx12::GpuDevice::CreateGraphicsPi
 	return InsertNewResource<IGraphicsPipelineState>(new GraphicsPipelineState{ d3d12PSO, d3d12Desc, desc, this, debugName });
 }
 
-alm::rhi::ComputePipelineStateOwner alm::rhi::dx12::GpuDevice::CreateComputePipelineState(const ComputePipelineStateDesc& desc, const std::string& debugName)
+alm::rhi::ComputePipelineStateOwner alm::rhi::dx12::GpuDevice::CreateComputePipelineState(const ComputePipelineStateDesc& desc,
+	const std::string& debugName)
 {
 	D3D12_COMPUTE_PIPELINE_STATE_DESC d3d12Desc = {};
 	d3d12Desc.pRootSignature = m_BindlessRootSignature.Get();
@@ -634,7 +635,8 @@ alm::rhi::ComputePipelineStateOwner alm::rhi::dx12::GpuDevice::CreateComputePipe
 	return InsertNewResource<IComputePipelineState>(new ComputePipelineState{ d3d12PSO, d3d12Desc, this, debugName });
 }
 
-alm::rhi::RaytracingPipelineStateOwner alm::rhi::dx12::GpuDevice::CreateRaytracingPipelineState(const RaytracingPipelineStateDesc& desc, const std::string& debugName)
+alm::rhi::RaytracingPipelineStateOwner alm::rhi::dx12::GpuDevice::CreateRaytracingPipelineState(const RaytracingPipelineStateDesc& desc,
+	const std::string& debugName)
 {
 	if (!m_RayTracingSupported)
 	{
@@ -916,6 +918,27 @@ size_t alm::rhi::dx12::GpuDevice::GetCopyDataAlignment(CopyMethod method)
 	}
 }
 
+alm::rhi::RaytracingASPrebuildInfo alm::rhi::dx12::GpuDevice::GetRaytracingASPrebuildInfo(const RaytracingASBuildDesc& desc)
+{
+	if (!m_D3d12Device5)
+	{
+		LOG_ERROR("Raytracing not supported, can't query AS prebuild info");
+		return {};
+	}
+
+	std::vector<D3D12_RAYTRACING_GEOMETRY_DESC> geometryDescs;
+	const D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS inputs = BuildD3d12ASInputs(desc, geometryDescs);
+
+	D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO prebuildInfo = {};
+	m_D3d12Device5->GetRaytracingAccelerationStructurePrebuildInfo(&inputs, &prebuildInfo);
+
+	return RaytracingASPrebuildInfo{
+		.ResultDataMaxSizeInBytes = prebuildInfo.ResultDataMaxSizeInBytes,
+		.ScratchDataSizeInBytes = prebuildInfo.ScratchDataSizeInBytes,
+		.UpdateScratchDataSizeInBytes = prebuildInfo.UpdateScratchDataSizeInBytes
+	};
+}
+
 alm::rhi::TextureSampledView alm::rhi::dx12::GpuDevice::CreateTextureSampledView(ITexture* texture, const TextureSubresourceSet& subresources,
 	Format format, TextureDimension dimension)
 {
@@ -1110,6 +1133,22 @@ alm::rhi::BufferReadWriteView alm::rhi::dx12::GpuDevice::CreateBufferReadWriteVi
 	return BufferReadWriteView{ di };
 }
 
+alm::rhi::BufferASView alm::rhi::dx12::GpuDevice::CreateBufferRaytracingASView(IBuffer* buffer, uint32_t start)
+{
+	const auto& desc = buffer->GetDesc();
+	if (!has_any_flag(desc.shaderUsage, BufferShaderUsage::RaytracingAS))
+	{
+		LOG_ERROR("Can't create ASV: Buffer not created with BufferShaderUsage::RaytracingAS");
+		return {};
+	}
+
+	DescriptorIndex di = m_ShaderResourceViewHeap.AllocateDescriptor();
+	const D3D12_CPU_DESCRIPTOR_HANDLE descriptorHandle = m_ShaderResourceViewHeap.GetCpuHandle(di);
+	CreateBufferASV(buffer, descriptorHandle, start);
+
+	return BufferASView{ di };
+}
+
 void alm::rhi::dx12::GpuDevice::ReleaseBufferUniformView(BufferUniformView& v, bool immediate)
 {
 	if (v.IsValid())
@@ -1147,6 +1186,24 @@ void alm::rhi::dx12::GpuDevice::ReleaseBufferReadOnlyView(BufferReadOnlyView& v,
 }
 
 void alm::rhi::dx12::GpuDevice::ReleaseBufferReadWriteView(BufferReadWriteView& v, bool immediate)
+{
+	if (v.IsValid())
+	{
+		if (immediate)
+		{
+			m_ShaderResourceViewHeap.ReleaseDescriptor(v.GetIdx());
+		}
+		else
+		{
+			std::scoped_lock lock{ m_StaleDescriptorsMutex };
+			m_StaleResources[m_CurrentFrameIdx % m_Desc.swapChainFrames].Descriptors.emplace_back(
+				v.GetIdx(), &m_ShaderResourceViewHeap);
+		}
+		v.Invalidate();
+	}
+}
+
+void alm::rhi::dx12::GpuDevice::ReleaseBufferASView(BufferASView& v, bool immediate)
 {
 	if (v.IsValid())
 	{
@@ -1942,8 +1999,18 @@ void alm::rhi::dx12::GpuDevice::CreateBufferUAV(IBuffer* buffer, D3D12_CPU_DESCR
 		viewDesc.Buffer.NumElements = std::min(sizeBytes, (uint32_t)desc.sizeBytes) / stride;
 	}
 
-
 	m_D3d12Device->CreateUnorderedAccessView(buffer->GetNativeResource(), nullptr, &viewDesc, descriptor);
+}
+
+void alm::rhi::dx12::GpuDevice::CreateBufferASV(IBuffer* buffer, D3D12_CPU_DESCRIPTOR_HANDLE descriptor, uint32_t offsetBytes)
+{
+	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_RAYTRACING_ACCELERATION_STRUCTURE;
+	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+	srvDesc.Format = DXGI_FORMAT_UNKNOWN;
+	srvDesc.RaytracingAccelerationStructure.Location = buffer->GetGpuVirtualAddress() + offsetBytes;
+
+	m_D3d12Device->CreateShaderResourceView(buffer->GetNativeResource(), &srvDesc, descriptor);
 }
 
 void alm::rhi::dx12::GpuDevice::ReleaseStaleResources(uint32_t bufferIdx)

@@ -25,6 +25,7 @@ enum class BufferViewType
 	ReadOnly = 1,
 	ReadWrite = 2,
 	IndirectArguments = 3,
+	RaytracingAS = 4,
 
 	_Size
 };
@@ -45,7 +46,8 @@ enum class BufferShaderUsage
 	Uniform = 0x1 << (int)BufferViewType::Uniform,
 	ReadOnly = 0x1 << (int)BufferViewType::ReadOnly,
 	ReadWrite = 0x1 << (int)BufferViewType::ReadWrite,
-	IndirectArguments = 0x1 << (int)BufferViewType::IndirectArguments
+	IndirectArguments = 0x1 << (int)BufferViewType::IndirectArguments,
+	RaytracingAS = 0x1 << (int)BufferViewType::RaytracingAS
 };
 ALM_ENUM_CLASS_FLAG_OPERATORS(BufferShaderUsage)
 

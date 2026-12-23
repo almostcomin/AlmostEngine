@@ -293,6 +293,69 @@ D3D12_RENDER_PASS_ENDING_ACCESS alm::rhi::dx12::GetRenderPassEngindAccess(alm::r
 	return ret;
 }
 
+D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAGS alm::rhi::dx12::MapASBuildFlags(alm::rhi::RaytracingASBuildDesc::ASFlags flags)
+{
+	D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAGS result = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_NONE;
+
+	if (has_any_flag(flags, RaytracingASBuildDesc::ASFlags::PreferFastTrace))
+		result |= D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PREFER_FAST_TRACE;
+	if (has_any_flag(flags, RaytracingASBuildDesc::ASFlags::PreferFastBuild))
+		result |= D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PREFER_FAST_BUILD;
+	if (has_any_flag(flags, RaytracingASBuildDesc::ASFlags::AllowUpdate))
+		result |= D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_UPDATE;
+
+	return result;
+}
+
+D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS alm::rhi::dx12::BuildD3d12ASInputs(
+	const alm::rhi::RaytracingASBuildDesc& desc, std::vector<D3D12_RAYTRACING_GEOMETRY_DESC>& out_geometryDescs)
+{
+	D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS inputs = {};
+	inputs.DescsLayout = D3D12_ELEMENTS_LAYOUT_ARRAY;
+	inputs.Flags = MapASBuildFlags(desc.Flags);
+
+	switch (desc.Type)
+	{
+	case RaytracingASBuildDesc::ASType::BottomLevel:
+	{
+		inputs.Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL;
+		inputs.NumDescs = desc.BLAS.GeometryDescCount;
+
+		out_geometryDescs.resize(desc.BLAS.GeometryDescCount);
+		for (uint32_t i = 0; i < desc.BLAS.GeometryDescCount; ++i)
+		{
+			const RaytracingASTriangleGeometryDesc& src = desc.BLAS.GeometryDescs[i];
+			D3D12_RAYTRACING_GEOMETRY_DESC& dst = out_geometryDescs[i];
+
+			dst.Type = D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES;
+			dst.Flags = src.Opaque ? D3D12_RAYTRACING_GEOMETRY_FLAG_OPAQUE : D3D12_RAYTRACING_GEOMETRY_FLAG_NONE;
+			dst.Triangles.VertexFormat = GetDxgiFormatMapping(src.VertexFormat).srvFormat;
+			dst.Triangles.VertexCount = src.VertexCount;
+			dst.Triangles.VertexBuffer.StartAddress = src.VertexBufferVA;
+			dst.Triangles.VertexBuffer.StrideInBytes = src.VertexStride;
+			dst.Triangles.IndexFormat = GetDxgiFormatMapping(src.IndexFormat).srvFormat;
+			dst.Triangles.IndexCount = src.IndexCount;
+			dst.Triangles.IndexBuffer = src.IndexBufferVA;
+		}
+
+		inputs.pGeometryDescs = out_geometryDescs.data();
+		break;
+	}
+
+	case RaytracingASBuildDesc::ASType::TopLevel:
+		inputs.Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL;
+		inputs.NumDescs = desc.TLAS.InstanceDescCount;
+		inputs.InstanceDescs = desc.TLAS.InstanceDescsVA;
+		break;
+
+	default:
+		assert(0);
+		break;
+	}
+
+	return inputs;
+}
+
 void alm::rhi::dx12::WaitForFence(ID3D12Fence* fence, uint64_t value, HANDLE event)
 {
 	// Test if the fence has been reached

@@ -35,6 +35,11 @@ alm::rhi::dx12::Buffer::~Buffer()
         m_Resource->Unmap(0, nullptr);
 }
 
+alm::rhi::GpuVirtualAddress alm::rhi::dx12::Buffer::GetGpuVirtualAddress() const
+{
+    return m_Resource->GetGPUVirtualAddress();
+}
+
 void alm::rhi::dx12::Buffer::Release(Device* device)
 {
     if (m_UniformView.IsValid())

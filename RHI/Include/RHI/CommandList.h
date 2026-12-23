@@ -3,6 +3,7 @@
 #include "RHI/Resource.h"
 #include "RHI/Barriers.h"
 #include "RHI/Texture.h"
+#include "RHI/Raytracing.h"
 #include "Core/Memory.h"
 #include <span>
 
@@ -102,6 +103,7 @@ public:
 
 	virtual void SetPipelineState(IGraphicsPipelineState* pso) = 0;
 	virtual void SetPipelineState(IComputePipelineState* pso) = 0;
+	virtual void SetPipelineState(IRaytracingPipelineState* pso) = 0;
 
 	virtual void SetViewport(const rhi::ViewportState& vp) = 0;
 
@@ -126,6 +128,9 @@ public:
 
 	virtual void ExecuteIndirect(ICommandSignature* commandSig, IBuffer* argBuffer, uint64_t argOffset,
 		IBuffer* countBuffer, uint64_t countOffset, uint32_t maxCommands) = 0;
+
+	virtual void BuildRaytracingAccelerationStructure(const RaytracingASBuildDesc& buildDesc, IBuffer* resultBuffer,
+		uint64_t resultOffset, IBuffer* scratchBuffer, uint64_t scratchOffset) = 0;
 
 	virtual void Discard(IBuffer* buffer) = 0;
 	virtual void Discard(ITexture* texture, int mipLevel = -1, int arraySlice = -1) = 0;
