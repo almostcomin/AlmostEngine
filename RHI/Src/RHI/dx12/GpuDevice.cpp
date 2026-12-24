@@ -939,6 +939,38 @@ alm::rhi::RaytracingASPrebuildInfo alm::rhi::dx12::GpuDevice::GetRaytracingASPre
 	};
 }
 
+size_t alm::rhi::dx12::GpuDevice::GetRaytracingASByteAlignment()
+{
+	return D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT;
+}
+
+size_t alm::rhi::dx12::GpuDevice::GetRaytracingInstanceDescSize()
+{
+	return sizeof(D3D12_RAYTRACING_INSTANCE_DESC);
+}
+
+void alm::rhi::dx12::GpuDevice::SerializeRaytracingInstanceDesc(void* dst, const RaytracingInstanceDesc& desc)
+{
+	auto& d3d12Desc = *(D3D12_RAYTRACING_INSTANCE_DESC*)dst;
+	
+	// Transform: A 3x4 transform matrix in row major layout representing the instance-to-world transformation.
+	// Convert GLM's column-major matrix to DX12's row-major 3x4 transform.
+	for (int row = 0; row < 3; ++row)
+		for (int col = 0; col < 4; ++col)
+			d3d12Desc.Transform[row][col] = desc.WorldTransform[col][row];
+	// An arbitrary 24-bit value that can be accessed via InstanceID() in the shader
+	d3d12Desc.InstanceID = desc.InstanceID;
+	// An 8-bit mask assigned to the instance, which can be used to include/reject groups of instances on a per-ray basis.
+	// If the value is zero, the instance will never be included.
+	d3d12Desc.InstanceMask = desc.InstanceMask;
+	// Per-instance contribution to add into shader table indexing to select the hit group to use.
+	d3d12Desc.InstanceContributionToHitGroupIndex = desc.HitGroupIndex;
+	// Flags from D3D12_RAYTRACING_INSTANCE_FLAGS to apply to the instance.
+	d3d12Desc.Flags = D3D12_RAYTRACING_INSTANCE_FLAG_NONE; // TODO
+	// Address of the bottom-level acceleration structure that is being instanced
+	d3d12Desc.AccelerationStructure = desc.BLASAddress;
+}
+
 alm::rhi::TextureSampledView alm::rhi::dx12::GpuDevice::CreateTextureSampledView(ITexture* texture, const TextureSubresourceSet& subresources,
 	Format format, TextureDimension dimension)
 {

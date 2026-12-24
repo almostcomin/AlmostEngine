@@ -51,6 +51,7 @@ public:
 
 	rhi::BufferHandle GetVertexBuffer() const { return m_VertexBuffer ? m_VertexBuffer->get_weak() : rhi::BufferHandle{}; }
 	const VertexFormat& GetVertexFormat() const { return m_VertexFormat; }
+	size_t GetVertexCount() const;
 
 	MaterialRef GetMaterialRef() const { return m_MaterialRef; }
 	Material* GetMaterial() const { return m_MaterialRef.GetMaterial(); }

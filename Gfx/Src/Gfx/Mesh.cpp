@@ -40,3 +40,8 @@ size_t alm::gfx::Mesh::GetIndexCount() const
 {
 	return m_IndexBuffer ? (*m_IndexBuffer)->GetDesc().sizeBytes / (*m_IndexBuffer)->GetDesc().stride : 0u;
 }
+
+size_t alm::gfx::Mesh::GetVertexCount() const
+{
+	return m_VertexBuffer ? (*m_VertexBuffer)->GetDesc().sizeBytes / m_VertexFormat.VertexStride : 0u;
+}

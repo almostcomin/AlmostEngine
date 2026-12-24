@@ -18,6 +18,8 @@ public:
 
 	void Invalidate() { m_Idx = c_InvalidDescriptorIndex; }
 
+	explicit operator bool() const { return IsValid(); }
+
 private:
 	DescriptorIndex m_Idx;
 };
@@ -33,6 +35,8 @@ public:
 	bool IsValid() const { return m_Idx != c_InvalidDescriptorIndex; }
 
 	void Invalidate() { m_Idx = c_InvalidDescriptorIndex; }
+
+	explicit operator bool() const { return IsValid(); }
 
 private:
 	DescriptorIndex m_Idx;

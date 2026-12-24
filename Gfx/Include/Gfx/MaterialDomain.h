@@ -77,6 +77,13 @@ struct MaterialDomain
 		}
 		return mask;
 	}
+
+	static constexpr bool IsOpaque(Type domain)
+	{
+		return
+			domain == MaterialDomain::Type::Opaque ||
+			domain == MaterialDomain::Type::Terrain;
+	}
 };
 
 inline constexpr uint32_t BackToFrontSortedDomainMask = MaterialDomain::ComputeBackToFrontMask();

@@ -58,6 +58,9 @@ namespace alm::rhi
         virtual size_t GetCopyDataAlignment(CopyMethod method) = 0;
 
         virtual RaytracingASPrebuildInfo GetRaytracingASPrebuildInfo(const RaytracingASBuildDesc& desc) = 0;
+        virtual size_t GetRaytracingASByteAlignment() = 0;
+        virtual size_t GetRaytracingInstanceDescSize() = 0;
+        virtual void SerializeRaytracingInstanceDesc(void* dst, const RaytracingInstanceDesc& desc) = 0;
 
         virtual TextureSampledView CreateTextureSampledView(ITexture* texture, const TextureSubresourceSet& subresources = AllSubresources,
             Format format = Format::UNKNOWN, TextureDimension dimension = TextureDimension::Unknown) = 0;

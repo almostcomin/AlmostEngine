@@ -57,6 +57,9 @@ namespace alm::rhi::dx12
 		size_t GetCopyDataAlignment(CopyMethod method) override;
 
 		RaytracingASPrebuildInfo GetRaytracingASPrebuildInfo(const RaytracingASBuildDesc& desc) override;
+		size_t GetRaytracingASByteAlignment() override;
+		size_t GetRaytracingInstanceDescSize() override;
+		void SerializeRaytracingInstanceDesc(void* dst, const RaytracingInstanceDesc& desc) override;
 
 		TextureSampledView CreateTextureSampledView(ITexture* texture, const TextureSubresourceSet& subresources,
 			Format format, TextureDimension dimension) override;

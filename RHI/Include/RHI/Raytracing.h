@@ -51,6 +51,16 @@ struct RaytracingASPrebuildInfo
     uint64_t    UpdateScratchDataSizeInBytes;
 };
 
+struct RaytracingInstanceDesc
+{
+    float4x4 WorldTransform;    // glm: column-major
+    uint32_t InstanceID;
+    uint32_t InstanceMask;      // 0 = unused
+    uint32_t HitGroupIndex;
+    uint32_t Flags;             // TODO
+    uint64_t BLASAddress;
+};
+
 struct DispatchRaysDesc
 {
     uint32_t    Width;

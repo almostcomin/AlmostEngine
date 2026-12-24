@@ -60,6 +60,15 @@ public:
 	using TerrainMaterialsContainer = alm::unique_stable_vector<TerrainMaterialRefCount, kMaxTerrainMaterialCount>;
 	using MeshesContainer = alm::unique_stable_vector<MeshRefCount, kMaxMeshRefCount>;
 	using MeshMaterialIndicesContainer = std::array<MaterialIndexEntry, MeshesContainer::max_elements>;
+	
+	struct BLASRecord
+	{
+		uint64_t Offset = 0ull;
+		uint64_t Size = 0ull;
+		uint64_t ScratchSize = 0ull;
+		bool     NeedsBuild = true;
+	};
+	using BLASContainer = std::array<BLASRecord, kMaxMeshRefCount>;
 
 	struct BucketInfo
 	{
@@ -161,6 +170,8 @@ public:
 	const BucketInfoArray* GetBucketInfo(GpuSceneBuffersHandle handle) const;
 	std::span<const TransientRecord> GetTransientRecords(GpuSceneBuffersHandle handle) const;
 
+	alm::rhi::BufferASView GetTLASBufferView(GpuSceneBuffersHandle handle) const;
+
 	void UpdateGpuBuffers(rhi::ICommandList* commandList);
 
 	void ResetTransients(GpuSceneBuffersHandle handle);
@@ -180,12 +191,12 @@ private:
 		MeshInstanceLeafsContainer MeshInstances;						// Only static (not transient instances)
 		RefreshState MeshInstancesState;								// Deferred updates for the static instance buffer
 
-		rhi::BufferOwner MeshInstancesTransformDataBuffer;							// interop::InstanceTransformData (static + transient)
+		rhi::BufferOwner MeshInstancesTransformDataBuffer;				// interop::InstanceTransformData (static + transient)
 		std::vector<rhi::BufferOwner> TransientInstancesStagingBuffer;	// Staging buffer for transient instances. 1 per frame in flight
-		interop::InstanceTransformData* TransientInstancesTransformDataPtr = nullptr;		// Cached pointer to TransientInstancesStagingBuffer mapped ptr
+		interop::InstanceTransformData* TransientInstancesTransformDataPtr = nullptr; // Cached pointer to TransientInstancesStagingBuffer mapped ptr
 
 		rhi::BufferOwner MeshInstanceCullDataBuffer;					// interop::InstanceCullData (static + transient). 1:1 with MeshInstancesTransformDataBuffer
-		std::vector<rhi::BufferOwner> TransientInstanceCullDataStagingBuffer;	// Staging buffer for transient instances - cull data. 1 per frame in flight
+		std::vector<rhi::BufferOwner> TransientInstanceCullDataStagingBuffer; // Staging buffer for transient instances - cull data. 1 per frame in flight
 		interop::InstanceCullData* TransientInstanceCullDataPtr = nullptr; // Cached pointer to TransientInstanceCullDataBuffer mapped ptr
 
 		rhi::BufferOwner HeightmapPatchDataBuffer;						// interop::HeightmapPatchData (transient only)
@@ -222,8 +233,13 @@ private:
 		// Base of the transient payloads region.
 		uint32_t StaticPayloadTotal = 0;
 
-		bool DataInitialized = false;
+		rhi::BufferOwner TLASInstanceDescBuffer;
+		std::vector<rhi::BufferOwner> TLASInstanceDescStagingBuffer;
+		rhi::BufferOwner TLASBuffer;
+		rhi::BufferASView TLASBufferView;
+		bool TLASNeedsFullUpdate = true;
 
+		bool DataInitialized = false;
 		std::string DebugName;
 	};
 
@@ -265,6 +281,9 @@ private:
 
 	void InitializeMeshInstanceCullData(SceneState& ss, rhi::ICommandList* commandList);
 
+	void UpdateBLAS(rhi::ICommandList* commandList);
+	void UpdateTLAS(SceneState& ss, rhi::ICommandList* commandList);
+
 private:
 
 	MaterialsContainer m_Materials;
@@ -281,6 +300,10 @@ private:
 	rhi::BufferOwner m_MaterialsBuffer;				// interop::MaterialData
 	rhi::BufferOwner m_TerrainMaterialsBuffer;		// interop::TerrainMaterialData
 	rhi::BufferOwner m_MeshesBuffer;				// interop::MeshData
+
+	BLASContainer m_BLASRecords;
+	rhi::BufferOwner m_BLASBuffer;
+	rhi::BufferOwner m_ASCommonScratchBuffer;
 
 	gfx::DeviceManager* m_DeviceManager;
 };
