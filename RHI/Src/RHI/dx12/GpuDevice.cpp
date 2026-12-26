@@ -229,7 +229,7 @@ void alm::rhi::dx12::CheckDeviceRemoved(ID3D12Device* device, HRESULT hr)
 	{
 		CheckDRED(device);
 		const HRESULT removalReason = device->GetDeviceRemovedReason();
-		LOG_ERROR("=== DRED: device removed. Reason = {:#x} ({}) ===",
+		LOG_FATAL("=== DRED: device removed. Reason = {:#x} ({}) ===",
 			static_cast<UINT>(removalReason), DeviceRemovedReasonToString(removalReason));
 	}
 }
@@ -401,7 +401,7 @@ alm::rhi::BufferOwner alm::rhi::dx12::GpuDevice::CreateBuffer(const BufferDesc& 
 	d3d12Desc.SampleDesc.Quality = 0;
 	d3d12Desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 	d3d12Desc.Flags = has_any_flag(fixedDesc.shaderUsage, BufferShaderUsage::ReadWrite | BufferShaderUsage::IndirectArguments | BufferShaderUsage::RaytracingAS) ?
-		D3D12_RESOURCE_FLAG_NONE : D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+		D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
 
 	// TODO: D3D12MA
 	D3D12_HEAP_PROPERTIES heapProps = {};
@@ -2042,7 +2042,7 @@ void alm::rhi::dx12::GpuDevice::CreateBufferASV(IBuffer* buffer, D3D12_CPU_DESCR
 	srvDesc.Format = DXGI_FORMAT_UNKNOWN;
 	srvDesc.RaytracingAccelerationStructure.Location = buffer->GetGpuVirtualAddress() + offsetBytes;
 
-	m_D3d12Device->CreateShaderResourceView(buffer->GetNativeResource(), &srvDesc, descriptor);
+	m_D3d12Device->CreateShaderResourceView(NULL, &srvDesc, descriptor);
 }
 
 void alm::rhi::dx12::GpuDevice::ReleaseStaleResources(uint32_t bufferIdx)

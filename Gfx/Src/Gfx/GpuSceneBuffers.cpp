@@ -1315,9 +1315,12 @@ void alm::gfx::GpuSceneBuffers::InitializeMeshInstanceCullData(SceneState& ss, r
 void alm::gfx::GpuSceneBuffers::UpdateBLAS(rhi::ICommandList* commandList)
 {
 	rhi::Device* device = m_DeviceManager->GetDevice();
+	const size_t alignment = device->GetRaytracingASByteAlignment();
 
 	if (m_MeshesState.NewIndices.empty() && m_MeshesState.DirtyIndices.empty() && m_MeshesState.RemovedIndices.empty())
 		return;
+
+	commandList->BeginMarker("Update BLAS");
 
 	auto buildASDesc = [&](uint32_t meshIdx, rhi::RaytracingASTriangleGeometryDesc& geometryDesc) -> rhi::RaytracingASBuildDesc
 	{
@@ -1346,8 +1349,7 @@ void alm::gfx::GpuSceneBuffers::UpdateBLAS(rhi::ICommandList* commandList)
 
 	// --- Update BLASRecords
 
-	uint64_t cursor = 0;
-	uint64_t maxScratchSize = 0;
+	uint64_t cursor = 0, scratchCursor = 0, maxSingleScratch = 0;
 	auto updateRecord = [&](uint32_t meshIdx)
 	{
 		rhi::RaytracingASTriangleGeometryDesc geometryDesc = {};
@@ -1355,7 +1357,8 @@ void alm::gfx::GpuSceneBuffers::UpdateBLAS(rhi::ICommandList* commandList)
 
 		rhi::RaytracingASPrebuildInfo info = device->GetRaytracingASPrebuildInfo(desc);
 
-		cursor = AlignUp(cursor, device->GetRaytracingASByteAlignment());
+		cursor = AlignUp(cursor, alignment);
+		scratchCursor = AlignUp(scratchCursor, alignment);
 		m_BLASRecords[meshIdx] = {
 			.Offset = cursor,
 			.Size = info.ResultDataMaxSizeInBytes,
@@ -1363,6 +1366,8 @@ void alm::gfx::GpuSceneBuffers::UpdateBLAS(rhi::ICommandList* commandList)
 			.NeedsBuild = true
 		};
 		cursor += info.ResultDataMaxSizeInBytes;
+		scratchCursor += info.ScratchDataSizeInBytes;
+		maxSingleScratch = std::max(maxSingleScratch, info.ScratchDataSizeInBytes);
 	};
 
 	for (uint32_t meshIdx = 0; meshIdx < m_Meshes.storage_size(); ++meshIdx)
@@ -1376,47 +1381,44 @@ void alm::gfx::GpuSceneBuffers::UpdateBLAS(rhi::ICommandList* commandList)
 		if (newIndex || dirtyIndex)
 		{
 			updateRecord(meshIdx);
-			maxScratchSize = std::max(maxScratchSize, m_BLASRecords[meshIdx].ScratchSize);
 		}
 		else
 		{
-			uint64_t newOffset = AlignUp(cursor, device->GetRaytracingASByteAlignment());
+			uint64_t newOffset = AlignUp(cursor, alignment);
 			if (m_BLASRecords[meshIdx].Offset != newOffset)
 			{
 				m_BLASRecords[meshIdx].Offset = newOffset;
 				m_BLASRecords[meshIdx].NeedsBuild = true;
 			}
+			cursor = newOffset + m_BLASRecords[meshIdx].Size;
 		}
-
-		cursor += m_BLASRecords[meshIdx].Size;
 	}
 
 	// --- Update BLAS & Scratch buffer size if needed
 
-	const uint64_t reqSize = cursor;
-	if (!m_BLASBuffer || m_BLASBuffer->GetDesc().sizeBytes < reqSize)
+	const bool needsFullRebuild = EnsureASBufferSize(m_BLASBuffer, cursor * 2,
+		rhi::ResourceState::RAYTRACING_ACCELERATION_STRUCTURE, "BLASBuffer");
+	if (needsFullRebuild)
 	{
-		rhi::BufferDesc bufferDesc = {
-			.shaderUsage = rhi::BufferShaderUsage::RaytracingAS,
-			.sizeBytes = reqSize * 2
-		};
-		m_BLASBuffer = device->CreateBuffer(bufferDesc, rhi::ResourceState::RAYTRACING_ACCELERATION_STRUCTURE, "BLAS");
+		scratchCursor = 0;
 		// We need to invalidate all the records to rebuild them in the new place
-		for(uint32_t meshIdx = 0; meshIdx < m_Meshes.storage_size(); ++meshIdx)
-			m_BLASRecords[meshIdx].NeedsBuild = true;
-	}
+		for (uint32_t meshIdx = 0; meshIdx < m_Meshes.storage_size(); ++meshIdx)
+		{
+			if (!m_Meshes.valid_index(meshIdx))
+				continue;
 
-	if (!m_ASCommonScratchBuffer || m_ASCommonScratchBuffer->GetDesc().sizeBytes < maxScratchSize)
-	{
-		rhi::BufferDesc bufferDesc = {
-			.shaderUsage = rhi::BufferShaderUsage::RaytracingAS,
-			.sizeBytes = maxScratchSize * 2
-		};
-		m_ASCommonScratchBuffer = device->CreateBuffer(bufferDesc, rhi::ResourceState::RAYTRACING_ACCELERATION_STRUCTURE, "ASCommonScratch");
+			m_BLASRecords[meshIdx].NeedsBuild = true;
+			scratchCursor = AlignUp(scratchCursor, alignment) + m_BLASRecords[meshIdx].ScratchSize;
+			maxSingleScratch = std::max(maxSingleScratch, m_BLASRecords[meshIdx].ScratchSize);
+		}
 	}
+	const size_t scratchSize = std::min(scratchCursor, std::max(kMaxBLASScratchBytes, maxSingleScratch));
+	EnsureASBufferSize(m_BLASScratchBuffer, scratchSize,
+		rhi::ResourceState::UNORDERED_ACCESS,"BLASScratch");
 
 	// --- Build BLAS
 
+	uint64_t scratchOffset = 0;
 	for (uint32_t meshIdx = 0; meshIdx < m_Meshes.storage_size(); ++meshIdx)
 	{
 		if (!m_Meshes.valid_index(meshIdx))
@@ -1427,14 +1429,25 @@ void alm::gfx::GpuSceneBuffers::UpdateBLAS(rhi::ICommandList* commandList)
 		{
 			rhi::RaytracingASTriangleGeometryDesc geometryDesc = {};
 			rhi::RaytracingASBuildDesc desc = buildASDesc(meshIdx, geometryDesc);
+			scratchOffset = AlignUp(scratchOffset, alignment);
 
-			commandList->BuildRaytracingAccelerationStructure(desc, m_BLASBuffer.get(), record.Offset, m_ASCommonScratchBuffer.get(), 0ull);
+			if (scratchOffset + record.ScratchSize > scratchSize)
+			{
+				commandList->PushBarrier(rhi::Barrier::Memory());
+				scratchOffset = 0;
+			}
+
+			commandList->BuildRaytracingAccelerationStructure(
+				desc, m_BLASBuffer.get(), record.Offset, m_BLASScratchBuffer.get(), scratchOffset);
+
+			scratchOffset += m_BLASRecords[meshIdx].ScratchSize;
 			record.NeedsBuild = false;
 		}
 	}
 	commandList->PushBarrier(rhi::Barrier::Memory());
+	device->ReleaseQueued(std::move(m_BLASScratchBuffer));
 
-	// Invalidate Batch table. Actually we have to invalidate all scene states.
+	// Invalidate all scene's TLAS.
 	// TODO: Not every BLAS build invalidates the TLAS. The TLAS only holds the VA of
 	// each referenced BLAS, so only a *layout* change (a record moving to another
 	// offset, or the arena buffer being recreated) requires a full update.
@@ -1445,6 +1458,8 @@ void alm::gfx::GpuSceneBuffers::UpdateBLAS(rhi::ICommandList* commandList)
 	{
 		sceneState.TLASNeedsFullUpdate = true;
 	}
+
+	commandList->EndMarker();
 }
 
 void alm::gfx::GpuSceneBuffers::UpdateTLAS(SceneState& ss, rhi::ICommandList* commandList)
@@ -1489,12 +1504,15 @@ void alm::gfx::GpuSceneBuffers::UpdateTLAS(SceneState& ss, rhi::ICommandList* co
 	std::vector<std::pair<uint64_t, uint64_t>> regions; // vector of { start, size } regions
 	if (ss.TLASNeedsFullUpdate)
 	{
-		for (uint32_t index = 0; index < ss.MeshInstances.storage_size(); ++index)
+		if (ss.MeshInstances.storage_size() > 0)
 		{
-			writeInstanceDesc(index, instanceBufferData);
-			instanceBufferData += instanceDescSize;
+			for (uint32_t index = 0; index < ss.MeshInstances.storage_size(); ++index)
+			{
+				writeInstanceDesc(index, instanceBufferData);
+				instanceBufferData += instanceDescSize;
+			}
+			regions.emplace_back(0ull, ss.MeshInstances.storage_size() * instanceDescSize);
 		}
-		regions.emplace_back(0ull, ss.MeshInstances.storage_size() * instanceDescSize);
 	}
 	else
 	{
@@ -1553,31 +1571,39 @@ void alm::gfx::GpuSceneBuffers::UpdateTLAS(SceneState& ss, rhi::ICommandList* co
 	ASDesc.TLAS.InstanceDescCount = ss.MeshInstances.storage_size();
 	rhi::RaytracingASPrebuildInfo info = device->GetRaytracingASPrebuildInfo(ASDesc);
 
-	if (!ss.TLASBuffer || ss.TLASBuffer->GetDesc().sizeBytes < info.ResultDataMaxSizeInBytes)
+	if(EnsureASBufferSize(ss.TLASBuffer, info.ResultDataMaxSizeInBytes * 2,
+		rhi::ResourceState::RAYTRACING_ACCELERATION_STRUCTURE, std::format("{}_TLAS", ss.DebugName)))
 	{
-		rhi::BufferDesc bufferDesc{
-			.shaderUsage = rhi::BufferShaderUsage::RaytracingAS,
-			.sizeBytes = info.ResultDataMaxSizeInBytes * 2
-		};
-		ss.TLASBuffer = device->CreateBuffer(
-			bufferDesc, rhi::ResourceState::RAYTRACING_ACCELERATION_STRUCTURE, std::format("{}_TLAS", ss.DebugName));
-
 		if (ss.TLASBufferView)
 			device->ReleaseBufferASView(ss.TLASBufferView);
 		ss.TLASBufferView = device->CreateBufferRaytracingASView(ss.TLASBuffer.get());
 	}
-	if (!m_ASCommonScratchBuffer || m_ASCommonScratchBuffer->GetDesc().sizeBytes < info.ScratchDataSizeInBytes)
-	{
-		rhi::BufferDesc bufferDesc{
-			.shaderUsage = rhi::BufferShaderUsage::RaytracingAS,
-			.sizeBytes = info.ScratchDataSizeInBytes * 2
-		};
-		m_ASCommonScratchBuffer = device->CreateBuffer(
-			bufferDesc, rhi::ResourceState::RAYTRACING_ACCELERATION_STRUCTURE, "ASCommonScratch");
-	}
+	EnsureASBufferSize(ss.TLASScratchBuffer, info.ScratchDataSizeInBytes * 2,
+		rhi::ResourceState::UNORDERED_ACCESS, std::format("{}_TLASScratch", ss.DebugName));
 
-	commandList->BuildRaytracingAccelerationStructure(ASDesc, ss.TLASBuffer.get(), 0ull, m_ASCommonScratchBuffer.get(), 0ull);
+	commandList->BuildRaytracingAccelerationStructure(ASDesc, ss.TLASBuffer.get(), 0ull, ss.TLASScratchBuffer.get(), 0ull);
 	commandList->PushBarrier(rhi::Barrier::Memory());
 
 	ss.TLASNeedsFullUpdate = false;
+}
+
+bool alm::gfx::GpuSceneBuffers::EnsureASBufferSize(rhi::BufferOwner& buffer, size_t size, rhi::ResourceState state, const std::string& debugName)
+{
+	auto* device = m_DeviceManager->GetDevice();
+
+	if (size == 0)
+		return false;
+
+	if (!buffer || buffer->GetDesc().sizeBytes < size)
+	{
+		rhi::BufferDesc bufferDesc{
+			.shaderUsage = rhi::BufferShaderUsage::RaytracingAS,
+			.sizeBytes = size
+		};
+		buffer = device->CreateBuffer(
+			bufferDesc, state, debugName);
+		
+		return true;
+	}
+	return false;
 }

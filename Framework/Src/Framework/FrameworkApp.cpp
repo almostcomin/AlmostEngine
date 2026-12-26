@@ -512,6 +512,7 @@ bool alm::fw::FrameworkApp::InitInternal()
 	const int fpsCap = GetStartupArgInt("fps_cap").value_or(0);
 	const bool graphicsDebug = GetStartupArgBool("gd").value_or(false);
 	const bool shadersDebug = GetStartupArgBool("shaders_debug").value_or(false);
+	const bool dred = GetStartupArgBool("dred").value_or(false);
 	const bool gpuDriven = GetStartupArgBool("gpu_driven").value_or(true);
 	const int displayID = GetStartupArgInt("display_id").value_or(-1);
 	const bool scRGB = GetStartupArgBool("scrgb").value_or(false);
@@ -521,6 +522,7 @@ bool alm::fw::FrameworkApp::InitInternal()
 	LOG_INFO("   fps_cap:       {}", fpsCap);
 	LOG_INFO("   gd:            {}", graphicsDebug);
 	LOG_INFO("   shaders_debug: {}", shadersDebug);
+	LOG_INFO("   dred:          {}", dred);
 	LOG_INFO("   gpu_driven:    {}", gpuDriven);
 	LOG_INFO("   display_id:    {}", displayID);
 	LOG_INFO("   scrgb:			{}", scRGB);
@@ -614,6 +616,7 @@ bool alm::fw::FrameworkApp::InitInternal()
 			.WindowHandle = m_Window,
 			.DebugRuntime = graphicsDebug,
 			.GPUValidation = graphicsDebug,
+			.EnableDRED = dred,
 			.VSyncEnabled = vSync,
 			.FPSCap = fpsCap,
 			.ShadersDebug = shadersDebug,

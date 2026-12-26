@@ -35,6 +35,7 @@ public:
 	static constexpr uint32_t kMaxMaterialCount				= 4096;
 	static constexpr uint32_t kMaxTerrainMaterialCount		= 256;
 	static constexpr uint32_t kMaxMeshRefCount				= 16384;
+	static constexpr size_t	  kMaxBLASScratchBytes			= MiB(256);
 	
 	static constexpr uint32_t kBackToFrontBase = kMaxStaticInstanceCount + kMaxTransientInstanceCount;
 
@@ -237,6 +238,7 @@ private:
 		std::vector<rhi::BufferOwner> TLASInstanceDescStagingBuffer;
 		rhi::BufferOwner TLASBuffer;
 		rhi::BufferASView TLASBufferView;
+		rhi::BufferOwner TLASScratchBuffer;
 		bool TLASNeedsFullUpdate = true;
 
 		bool DataInitialized = false;
@@ -283,6 +285,7 @@ private:
 
 	void UpdateBLAS(rhi::ICommandList* commandList);
 	void UpdateTLAS(SceneState& ss, rhi::ICommandList* commandList);
+	bool EnsureASBufferSize(rhi::BufferOwner& buffer, size_t size, rhi::ResourceState state,const std::string& debugName);
 
 private:
 
@@ -303,7 +306,7 @@ private:
 
 	BLASContainer m_BLASRecords;
 	rhi::BufferOwner m_BLASBuffer;
-	rhi::BufferOwner m_ASCommonScratchBuffer;
+	rhi::BufferOwner m_BLASScratchBuffer;
 
 	gfx::DeviceManager* m_DeviceManager;
 };

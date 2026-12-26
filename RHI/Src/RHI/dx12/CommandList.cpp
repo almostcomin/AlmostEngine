@@ -132,12 +132,23 @@ namespace
 #endif // LOG_BARRIERS
 } // anonymous namespace
 
+#define HR_RETURN(hr)				\
+	do {							\
+		if(FAILED(hr)) {			\
+			CheckDeviceRemoved(d3d12Device, hr); \
+			LOG_ERROR("HRESULT error code = {:#x} in function '{}'", hr,  __FUNCTION__); \
+			return; \
+		} \
+	} while(0)
+
 void alm::rhi::dx12::CommandList::Open()
 {
-	m_D3d12CommandAllocator->Reset();
-	m_D3d12Commandlist->Reset(m_D3d12CommandAllocator.Get(), nullptr);
-
 	GpuDevice* gpuDevice = checked_cast<GpuDevice*>(GetDevice());
+	ID3D12Device* d3d12Device = gpuDevice->GetD3d12Device();
+
+	HR_RETURN(m_D3d12CommandAllocator->Reset());
+	HR_RETURN(m_D3d12Commandlist->Reset(m_D3d12CommandAllocator.Get(), nullptr));
+
 	ID3D12DescriptorHeap* heaps[] = {
 		gpuDevice->GetShaderResourceViewHeap()->GetHeap(),
 		gpuDevice->GetSamperHeap()->GetHeap()
@@ -366,7 +377,7 @@ void alm::rhi::dx12::CommandList::PushBarriers(std::span<const Barrier> barriers
 		case Barrier::Type::MEMORY:
 			d3d12Barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_UAV;
 			d3d12Barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-			d3d12Barrier.UAV.pResource = barrier.memory.resource->GetNativeResource();
+			d3d12Barrier.UAV.pResource = barrier.memory.resource ? barrier.memory.resource->GetNativeResource() : nullptr;
 			break;
 
 		case Barrier::Type::BUFFER:
@@ -699,9 +710,9 @@ void alm::rhi::dx12::CommandList::ClearRenderTarget(TextureColorTargetView rtVie
 	m_D3d12Commandlist->ClearRenderTargetView(handle, (FLOAT*)&color.x, 0, NULL);
 }
 
-void alm::rhi::dx12::CommandList::BeginMarker(const char* str)
+void alm::rhi::dx12::CommandList::BeginMarker(const std::string& str)
 {
-	PIXBeginEvent(m_D3d12Commandlist.Get(), 0, str);
+	PIXBeginEvent(m_D3d12Commandlist.Get(), 0, str.c_str());
 }
 
 void alm::rhi::dx12::CommandList::EndMarker()

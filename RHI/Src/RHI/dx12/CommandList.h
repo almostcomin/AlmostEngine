@@ -76,7 +76,7 @@ namespace alm::rhi::dx12
 
 		void ClearRenderTarget(TextureColorTargetView rtView, const float4& color) override;
 
-		void BeginMarker(const char* str) override;
+		void BeginMarker(const std::string& str) override;
 		void EndMarker() override;
 
 		void BeginTimerQuery(ITimerQuery* query) override;

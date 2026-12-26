@@ -137,7 +137,7 @@ public:
 
 	virtual void ClearRenderTarget(TextureColorTargetView rtView, const float4& color) = 0;
 
-	virtual void BeginMarker(const char* str) = 0;
+	virtual void BeginMarker(const std::string& str) = 0;
 	virtual void EndMarker() = 0;
 
 	virtual void BeginTimerQuery(ITimerQuery* query) = 0;
