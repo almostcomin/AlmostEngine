@@ -61,22 +61,29 @@ struct RaytracingInstanceDesc
     uint64_t BLASAddress;
 };
 
+struct RaytracingSBTDesc
+{
+    RaytracingPipelineStateHandle   PSO;
+    std::string                     RaygenExport;              // 1 record
+    std::vector<std::string>        MissExports;               // N records
+    std::vector<std::string>        HitGroupExports;           // M records
+};
+
+struct RaytracingSBT
+{
+    BufferOwner Buffer;      // upload, filled by the backend
+    uint64_t    RaygenVA, RaygenSize;
+    uint64_t    MissVA, MissStride, MissSize;
+    uint64_t    HitGroupVA, HitGroupStride, HitGroupSize;
+};
+
 struct DispatchRaysDesc
 {
-    uint32_t    Width;
-    uint32_t    Height;
-    uint32_t    Depth;
-    uint64_t    RaygenVA;
-    uint64_t    RaygenSize;
-    uint64_t    MissVA;
-    uint64_t    MissStride;
-    uint64_t    MissSize;
-    uint64_t    HitGroupVA;
-    uint64_t    HitGroupStride;
-    uint64_t    HitGroupSize;
-    uint64_t    CallableVA;
-    uint64_t    CallableStride;
-    uint64_t    CallableSize;
+    uint32_t    Width, Height, Depth;
+    uint64_t    RaygenVA, RaygenSize;
+    uint64_t    MissVA, MissStride, MissSize;
+    uint64_t    HitGroupVA, HitGroupStride, HitGroupSize;
+    uint64_t    CallableVA, CallableStride, CallableSize;
 };
 
 }

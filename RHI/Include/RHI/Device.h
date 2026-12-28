@@ -49,6 +49,8 @@ namespace alm::rhi
         virtual CommandSignatureOwner CreateCommandSignature(const CommandSignatureDesc& desc, const std::string& debugName) = 0;
         virtual TimerQueryOwner CreateTimerQuery(const std::string& debugName) = 0;
 
+        virtual RaytracingSBT CreateShaderBindingTable(const RaytracingSBTDesc& desc, const std::string& debugName) = 0;
+
         virtual StorageRequirements GetStorageRequirements(const BufferDesc& desc) = 0;
         virtual StorageRequirements GetStorageRequirements(const TextureDesc& desc) = 0;
         virtual StorageRequirements GetCopyableRequirements(const BufferDesc& desc) = 0;

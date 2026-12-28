@@ -126,6 +126,8 @@ public:
 
 	virtual void Dispatch(uint32_t threadGroupCountX, uint32_t threadGroupCountY, uint32_t threadGroupCountZ) = 0;
 
+	virtual void DispatchRays(const DispatchRaysDesc& desc) = 0;
+
 	virtual void ExecuteIndirect(ICommandSignature* commandSig, IBuffer* argBuffer, uint64_t argOffset,
 		IBuffer* countBuffer, uint64_t countOffset, uint32_t maxCommands) = 0;
 

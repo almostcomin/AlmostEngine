@@ -80,7 +80,7 @@ public:
 		bool CloudsShadowsEnabled = true;
 		float IBLIntensity = 1.f;
 
-		alm::gfx::DeferredLightingRenderStage::MaterialChannel MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::Disabled;
+		alm::gfx::DebugMaterialChannel MatChannel = alm::gfx::DebugMaterialChannel::Disabled;
 
 		struct
 		{

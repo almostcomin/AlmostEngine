@@ -163,6 +163,7 @@ void alm::rhi::dx12::CommandList::Open()
 
 	m_DrawCalls = 0;
 	m_DispatchCalls = 0;
+	m_DispatchRaysCalls = 0;
 	m_ExecuteIndirectCalls = 0;
 	m_PrimitiveCount = 0;
 
@@ -646,6 +647,25 @@ void alm::rhi::dx12::CommandList::Dispatch(uint32_t threadGroupCountX, uint32_t 
 	m_D3d12Commandlist->Dispatch(threadGroupCountX, threadGroupCountY, threadGroupCountZ);
 
 	++m_DispatchCalls;
+}
+
+void alm::rhi::dx12::CommandList::DispatchRays(const DispatchRaysDesc& desc)
+{
+	D3D12_DISPATCH_RAYS_DESC d3d12Desc = {};
+	d3d12Desc.RayGenerationShaderRecord.StartAddress = desc.RaygenVA;
+	d3d12Desc.RayGenerationShaderRecord.SizeInBytes = desc.RaygenSize;
+	d3d12Desc.MissShaderTable.StartAddress = desc.MissVA;
+	d3d12Desc.MissShaderTable.SizeInBytes = desc.MissSize;
+	d3d12Desc.MissShaderTable.StrideInBytes = desc.MissStride;
+	d3d12Desc.CallableShaderTable.StartAddress = desc.CallableVA;
+	d3d12Desc.CallableShaderTable.SizeInBytes = desc.CallableSize;
+	d3d12Desc.CallableShaderTable.StrideInBytes = desc.CallableStride;
+	d3d12Desc.Width = desc.Width;
+	d3d12Desc.Height = desc.Height;
+	d3d12Desc.Depth = desc.Depth;
+
+	m_D3d12Commandlist->DispatchRays(&d3d12Desc);
+	++m_DispatchRaysCalls;
 }
 
 void alm::rhi::dx12::CommandList::ExecuteIndirect(ICommandSignature* commandSig, IBuffer* argBuffer, uint64_t argOffset,

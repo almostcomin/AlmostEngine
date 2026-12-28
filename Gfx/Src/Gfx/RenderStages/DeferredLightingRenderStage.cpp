@@ -62,7 +62,7 @@ void alm::gfx::DeferredLightingRenderStage::Render(alm::rhi::CommandListHandle c
 		{},
 		rhi::RenderPassFlags::None);
 
-	if (m_MaterialChannel != MaterialChannel::Disabled || m_ShowSSAO || m_ShowShadowmap)
+	if (m_MaterialChannel != DebugMaterialChannel::Disabled || m_ShowSSAO || m_ShowShadowmap)
 	{
 		commandList->SetPipelineState(m_PSO_Debug.get());
 	}

@@ -64,6 +64,8 @@ namespace alm::rhi::dx12
 		void DrawInstanced(uint32_t vertexCountPerInstance, uint32_t instanceCount, uint32_t startVertex) override;
 
 		void Dispatch(uint32_t threadGroupCountX, uint32_t threadGroupCountY, uint32_t threadGroupCountZ) override;
+		
+		void DispatchRays(const DispatchRaysDesc& desc) override;
 
 		void ExecuteIndirect(ICommandSignature* commandSig, IBuffer* argBuffer, uint64_t argOffset,
 			IBuffer* countBuffer, uint64_t countOffset, uint32_t maxCommands) override;
@@ -109,6 +111,7 @@ namespace alm::rhi::dx12
 
 		uint32_t m_DrawCalls;
 		uint32_t m_DispatchCalls;
+		uint32_t m_DispatchRaysCalls;
 		uint32_t m_ExecuteIndirectCalls;
 		uint32_t m_PrimitiveCount;
 	};

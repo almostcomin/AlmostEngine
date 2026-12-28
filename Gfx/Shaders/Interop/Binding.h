@@ -38,6 +38,7 @@ namespace interop
 	using BufferUniformIndex = BufferIndex<alm::rhi::BufferViewType::Uniform>;
 	using BufferReadOnlyIndex = BufferIndex<alm::rhi::BufferViewType::ReadOnly>;
 	using BufferReadWriteIndex = BufferIndex<alm::rhi::BufferViewType::ReadWrite>;
+	using BufferASIndex = BufferIndex<alm::rhi::BufferViewType::RaytracingAS>;
 
 } // namespace interop
 

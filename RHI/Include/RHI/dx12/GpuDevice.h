@@ -48,6 +48,8 @@ namespace alm::rhi::dx12
 		CommandSignatureOwner CreateCommandSignature(const CommandSignatureDesc& desc, const std::string& debugName) override;
 		TimerQueryOwner CreateTimerQuery(const std::string& debugName) override;
 
+		RaytracingSBT CreateShaderBindingTable(const RaytracingSBTDesc& desc, const std::string& debugName) override;
+
 		StorageRequirements GetStorageRequirements(const BufferDesc& desc) override;
 		StorageRequirements GetStorageRequirements(const TextureDesc& desc) override;
 		StorageRequirements GetCopyableRequirements(const BufferDesc& desc) override;

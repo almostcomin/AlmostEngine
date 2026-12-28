@@ -155,28 +155,28 @@ void alm::fw::SettingsWindow::BuildMaterialChannelsSettings(float availWidth)
     if (ImGui::CollapsingHeader("Material channels"))
     {
         auto& data = m_UI.FrameworkData;
-        if (ImGui::RadioButton("Disabled##matDisabled", data.MatChannel == alm::gfx::DeferredLightingRenderStage::MaterialChannel::Disabled))
-            data.MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::Disabled;
-        if (ImGui::RadioButton("Base Color##matBaseColor", data.MatChannel == alm::gfx::DeferredLightingRenderStage::MaterialChannel::BaseColor))
-            data.MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::BaseColor;
-        if (ImGui::RadioButton("Metalness##matMetalness", data.MatChannel == alm::gfx::DeferredLightingRenderStage::MaterialChannel::Metalness))
-            data.MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::Metalness;
-        if (ImGui::RadioButton("Anisotropy##matAnisotropy", data.MatChannel == alm::gfx::DeferredLightingRenderStage::MaterialChannel::Anisotropy))
-            data.MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::Anisotropy;
-        if (ImGui::RadioButton("Roughness##matRoughness", data.MatChannel == alm::gfx::DeferredLightingRenderStage::MaterialChannel::Roughness))
-            data.MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::Roughness;
-        if (ImGui::RadioButton("Scattering##matScattering", data.MatChannel == alm::gfx::DeferredLightingRenderStage::MaterialChannel::Scattering))
-            data.MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::Scattering;
-        if (ImGui::RadioButton("Translucency##matTranslucency", data.MatChannel == alm::gfx::DeferredLightingRenderStage::MaterialChannel::Translucency))
-            data.MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::Translucency;
-        if (ImGui::RadioButton("Normal Map##matNormalMap", data.MatChannel == alm::gfx::DeferredLightingRenderStage::MaterialChannel::NormalMap))
-            data.MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::NormalMap;
-        if (ImGui::RadioButton("Occlusion Map##matOcclusionMap", data.MatChannel == alm::gfx::DeferredLightingRenderStage::MaterialChannel::OcclusionMap))
-            data.MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::OcclusionMap;
-        if (ImGui::RadioButton("Emissive##matEmissive", data.MatChannel == alm::gfx::DeferredLightingRenderStage::MaterialChannel::Emissive))
-            data.MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::Emissive;
-        if (ImGui::RadioButton("Specular F0##matSpecularF0", data.MatChannel == alm::gfx::DeferredLightingRenderStage::MaterialChannel::SpecularF0))
-            data.MatChannel = alm::gfx::DeferredLightingRenderStage::MaterialChannel::SpecularF0;
+        if (ImGui::RadioButton("Disabled##matDisabled", data.MatChannel == alm::gfx::DebugMaterialChannel::Disabled))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::Disabled;
+        if (ImGui::RadioButton("Base Color##matBaseColor", data.MatChannel == alm::gfx::DebugMaterialChannel::BaseColor))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::BaseColor;
+        if (ImGui::RadioButton("Metalness##matMetalness", data.MatChannel == alm::gfx::DebugMaterialChannel::Metalness))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::Metalness;
+        if (ImGui::RadioButton("Anisotropy##matAnisotropy", data.MatChannel == alm::gfx::DebugMaterialChannel::Anisotropy))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::Anisotropy;
+        if (ImGui::RadioButton("Roughness##matRoughness", data.MatChannel == alm::gfx::DebugMaterialChannel::Roughness))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::Roughness;
+        if (ImGui::RadioButton("Scattering##matScattering", data.MatChannel == alm::gfx::DebugMaterialChannel::Scattering))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::Scattering;
+        if (ImGui::RadioButton("Translucency##matTranslucency", data.MatChannel == alm::gfx::DebugMaterialChannel::Translucency))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::Translucency;
+        if (ImGui::RadioButton("Normal Map##matNormalMap", data.MatChannel == alm::gfx::DebugMaterialChannel::NormalMap))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::NormalMap;
+        if (ImGui::RadioButton("Occlusion Map##matOcclusionMap", data.MatChannel == alm::gfx::DebugMaterialChannel::OcclusionMap))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::OcclusionMap;
+        if (ImGui::RadioButton("Emissive##matEmissive", data.MatChannel == alm::gfx::DebugMaterialChannel::Emissive))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::Emissive;
+        if (ImGui::RadioButton("Specular F0##matSpecularF0", data.MatChannel == alm::gfx::DebugMaterialChannel::SpecularF0))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::SpecularF0;
     }
 }
 

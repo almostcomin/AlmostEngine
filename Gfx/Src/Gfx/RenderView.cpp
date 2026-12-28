@@ -392,6 +392,7 @@ void alm::gfx::RenderView::UpdateSceneConstantBuffer()
 		sceneShaderConstant->CamViewMatrix = m_Camera->GetViewMatrix();
 		sceneShaderConstant->CamProjMatrix = m_Camera->GetProjectionMatrix();
 		sceneShaderConstant->CamWorldPos = m_Camera->GetPosition();
+		sceneShaderConstant->CamWorldDir = m_Camera->GetForward();
 		sceneShaderConstant->CamZNear = m_Camera->GetZNear();
 		const math::frustum3f& frustumPlanes = m_CameraFrustum;
 		for (int i = 0; i < 6; ++i)

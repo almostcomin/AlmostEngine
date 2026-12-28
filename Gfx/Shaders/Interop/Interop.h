@@ -30,6 +30,7 @@ static const uint INVALID_DESCRIPTOR_INDEX = 0xFFFFFFFFu;
 #define BufferUniformIndex uint
 #define BufferReadOnlyIndex uint
 #define BufferReadWriteIndex uint
+#define BufferASIndex uint
 
 #define SHADER_CONSTANT(name, value) static const uint name = value;
 

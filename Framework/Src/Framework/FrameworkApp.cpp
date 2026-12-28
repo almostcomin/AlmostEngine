@@ -13,6 +13,7 @@
 #include "Gfx/RenderStages/DepthPrepassRenderStage.h"
 #include "Gfx/RenderStages/GBuffersRenderStage.h"
 #include "Gfx/RenderStages/DeferredLightingRenderStage.h"
+#include "Gfx/RenderStages/RTDeferredLightingRenderStage.h"
 #include "Gfx/RenderStages/ShadowmapRenderStage.h"
 #include "Gfx/RenderStages/ToneMappingRenderStage.h"
 #include "Gfx/RenderStages/GridRenderStage.h"
@@ -756,6 +757,7 @@ void alm::fw::FrameworkApp::InitRenderStages()
 	std::shared_ptr<gfx::AtmosSkyRenderStage> atmosSkyRS;
 	std::shared_ptr<gfx::CloudsRenderStage> cloudsRS;
 	std::shared_ptr<gfx::CloudsShadowmapRenderStage> cloudsSMRS;
+	std::shared_ptr<gfx::RenderStage> deferredLightingRS;
 
 	if (m_DeviceManager->GPUDrivenEnabled())
 	{
@@ -766,7 +768,12 @@ void alm::fw::FrameworkApp::InitRenderStages()
 	auto linearizeDepthRS = gfx::RenderStageFactory::CreateShared<gfx::LinearizeDepthRenderStage>();
 	auto SSAORS = gfx::RenderStageFactory::CreateShared<gfx::SSAORenderStage>();
 	auto GBuffersRS = gfx::RenderStageFactory::CreateShared<gfx::GBuffersRenderStage>();
-	auto deferredLightingRS = gfx::RenderStageFactory::CreateShared<gfx::DeferredLightingRenderStage>();
+
+	if(m_DeviceManager->GlobalIlluminationEnabled())
+		deferredLightingRS = gfx::RenderStageFactory::CreateShared<gfx::RTDeferredLightingRenderStage>();
+	else
+		deferredLightingRS = gfx::RenderStageFactory::CreateShared<gfx::DeferredLightingRenderStage>();
+
 	auto WBOITAccumRS = gfx::RenderStageFactory::CreateShared<alm::gfx::WBOITAccumRenderStage>();
 	auto transmissiveRS = gfx::RenderStageFactory::CreateShared<alm::gfx::TransmissiveRenderStage>();
 	auto WBOITResolveRS = gfx::RenderStageFactory::CreateShared<alm::gfx::WBOITResolveRenderStage>();
@@ -1072,7 +1079,7 @@ void alm::fw::FrameworkApp::MainLoop()
 			auto cubemapSkyRS = renderGraph->GetRenderStage<alm::gfx::CubemapSkyRenderStage>();
 			auto atmosSkyRS = renderGraph->GetRenderStage<alm::gfx::AtmosSkyRenderStage>();
 			auto cloudsRS = renderGraph->GetRenderStage<alm::gfx::CloudsRenderStage>();
-			auto lightingRS = renderGraph->GetRenderStage<alm::gfx::DeferredLightingRenderStage>();
+			//auto lightingRS = renderGraph->GetRenderStage<alm::gfx::DeferredLightingRenderStage>();
 			auto SSAORS = renderGraph->GetRenderStage<alm::gfx::SSAORenderStage>();
 			auto exposureRS = renderGraph->GetRenderStage<alm::gfx::ExposureRenderStage>();
 			auto tonemappingRS = renderGraph->GetRenderStage<alm::gfx::ToneMappingRenderStage>();
@@ -1135,13 +1142,13 @@ void alm::fw::FrameworkApp::MainLoop()
 				cloudsRS->SetRenderTargetDenominator(data.CloudsRTDenom);
 			}
 
-			lightingRS->SetMaterialChannel(data.MatChannel);
+			//lightingRS->SetMaterialChannel(data.MatChannel);
 
 			if (SSAORS)
 			{
 				if(SSAORS->IsSSAOEnabled() != data.SSAO.Enabled)
 					SSAORS->SetSSAOEnabled(data.SSAO.Enabled);
-				lightingRS->ShowSSAO(data.SSAO.View);
+				//lightingRS->ShowSSAO(data.SSAO.View);
 				SSAORS->SetRadius(data.SSAO.Radius);
 				SSAORS->SetPower(data.SSAO.Power);
 				SSAORS->SetBias(data.SSAO.Bias);

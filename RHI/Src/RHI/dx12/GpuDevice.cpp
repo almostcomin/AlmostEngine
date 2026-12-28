@@ -824,6 +824,88 @@ alm::rhi::TimerQueryOwner alm::rhi::dx12::GpuDevice::CreateTimerQuery(const std:
 	return InsertNewResource<ITimerQuery>(new TimerQuery{ (uint32_t)queryIndex * 2, ((uint32_t)queryIndex * 2) + 1, this, debugName });
 }
 
+alm::rhi::RaytracingSBT alm::rhi::dx12::GpuDevice::CreateShaderBindingTable(const RaytracingSBTDesc& desc, const std::string& debugName)
+{
+	RaytracingSBT result = {};
+
+	dx12::RaytracingPipelineState* pso = checked_cast<dx12::RaytracingPipelineState*>(desc.PSO.get());
+	assert(pso);
+	
+	uint32_t shaderTableSize = 0;
+	shaderTableSize += D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES; // raygenId	
+	shaderTableSize = AlignUp(shaderTableSize, (uint32_t)D3D12_RAYTRACING_SHADER_TABLE_BYTE_ALIGNMENT);
+	for (int i = 0; i < desc.MissExports.size(); ++i)
+	{
+		shaderTableSize = AlignUp(shaderTableSize, (uint32_t)D3D12_RAYTRACING_SHADER_RECORD_BYTE_ALIGNMENT);
+		shaderTableSize += D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES;
+	}
+	shaderTableSize = AlignUp(shaderTableSize, (uint32_t)D3D12_RAYTRACING_SHADER_TABLE_BYTE_ALIGNMENT);
+	for (int i = 0; i < desc.HitGroupExports.size(); ++i)
+	{
+		shaderTableSize = AlignUp(shaderTableSize, (uint32_t)D3D12_RAYTRACING_SHADER_RECORD_BYTE_ALIGNMENT);
+		shaderTableSize += D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES;
+	}
+	// TODO: Callable records also?
+
+	BufferDesc bufferDesc = {};
+	bufferDesc.memoryAccess = MemoryAccess::Upload;
+	bufferDesc.sizeBytes = shaderTableSize;
+	result.Buffer = CreateBuffer(bufferDesc, ResourceState::COMMON, debugName);
+
+	constexpr uint32_t idSize = D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES;
+	constexpr uint32_t idStride = D3D12_RAYTRACING_SHADER_RECORD_BYTE_ALIGNMENT;
+	constexpr uint32_t tableStride = D3D12_RAYTRACING_SHADER_TABLE_BYTE_ALIGNMENT;
+
+	const uint64_t va = result.Buffer->GetGpuVirtualAddress();
+	uint8_t* ptr = (uint8_t*)result.Buffer->Map();
+	uint32_t offset = 0;
+
+	result.RaygenVA = va;
+	result.RaygenSize = idSize;
+
+	void* id = pso->GetShaderIdentifier(desc.RaygenExport);
+	assert(id);
+	memcpy(ptr + offset, id, idSize);
+	offset += idStride;
+	
+	if (!desc.MissExports.empty())
+	{
+		offset = AlignUp(offset, tableStride);
+		result.MissVA = va + offset;
+		result.MissSize = desc.MissExports.size() * idStride;
+		result.MissStride = idStride;
+		for (int i = 0; i < desc.MissExports.size(); ++i)
+		{
+			offset = AlignUp(offset, idStride);
+			id = pso->GetShaderIdentifier(desc.MissExports[i]);
+			assert(id);
+
+			memcpy(ptr + offset, id, idSize);
+			offset += idSize;
+		}
+	}
+
+	if (!desc.HitGroupExports.empty())
+	{
+		offset = AlignUp(offset, tableStride);
+		result.HitGroupVA = va + offset;
+		result.HitGroupSize = desc.HitGroupExports.size() * idStride;
+		result.HitGroupStride = idStride;
+		for (int i = 0; i < desc.HitGroupExports.size(); ++i)
+		{
+			offset = AlignUp(offset, idStride);
+			id = pso->GetShaderIdentifier(desc.HitGroupExports[i]);
+			assert(id);
+
+			memcpy(ptr + offset, id, idSize);
+			offset += idSize;
+		}
+	}
+
+	result.Buffer->Unmap();
+	return result;
+}
+
 alm::rhi::StorageRequirements alm::rhi::dx12::GpuDevice::GetStorageRequirements(const BufferDesc& desc)
 {
 	StorageRequirements ret = { 

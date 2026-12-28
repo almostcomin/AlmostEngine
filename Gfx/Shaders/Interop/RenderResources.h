@@ -223,17 +223,19 @@ namespace interop
         float4x4 CamProjMatrix;                 // offset 76
         float4x4 InvCamProjMatrix;              // offset 92
         float3 CamWorldPos;                     // offset 108
+        uint _padding0;
+        float3 CamWorldDir;                     // offset 112
         float CamZNear;
-        float4 FrustumPlanes[6];                // offset 112
+        float4 FrustumPlanes[6];                // offset 116
 
         // Shadomap matrices
-        float4x4 ShadowMapWorldToClipMatrix;    // offset 136
-        float4x4 ShadowMapViewToClipMatrix;     // offset 152
-        float4 ShadowCasterPlanes[6];           // offset 112
+        float4x4 ShadowMapWorldToClipMatrix;    // offset 140
+        float4x4 ShadowMapViewToClipMatrix;     // offset 156
+        float4 ShadowCasterPlanes[6];           // offset 172
         // Clouds shadowmap
         float4x4 CloudsShadowmapWorldToClipMatrix;
         float3 CloudsShadowmapSunPosition;
-        uint _padding0;
+        uint _padding1;
 
         // Sky/ambient light
         float4 AmbientTop;      // rgb
@@ -241,7 +243,7 @@ namespace interop
 
         // Lights
         uint MainDirLightEnabled;
-        uint3 _padding1;
+        uint3 _padding2;
         DirLightData MainDirLight;
         uint DirLightCount;
         BufferReadOnlyIndex DirLightsDataDI;    // DirLightData
@@ -430,6 +432,31 @@ namespace interop
         uint ShowShadowmap;
 
         uint2 _padding0;
+    };
+
+    struct RTDeferredLightingConstants
+    {
+        BufferUniformIndex sceneDI;
+        TextureSampledViewIndex sceneDepthDI;
+        TextureSampledViewIndex shadowMapDI;
+        TextureSampledViewIndex GBuffer0DI;
+
+        TextureSampledViewIndex GBuffer1DI;
+        TextureSampledViewIndex GBuffer2DI;
+        TextureSampledViewIndex GBuffer3DI;
+        TextureSampledViewIndex SSAO_DI;
+
+        TextureSampledViewIndex CloudsShadowmapDI;
+        float2 oneOverShadowmapResolution;
+        TextureStorageViewIndex OutputTexDI;
+        BufferASIndex TLAS_DI;
+
+        // Debug
+        uint MaterialChannel;
+        uint ShowSSAO;
+        uint ShowShadowmap;
+
+        uint _padding0;
     };
 
     struct DebugStageBBoxes

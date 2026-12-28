@@ -4,6 +4,7 @@
 #include "RHI/PipelineState.h"
 #include "Gfx/RenderGraphTypes.h"
 #include "Gfx/RenderStageFactory.h"
+#include "Gfx/DebugMaterialChannel.h"
 
 namespace alm::gfx
 {
@@ -14,27 +15,10 @@ class DeferredLightingRenderStage : public RenderStage
 
 public:
 
-	enum class MaterialChannel
-	{
-		Disabled,
-		BaseColor,
-		Metalness,
-		Anisotropy,
-		Roughness,
-		Scattering,
-		Translucency,
-		NormalMap,
-		OcclusionMap,
-		Emissive,
-		SpecularF0
-	};
-
-public:
-
 	DeferredLightingRenderStage();
 	~DeferredLightingRenderStage();
 
-	void SetMaterialChannel(MaterialChannel v) { m_MaterialChannel = v; }
+	void SetMaterialChannel(DebugMaterialChannel v) { m_MaterialChannel = v; }
 	void ShowSSAO(bool b) { m_ShowSSAO = b; }
 	void ShowShadowmap(bool b) { m_ShowShadowmap = b; }
 	
@@ -66,7 +50,7 @@ private:
 	alm::rhi::GraphicsPipelineStateOwner m_PSO;
 	alm::rhi::GraphicsPipelineStateOwner m_PSO_Debug;
 
-	MaterialChannel m_MaterialChannel = MaterialChannel::Disabled;
+	DebugMaterialChannel m_MaterialChannel = DebugMaterialChannel::Disabled;
 	bool m_ShowSSAO = false;
 	bool m_ShowShadowmap = false;
 
