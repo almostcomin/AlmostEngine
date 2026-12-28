@@ -22,21 +22,21 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
 )
 {
     ConstantBuffer<interop::SceneConstants> sceneData = ResourceDescriptorHeap[StageConstants.sceneDI];
-    StructuredBuffer<interop::InstanceTransformData> instancesTransformDataBuffer = ResourceDescriptorHeap[sceneData.InstanceBufferDI];
+    StructuredBuffer<interop::InstanceData> instancesDataBuffer = ResourceDescriptorHeap[sceneData.InstanceBufferDI];
     StructuredBuffer<interop::MeshData> meshesDataBuffer = ResourceDescriptorHeap[sceneData.MeshesBufferDI];
 
 #if GPU_CULL
     StructuredBuffer<interop::InstancePayload> payloadBuffer = ResourceDescriptorHeap[StageConstants.payloadDI];
 
     interop::InstancePayload vp = payloadBuffer[startInstance + instanceID];
-    interop::InstanceTransformData instanceTransformData = instancesTransformDataBuffer[vp.InstanceIndex];
+    interop::InstanceData instanceData = instancesDataBuffer[vp.InstanceIndex];
     interop::MeshData meshData = meshesDataBuffer[vp.MeshIndex];
 #else
     ByteAddressBuffer instancesIndexBuffer = ResourceDescriptorHeap[StageConstants.instancesDI];
 
     uint actualInstanceId = instanceID + DrawConstants.baseInstanceIdx;
     uint instanceIndex = instancesIndexBuffer.Load(actualInstanceId * 4);
-    interop::InstanceTransformData instanceTransformData = instancesTransformDataBuffer[instanceIndex];
+    interop::InstanceData instanceData = instancesDataBuffer[instanceIndex];
     interop::MeshData meshData = meshesDataBuffer[DrawConstants.meshIndex];
 #endif
 
@@ -50,7 +50,7 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
     float3 pos = LoadVertexAttributeFloat3(vertexBuffer, vertexBufferOffset, meshData.vertexPositionOffset);
 
     // Transform
-    float4 posWorld = mul(instanceTransformData.modelMatrix, float4(pos, 1.0f));
+    float4 posWorld = mul(instanceData.ModelMatrix, float4(pos, 1.0f));
     float4 posClip = mul(sceneData.CamViewProjMatrix, posWorld);
 
     // Output

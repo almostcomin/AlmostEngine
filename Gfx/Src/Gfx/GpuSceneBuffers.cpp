@@ -150,12 +150,15 @@ static void SerializeMesh(const alm::gfx::Mesh* mesh, uint32_t materialIdx, inte
 	dest->materialIdx = materialIdx;
 }
 
-static void SerializeMeshInstance(const alm::gfx::MeshInstance* mi, interop::InstanceTransformData* dest)
+static void SerializeMeshInstance(const alm::gfx::MeshInstance* mi, interop::InstanceData* dest,
+	alm::gfx::GpuSceneBuffers::MeshMaterialIndicesContainer& meshMaterialMap)
 {
 	const auto worldMtx = mi->GetWorldTransform();
 
-	dest->modelMatrix = worldMtx;
-	dest->inverseModelMatrix = glm::inverse(worldMtx);
+	dest->ModelMatrix = worldMtx;
+	dest->InverseModelMatrix = glm::inverse(worldMtx);
+	dest->MeshIndex = mi->GetMeshSceneIndex();
+	dest->MaterialIndex = dest->MeshIndex == UINT32_MAX ? UINT32_MAX : meshMaterialMap[dest->MeshIndex].Index;
 }
 
 static void SerializeMeshInstanceCullData(const alm::gfx::MeshInstance* mi, interop::InstanceCullData* dest)
@@ -199,7 +202,7 @@ alm::gfx::GpuSceneBuffersHandle alm::gfx::GpuSceneBuffers::RequestSceneHandle(co
 
 	ss.DebugName = debugName;
 
-	ss.MeshInstancesTransformDataBuffer = CreateBuffer<interop::InstanceTransformData>(
+	ss.MeshInstancesTransformDataBuffer = CreateBuffer<interop::InstanceData>(
 		kMaxStaticInstanceCount + kMaxTransientInstanceCount,
 		rhi::ResourceState::SHADER_RESOURCE, std::format("{}: Instances Buffer", debugName));
 
@@ -554,12 +557,7 @@ void alm::gfx::GpuSceneBuffers::SetDirtyMeshInstance(GpuSceneBuffersHandle handl
 	assert(m_SceneStates.valid_index(handle.idx));
 	assert(m_SceneStates[handle.idx].MeshInstances.valid_index(mi->GetLeafSceneIndex()));
 
-	// A brand new instance will be serialized from live state when NewIndices is
-	// processed - dirtying it in the same frame is redundant.
-	if (m_SceneStates[handle.idx].MeshInstancesState.NewIndices.has(mi->GetLeafSceneIndex()))
-		return;
-
-	m_SceneStates[handle.idx].MeshInstancesState.DirtyIndices.insert(mi->GetLeafSceneIndex());
+	SetDirtyMeshInstance(m_SceneStates[handle.idx], mi->GetLeafSceneIndex());
 }
 
 void alm::gfx::GpuSceneBuffers::InvalidateBatchLayout(GpuSceneBuffersHandle handle)
@@ -604,6 +602,16 @@ void alm::gfx::GpuSceneBuffers::RebindMeshMaterial(const Mesh* mesh, MaterialTyp
 
 	SetDirtyMesh(meshIdx);
 
+	// Invalidate instances that reference the mesh
+	for (auto& sceneState : m_SceneStates)
+	{
+		for (MeshInstance* mi : sceneState.MeshInstances)
+		{
+			if (mi->GetMeshSceneIndex() == meshIdx)
+				SetDirtyMeshInstance(sceneState, mi->GetLeafSceneIndex());
+		}
+	}
+
 	// Invalidate Batch table. Actually we have to invalidate all scene states
 	for (auto& sceneState : m_SceneStates)
 	{
@@ -621,7 +629,7 @@ alm::gfx::GpuSceneBuffers::HeightmapPatchesAllocation alm::gfx::GpuSceneBuffers:
 
 	const TransientInstanceAllocation& transientAlloc =
 		AllocateTransientInstances(handle, count, MaterialDomain::Terrain, rhi::CullMode::Back, "Terrain");
-	if (!transientAlloc.InstancesTransformDataPtr || !transientAlloc.CullDataBufferPtr || !transientAlloc.BatchTableBufferPtr)
+	if (!transientAlloc.InstancesDataPtr || !transientAlloc.CullDataBufferPtr || !transientAlloc.BatchTableBufferPtr)
 	{
 		LOG_ERROR("Failed allocating '{}' transient instances", count);
 		return {};
@@ -671,7 +679,7 @@ alm::gfx::GpuSceneBuffers::HeightmapPatchesAllocation alm::gfx::GpuSceneBuffers:
 		.InstancesBaseIndex = transientAlloc.BaseInstanceIndex,
 		.PatchesBaseIndex = patchSlotBase,
 		.Count = count,
-		.InstancesTransformDataPtr = transientAlloc.InstancesTransformDataPtr,
+		.InstancesDataPtr = transientAlloc.InstancesDataPtr,
 		.CullDataBufferPtr = transientAlloc.CullDataBufferPtr,
 		.BatchTableEntriesPtr = transientAlloc.BatchTableBufferPtr,
 		.HeightmapPatchesPtr = ss.HeightmapPatchDataPtr + patchSlotBase,
@@ -825,11 +833,11 @@ void alm::gfx::GpuSceneBuffers::UpdateGpuBuffers(rhi::ICommandList* commandList)
 		}
 
 		// Instances
-		UpdateGpuBufferGeneric<interop::InstanceTransformData>(commandList, sceneState.MeshInstancesTransformDataBuffer, sceneState.MeshInstancesState,
+		UpdateGpuBufferGeneric<interop::InstanceData>(commandList, sceneState.MeshInstancesTransformDataBuffer, sceneState.MeshInstancesState,
 			std::format("{}|Instances Buffer", sceneState.DebugName),
-			[&](uint32_t miIdx, interop::InstanceTransformData* dst)
+			[&](uint32_t miIdx, interop::InstanceData* dst)
 			{
-				SerializeMeshInstance(sceneState.MeshInstances[miIdx], dst);
+				SerializeMeshInstance(sceneState.MeshInstances[miIdx], dst, m_MeshMaterialIndices);
 			});
 
 		// Instance cull data
@@ -890,9 +898,9 @@ void alm::gfx::GpuSceneBuffers::FlushTransients(GpuSceneBuffersHandle handle, rh
 			rhi::Barrier::Buffer(ss.BatchTableBuffer.get(),				rhi::ResourceState::SHADER_RESOURCE, rhi::ResourceState::COPY_DST) });
 
 		commandList->CopyBufferToBuffer(
-			ss.MeshInstancesTransformDataBuffer.get(), kMaxStaticInstanceCount * sizeof(interop::InstanceTransformData),
+			ss.MeshInstancesTransformDataBuffer.get(), kMaxStaticInstanceCount * sizeof(interop::InstanceData),
 			instancesStagingBuffer, 0,
-			ss.TransientsAllocated * sizeof(interop::InstanceTransformData));
+			ss.TransientsAllocated * sizeof(interop::InstanceData));
 
 		commandList->CopyBufferToBuffer(
 			ss.MeshInstanceCullDataBuffer.get(), kMaxStaticInstanceCount * sizeof(interop::InstanceCullData),
@@ -911,7 +919,7 @@ void alm::gfx::GpuSceneBuffers::FlushTransients(GpuSceneBuffersHandle handle, rh
 
 		commandList->EndMarker();
 
-		ss.TransientInstancesTransformDataPtr = nullptr;
+		ss.TransientInstancesDataPtr = nullptr;
 		ss.TransientInstanceCullDataPtr = nullptr;
 		ss.TransientBatchTablePtr = nullptr;
 	}
@@ -1075,7 +1083,7 @@ alm::gfx::GpuSceneBuffers::TransientInstanceAllocation alm::gfx::GpuSceneBuffers
 	{
 		rhi::BufferDesc desc{
 			.memoryAccess = rhi::MemoryAccess::Upload,
-			.sizeBytes = kMaxTransientInstanceCount * sizeof(interop::InstanceTransformData) };
+			.sizeBytes = kMaxTransientInstanceCount * sizeof(interop::InstanceData) };
 
 		ss.TransientInstancesStagingBuffer.resize(m_DeviceManager->GetFramesInFlightCount());
 		for (rhi::BufferOwner& buffer : ss.TransientInstancesStagingBuffer)
@@ -1085,9 +1093,9 @@ alm::gfx::GpuSceneBuffers::TransientInstanceAllocation alm::gfx::GpuSceneBuffers
 		}
 	}
 
-	if (ss.TransientInstancesTransformDataPtr == nullptr)
+	if (ss.TransientInstancesDataPtr == nullptr)
 	{
-		ss.TransientInstancesTransformDataPtr = (interop::InstanceTransformData*)
+		ss.TransientInstancesDataPtr = (interop::InstanceData*)
 			ss.TransientInstancesStagingBuffer[m_DeviceManager->GetFrameModuleIndex()]->Map();
 	}
 
@@ -1143,7 +1151,7 @@ alm::gfx::GpuSceneBuffers::TransientInstanceAllocation alm::gfx::GpuSceneBuffers
 
 	return TransientInstanceAllocation{
 		.BaseInstanceIndex		= kMaxStaticInstanceCount + transientSlotBase,
-		.InstancesTransformDataPtr		= ss.TransientInstancesTransformDataPtr + transientSlotBase,
+		.InstancesDataPtr		= ss.TransientInstancesDataPtr + transientSlotBase,
 		.CullDataBufferPtr		= ss.TransientInstanceCullDataPtr + transientSlotBase,
 		.BatchTableBufferPtr	= ss.TransientBatchTablePtr + transientSlotBase,
 		.FirstBatchIndex		= ss.StaticBatchCount + transientSlotBase,
@@ -1606,4 +1614,14 @@ bool alm::gfx::GpuSceneBuffers::EnsureASBufferSize(rhi::BufferOwner& buffer, siz
 		return true;
 	}
 	return false;
+}
+
+void alm::gfx::GpuSceneBuffers::SetDirtyMeshInstance(SceneState& sceneState, uint32_t instanceIndex)
+{
+	// A brand new instance will be serialized from live state when NewIndices is
+	// processed - dirtying it in the same frame is redundant.
+	if (sceneState.MeshInstancesState.NewIndices.has(instanceIndex))
+		return;
+
+	sceneState.MeshInstancesState.DirtyIndices.insert(instanceIndex);
 }

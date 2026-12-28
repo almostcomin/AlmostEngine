@@ -23,7 +23,7 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
 )
 {    
     ConstantBuffer<interop::SceneConstants> sceneData = ResourceDescriptorHeap[StageConstants.sceneDI];
-    StructuredBuffer<interop::InstanceTransformData> instancesTransformDataBuffer = ResourceDescriptorHeap[sceneData.InstanceBufferDI];
+    StructuredBuffer<interop::InstanceData> instancesDataBuffer = ResourceDescriptorHeap[sceneData.InstanceBufferDI];
     StructuredBuffer<interop::MeshData> meshesDataBuffer = ResourceDescriptorHeap[sceneData.MeshesBufferDI];
     StructuredBuffer<interop::HeightmapPatchData> patchDataBuffer = ResourceDescriptorHeap[sceneData.PatchDataBufferDI];
 
@@ -31,12 +31,12 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
     StructuredBuffer<interop::InstancePayload> payloadBuffer = ResourceDescriptorHeap[StageConstants.payloadDI];
     
     interop::InstancePayload vp = payloadBuffer[startInstance + instanceID];
-    interop::InstanceTransformData instanceTransformData = instancesTransformDataBuffer[vp.InstanceIndex];
+    interop::InstanceData instanceData = instancesDataBuffer[vp.InstanceIndex];
     interop::MeshData meshData = meshesDataBuffer[vp.MeshIndex];    
     uint patchIndex = vp.ExtraDataBaseIdx;    
 #else
     uint instanceIndex = instanceID + DrawConstants.rawInstanceBaseIdx;
-    interop::InstanceTransformData instanceTransformData = instancesTransformDataBuffer[instanceIndex];
+    interop::InstanceData instanceData = instancesDataBuffer[instanceIndex];
     interop::MeshData meshData = meshesDataBuffer[DrawConstants.meshIndex];
     uint patchIndex = instanceID + DrawConstants.extraDataBaseIdx;
 #endif
@@ -61,7 +61,7 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
     float3 pos = float3(pos2.x, H, pos2.y);
         
     // Transform
-    float4 posWorld = mul(instanceTransformData.modelMatrix, float4(pos, 1.0f));
+    float4 posWorld = mul(instanceData.ModelMatrix, float4(pos, 1.0f));
 #if SHADOW_MATRIX
     float4 posClip = mul(sceneData.ShadowMapWorldToClipMatrix, posWorld);
 #else

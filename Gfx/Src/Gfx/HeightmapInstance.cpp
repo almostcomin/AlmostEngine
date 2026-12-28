@@ -593,7 +593,7 @@ void alm::gfx::HeightmapInstance::FillGpuBuffers(GpuSceneBuffers* gpuSceneBuffer
 
 	GpuSceneBuffers::HeightmapPatchesAllocation alloc =
 		gpuSceneBuffers->AllocateTransientHeightmapPatches(gpuBuffersHandle, m_LeafNodes.size());
-	if (alloc.InstancesTransformDataPtr == nullptr)
+	if (alloc.InstancesDataPtr == nullptr)
 	{
 		LOG_ERROR("Failed allocating Heightmap Patches");
 		return;
@@ -603,6 +603,7 @@ void alm::gfx::HeightmapInstance::FillGpuBuffers(GpuSceneBuffers* gpuSceneBuffer
 	{
 		const uint32_t meshVariantIndex = m_LeafNodes[i].GetMeshVariantIndex();
 		const uint32_t meshIndex = m_SceneHeightmap->GetPatchMeshGpuIndex(meshVariantIndex);
+		const uint32_t materialIndex = gpuSceneBuffers->GetMaterialIndexFromMeshIndex(meshIndex).Index;
 		const QuadNodeCoord& coord = m_LeafNodes[i];
 		const float2 minUV = coord.MinUV();
 		const float sizeUV = coord.SizeUV();
@@ -615,15 +616,17 @@ void alm::gfx::HeightmapInstance::FillGpuBuffers(GpuSceneBuffers* gpuSceneBuffer
 		const float4x4 inverseWorldMatrix = glm::inverse(worldMatrix);
 
 		// Instance data
-		alloc.InstancesTransformDataPtr[i].modelMatrix = worldMatrix;
-		alloc.InstancesTransformDataPtr[i].inverseModelMatrix = inverseWorldMatrix;
+		alloc.InstancesDataPtr[i].ModelMatrix = worldMatrix;
+		alloc.InstancesDataPtr[i].InverseModelMatrix = inverseWorldMatrix;
+		alloc.InstancesDataPtr[i].MeshIndex = meshIndex;
+		alloc.InstancesDataPtr[i].MaterialIndex = materialIndex;
 		// Cull data
 		alloc.CullDataBufferPtr[i].BoundsSphere = GetSphereBoundsWorldSpace(m_LeafNodes[i]);
 		alloc.CullDataBufferPtr[i].BatchIndex = alloc.FirstBatchIndex + i;
 		alloc.CullDataBufferPtr[i].Flags = (uint32_t)SceneRenderFlags::Default;
 		// Batch table
 		alloc.BatchTableEntriesPtr[i].MeshIndex = meshIndex;
-		alloc.BatchTableEntriesPtr[i].MaterialIndex = gpuSceneBuffers->GetMaterialIndexFromMeshIndex(meshIndex).Index;
+		alloc.BatchTableEntriesPtr[i].MaterialIndex = materialIndex;
 		alloc.BatchTableEntriesPtr[i].ExtraDataBaseIdx = alloc.PatchesBaseIndex + i; // Per patch
 		alloc.BatchTableEntriesPtr[i].PayloadRegionOffset = alloc.FirstPayloadRegion + i;
 		alloc.BatchTableEntriesPtr[i].IndexCount = m_SceneHeightmap->GetHeightmap()->GetPatchIndicesCount(meshVariantIndex);

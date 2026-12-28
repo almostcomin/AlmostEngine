@@ -75,10 +75,12 @@ namespace interop
         float nearPlaneDist;
     };
 
-    struct InstanceTransformData
+    struct InstanceData
     {
-        float4x4 modelMatrix;
-        float4x4 inverseModelMatrix;
+        float4x4 ModelMatrix;
+        float4x4 InverseModelMatrix;
+        uint MeshIndex;
+        uint MaterialIndex;
     };
 
     struct InstanceCullData
@@ -253,7 +255,7 @@ namespace interop
         BufferReadOnlyIndex SpotLightsDataDI;   // SpotLightData
 
         // Global descriptors indices
-        BufferReadOnlyIndex InstanceBufferDI;   // InstanceTransformData
+        BufferReadOnlyIndex InstanceBufferDI;   // InstanceData
         BufferReadOnlyIndex MeshesBufferDI;     // MeshData
         BufferReadOnlyIndex MaterialsBufferDI;  // MaterialData
         BufferReadOnlyIndex TerrainMaterialsBufferDI; // TerrainMaterialData
@@ -328,7 +330,7 @@ namespace interop
     struct MeshPassProcessorConstants
     {
         uint baseInstanceIdx;               // Base index into Visibily Buffer
-        uint rawInstanceBaseIdx;            // Base index into InstanceTransformData
+        uint rawInstanceBaseIdx;            // Base index into InstanceData
         uint meshIndex;                     // Index into MeshData Buffer
         uint materialIndex;                 // Index into MaterialData Buffer
         uint extraDataBaseIdx;              // Base offset for shader-specific extra data buffers. Heightmap PatchData base for instance.

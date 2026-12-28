@@ -92,7 +92,7 @@ public:
 		uint32_t InstancesBaseIndex;
 		uint32_t PatchesBaseIndex;
 		uint32_t Count;
-		interop::InstanceTransformData* InstancesTransformDataPtr;
+		interop::InstanceData* InstancesDataPtr;
 		interop::InstanceCullData* CullDataBufferPtr;
 		interop::BatchTableEntry* BatchTableEntriesPtr;
 		interop::HeightmapPatchData* HeightmapPatchesPtr;
@@ -192,9 +192,9 @@ private:
 		MeshInstanceLeafsContainer MeshInstances;						// Only static (not transient instances)
 		RefreshState MeshInstancesState;								// Deferred updates for the static instance buffer
 
-		rhi::BufferOwner MeshInstancesTransformDataBuffer;				// interop::InstanceTransformData (static + transient)
+		rhi::BufferOwner MeshInstancesTransformDataBuffer;				// interop::InstanceData (static + transient)
 		std::vector<rhi::BufferOwner> TransientInstancesStagingBuffer;	// Staging buffer for transient instances. 1 per frame in flight
-		interop::InstanceTransformData* TransientInstancesTransformDataPtr = nullptr; // Cached pointer to TransientInstancesStagingBuffer mapped ptr
+		interop::InstanceData* TransientInstancesDataPtr = nullptr;		// Cached pointer to TransientInstancesStagingBuffer mapped ptr
 
 		rhi::BufferOwner MeshInstanceCullDataBuffer;					// interop::InstanceCullData (static + transient). 1:1 with MeshInstancesTransformDataBuffer
 		std::vector<rhi::BufferOwner> TransientInstanceCullDataStagingBuffer; // Staging buffer for transient instances - cull data. 1 per frame in flight
@@ -248,7 +248,7 @@ private:
 	struct TransientInstanceAllocation
 	{
 		uint32_t BaseInstanceIndex; // Slot in the MeshInstancesTransformDataBuffer & MeshInstanceCullDataBuffer
-		interop::InstanceTransformData* InstancesTransformDataPtr;
+		interop::InstanceData* InstancesDataPtr;
 		interop::InstanceCullData* CullDataBufferPtr;
 		interop::BatchTableEntry* BatchTableBufferPtr;
 		uint32_t FirstBatchIndex;
@@ -286,6 +286,8 @@ private:
 	void UpdateBLAS(rhi::ICommandList* commandList);
 	void UpdateTLAS(SceneState& ss, rhi::ICommandList* commandList);
 	bool EnsureASBufferSize(rhi::BufferOwner& buffer, size_t size, rhi::ResourceState state,const std::string& debugName);
+
+	void SetDirtyMeshInstance(SceneState& sceneState, uint32_t instanceIndex);
 
 private:
 
