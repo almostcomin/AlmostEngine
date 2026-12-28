@@ -424,14 +424,26 @@ namespace interop
         TextureSampledViewIndex SSAO_DI;
 
         TextureSampledViewIndex CloudsShadowmapDI;
-        float2 oneOverShadowmapResolution; 
-
-        // Debug
-        uint MaterialChannel; 
-        uint ShowSSAO;
-        uint ShowShadowmap;
+        float2 oneOverShadowmapResolution;
 
         uint2 _padding0;
+    };
+
+    struct MaterialChannelDebugConstants
+    {
+        BufferUniformIndex SceneConstantsDI;
+        TextureSampledViewIndex SceneDepthDI;
+        TextureSampledViewIndex GBuffer0DI;
+        TextureSampledViewIndex GBuffer1DI;
+        TextureSampledViewIndex GBuffer2DI;
+        TextureSampledViewIndex GBuffer3DI;
+        TextureSampledViewIndex SSAO_DI;
+        TextureSampledViewIndex ShadowmapDI;
+        float2 oneOverShadowmapResolution;
+        BufferASIndex TLAS_DI;
+
+        uint MaterialChannel;
+        uint _padding0;
     };
 
     struct RTDeferredLightingConstants

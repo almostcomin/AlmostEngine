@@ -53,6 +53,11 @@ public:
 
 	void SetEnabled(bool b);
 
+	// Debug bypass: when set, the stage skips its rendering entirely (its output is
+	// produced by another stage, e.g. the MaterialChannel debug stage).
+	void SetBypassed(bool b) { m_Bypassed = b; }
+	bool IsBypassed() const { return m_Bypassed; }
+
 	virtual RenderStageTypeID GetType() const = 0;
 	virtual const char* GetDebugName() const = 0;
 
@@ -85,5 +90,6 @@ private:
 
 	bool m_Attached = false;
 	bool m_Enabled = true;
+	bool m_Bypassed = false;
 };
 }

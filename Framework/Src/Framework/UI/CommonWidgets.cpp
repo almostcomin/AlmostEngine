@@ -21,16 +21,8 @@ void alm::fw::ShadowmapSettingsWidget::Build(float availWidth)
 		if (!shadowmapRS)
 			return;
 
-		auto lightingRS = m_UI.GetUIRenderView()->GetRenderGraph()->GetRenderStage<alm::gfx::DeferredLightingRenderStage>();
-
 		ImGui::SetNextItemWidth(availWidth / 2);
 		ImGui::Checkbox("Enabled##Shadowmap", &m_UI.FrameworkData.ShadowmapEnabled);
-
-		ImGui::SameLine(availWidth / 2);
-		ImGui::SetNextItemWidth(availWidth / 2);
-		bool showShadowmap = lightingRS->GetShowShadowmap();
-		if (ImGui::Checkbox("Show##Shadowmap", &showShadowmap))
-			lightingRS->ShowShadowmap(showShadowmap);
 
 		ImGui::Spacing();
 		ImGui::Separator();

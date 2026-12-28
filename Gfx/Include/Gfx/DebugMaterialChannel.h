@@ -14,6 +14,8 @@ namespace alm::gfx
 		NormalMap,
 		OcclusionMap,
 		Emissive,
-		SpecularF0
+		SpecularF0,
+		AmbientOcclusion,
+		ShadowOcclusion
 	};
 };

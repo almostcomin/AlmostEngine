@@ -2,7 +2,6 @@
 
 #include "Gfx/RenderStages/ImGuiRenderStage.h"
 #include "Gfx/RenderStages/SimpleSkyRenderStage.h"
-#include "Gfx/RenderStages/DeferredLightingRenderStage.h"
 #include "Gfx/RenderStages/AtmosSkyRenderStage.h"
 #include "Gfx/RenderStages/CloudsRenderStage.h"
 #include "Gfx/RenderStageFactory.h"
@@ -12,6 +11,7 @@
 #include "Gfx/Scene.h"
 #include "Gfx/RaycastHit.h"
 #include "Gfx/TextureLoadFlags.h"
+#include "Gfx/DebugMaterialChannel.h"
 #include "Framework/UI/UIWindow.h"
 #include "Framework/UI/CommonWidgets.h"
 
@@ -85,7 +85,6 @@ public:
 		struct
 		{
 			bool Enabled = true;
-			bool View = false;
 			float Radius;
 			float Power;
 			float Bias;

@@ -364,7 +364,7 @@ void alm::gfx::RenderGraph::Render(alm::rhi::FramebufferHandle /*frameBuffer*/)
 		} // end entry barriers
 
 		// Render
-		if (rs->renderStage->IsEnabled())
+		if (rs->renderStage->IsEnabled() && !rs->renderStage->IsBypassed())
 		{
 			ZoneScoped;
 			const char* name = rs->renderStage->GetDebugName();

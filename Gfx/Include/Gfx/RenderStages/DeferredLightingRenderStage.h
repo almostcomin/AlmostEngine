@@ -18,12 +18,6 @@ public:
 	DeferredLightingRenderStage();
 	~DeferredLightingRenderStage();
 
-	void SetMaterialChannel(DebugMaterialChannel v) { m_MaterialChannel = v; }
-	void ShowSSAO(bool b) { m_ShowSSAO = b; }
-	void ShowShadowmap(bool b) { m_ShowShadowmap = b; }
-	
-	bool GetShowShadowmap() const { return m_ShowShadowmap; }
-
 private:
 
 	void Setup(RenderGraphBuilder& builder) override;
@@ -45,15 +39,8 @@ private:
 	RGTextureHandle m_AmbientOcclusionTexture;
 
 	alm::rhi::ShaderOwner m_PS;
-	alm::rhi::ShaderOwner m_PS_Debug;
 	alm::rhi::FramebufferOwner m_FB;
 	alm::rhi::GraphicsPipelineStateOwner m_PSO;
-	alm::rhi::GraphicsPipelineStateOwner m_PSO_Debug;
-
-	DebugMaterialChannel m_MaterialChannel = DebugMaterialChannel::Disabled;
-	bool m_ShowSSAO = false;
-	bool m_ShowShadowmap = false;
-
 };
 
 } // namespace st::gfx

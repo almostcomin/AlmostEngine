@@ -14,6 +14,7 @@
 #include "Gfx/RenderStages/GBuffersRenderStage.h"
 #include "Gfx/RenderStages/DeferredLightingRenderStage.h"
 #include "Gfx/RenderStages/RTDeferredLightingRenderStage.h"
+#include "Gfx/RenderStages/MaterialChannelDebugRenderStage.h"
 #include "Gfx/RenderStages/ShadowmapRenderStage.h"
 #include "Gfx/RenderStages/ToneMappingRenderStage.h"
 #include "Gfx/RenderStages/GridRenderStage.h"
@@ -482,7 +483,7 @@ void alm::fw::FrameworkApp::UpdateRenderStagesState()
 	const bool useSimpleSky = atmosMode && (fwData.SkySourceOption == alm::gfx::SkySource::Simple);
 	const bool useAtmosSky = atmosMode && (fwData.SkySourceOption == alm::gfx::SkySource::Atmos);
 	const bool useCubemapSky = envMode && (fwData.SkySourceOption == alm::gfx::SkySource::Cubemap);
-	const bool shadows = atmosMode && fwData.ShadowmapEnabled;
+	const bool shadows = atmosMode && fwData.ShadowmapEnabled && !m_DeviceManager->GlobalIlluminationEnabled();
 
 	if (simpleSkyRS)
 		simpleSkyRS->SetEnabled(useSimpleSky);
@@ -773,6 +774,7 @@ void alm::fw::FrameworkApp::InitRenderStages()
 		deferredLightingRS = gfx::RenderStageFactory::CreateShared<gfx::RTDeferredLightingRenderStage>();
 	else
 		deferredLightingRS = gfx::RenderStageFactory::CreateShared<gfx::DeferredLightingRenderStage>();
+	auto matChannelDebugRS = gfx::RenderStageFactory::CreateShared<gfx::MaterialChannelDebugRenderStage>();
 
 	auto WBOITAccumRS = gfx::RenderStageFactory::CreateShared<alm::gfx::WBOITAccumRenderStage>();
 	auto transmissiveRS = gfx::RenderStageFactory::CreateShared<alm::gfx::TransmissiveRenderStage>();
@@ -831,6 +833,7 @@ void alm::fw::FrameworkApp::InitRenderStages()
 		SSAORS,
 		cloudsSMRS,
 		deferredLightingRS,
+		matChannelDebugRS,
 		simpleSkyRS,
 		cubemapSkyRS,
 		atmosSkyRS,
@@ -862,6 +865,7 @@ void alm::fw::FrameworkApp::InitRenderStages()
 		SSAORS.get(),
 		cloudsSMRS.get(),
 		deferredLightingRS.get(),
+		matChannelDebugRS.get(),
 		simpleSkyRS.get(),
 		cubemapSkyRS.get(),
 		atmosSkyRS.get(),
@@ -1074,7 +1078,10 @@ void alm::fw::FrameworkApp::MainLoop()
 		{
 			alm::gfx::RenderGraph* renderGraph = m_MainRenderView->GetRenderGraph().get();
 			auto debugRS = renderGraph->GetRenderStage<gfx::DebugRenderStage>();
-			auto shadowmapRS = renderGraph->GetRenderStage<alm::gfx::ShadowmapRenderStage>();
+	auto shadowmapRS = renderGraph->GetRenderStage<alm::gfx::ShadowmapRenderStage>();
+	auto deferredLighting = renderGraph->GetRenderStage<alm::gfx::DeferredLightingRenderStage>();
+	auto rtDeferredLighting = renderGraph->GetRenderStage<alm::gfx::RTDeferredLightingRenderStage>();
+	auto matChannelDebugRS = renderGraph->GetRenderStage<alm::gfx::MaterialChannelDebugRenderStage>();
 			auto simpleSkyRS = renderGraph->GetRenderStage<alm::gfx::SimpleSkyRenderStage>();
 			auto cubemapSkyRS = renderGraph->GetRenderStage<alm::gfx::CubemapSkyRenderStage>();
 			auto atmosSkyRS = renderGraph->GetRenderStage<alm::gfx::AtmosSkyRenderStage>();
@@ -1142,13 +1149,23 @@ void alm::fw::FrameworkApp::MainLoop()
 				cloudsRS->SetRenderTargetDenominator(data.CloudsRTDenom);
 			}
 
-			//lightingRS->SetMaterialChannel(data.MatChannel);
+			// Material channel debug: the debug stage overrides the lighting output, so
+			// the lighting stages are bypassed (not disabled - SceneColor ownership stays).
+			const bool matDebugActive = (data.MatChannel != alm::gfx::DebugMaterialChannel::Disabled);
+			if (matChannelDebugRS)
+			{
+				matChannelDebugRS->SetChannel(data.MatChannel);
+				matChannelDebugRS->SetEnabled(matDebugActive);
+			}
+			if (deferredLighting)
+				deferredLighting->SetBypassed(matDebugActive);
+			if (rtDeferredLighting)
+				rtDeferredLighting->SetBypassed(matDebugActive);
 
 			if (SSAORS)
 			{
 				if(SSAORS->IsSSAOEnabled() != data.SSAO.Enabled)
 					SSAORS->SetSSAOEnabled(data.SSAO.Enabled);
-				//lightingRS->ShowSSAO(data.SSAO.View);
 				SSAORS->SetRadius(data.SSAO.Radius);
 				SSAORS->SetPower(data.SSAO.Power);
 				SSAORS->SetBias(data.SSAO.Bias);

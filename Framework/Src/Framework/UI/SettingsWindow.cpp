@@ -177,6 +177,10 @@ void alm::fw::SettingsWindow::BuildMaterialChannelsSettings(float availWidth)
             data.MatChannel = alm::gfx::DebugMaterialChannel::Emissive;
         if (ImGui::RadioButton("Specular F0##matSpecularF0", data.MatChannel == alm::gfx::DebugMaterialChannel::SpecularF0))
             data.MatChannel = alm::gfx::DebugMaterialChannel::SpecularF0;
+        if (ImGui::RadioButton("Ambient Occlusion##matAO", data.MatChannel == alm::gfx::DebugMaterialChannel::AmbientOcclusion))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::AmbientOcclusion;
+        if (ImGui::RadioButton("Shadow Occlusion##matShadowOcclusion", data.MatChannel == alm::gfx::DebugMaterialChannel::ShadowOcclusion))
+            data.MatChannel = alm::gfx::DebugMaterialChannel::ShadowOcclusion;
     }
 }
 
@@ -188,9 +192,6 @@ void alm::fw::SettingsWindow::BuildSSAOSettings(float availWidth)
 
         ImGui::SetNextItemWidth(availWidth / 2);
         ImGui::Checkbox("Enabled##SSAO", &ssao.Enabled);
-        ImGui::SameLine(availWidth / 2);
-        ImGui::SetNextItemWidth(availWidth / 2);
-        ImGui::Checkbox("Show##SSAO", &ssao.View);
 
         ImGui::InputFloat("Radius##SSAO", &ssao.Radius);
         ImGui::InputFloat("Power##SSAO", &ssao.Power);
