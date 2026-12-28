@@ -1,7 +1,7 @@
 #include "Prelude.hlsli"
 #include "Interop/ImGUI_CB.h"
 
-[shader("vertex")]
+[ALM_SHADER_TYPE("vertex")]
 
 ConstantBuffer<interop::ImGUI_CB> CB : register(b0);
 
@@ -52,7 +52,7 @@ PS_INPUT main(uint vertexID : SV_VertexID)
     return output;
 }
 
-[shader("pixel")]
+[ALM_SHADER_TYPE("pixel")]
 
 using ImGuiTexFlags = uint;
 static const ImGuiTexFlags ImGuiTexFlags_None               = 0;

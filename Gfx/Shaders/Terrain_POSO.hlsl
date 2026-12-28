@@ -2,7 +2,7 @@
 #include "Common.hlsli"
 #include "HeightmapCommon.hlsli"
 
-[shader("vertex")]
+[ALM_SHADER_TYPE("vertex")]
 
 ALM_REQUIRE_VARIANT(GPU_CULL, SHADOW_MATRIX)
 ALM_REQUIRE_SM(6.8; GPU_CULL)

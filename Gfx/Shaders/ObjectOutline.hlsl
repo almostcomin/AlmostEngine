@@ -1,7 +1,7 @@
 #include "Prelude.hlsli"
 #include "Common.hlsli"
 
-[shader("vertex")]
+[ALM_SHADER_TYPE("vertex")]
 
 ConstantBuffer<interop::ObjectOutlineConstants> StageConstants : register(b0);
 
@@ -46,7 +46,7 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
     return output;
 }
 
-[shader("pixel")]
+[ALM_SHADER_TYPE("pixel")]
 
 ConstantBuffer<interop::ObjectOutlineConstants> StageConstants : register(b0);
 

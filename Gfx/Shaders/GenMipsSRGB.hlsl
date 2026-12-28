@@ -1,6 +1,6 @@
 #include "Prelude.hlsli"
 #include "Color.hlsli"
-[shader("compute")]
+[ALM_SHADER_TYPE("compute")]
 
 
 ConstantBuffer<interop::GenMipsConstants> Constants : register(b0);

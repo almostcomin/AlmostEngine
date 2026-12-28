@@ -1,6 +1,6 @@
 #include "Prelude.hlsli"
 
-[shader("vertex")]
+[ALM_SHADER_TYPE("vertex")]
 
 struct VS_OUTPUT
 {
@@ -49,7 +49,7 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
     return o;
 }
 
-[shader("pixel")]
+[ALM_SHADER_TYPE("pixel")]
 
 struct PS_INPUT
 {

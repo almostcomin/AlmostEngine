@@ -1,6 +1,6 @@
 #include "Prelude.hlsli"
 #include "CloudsCommon.hlsli"
-[shader("compute")]
+[ALM_SHADER_TYPE("compute")]
 
 
 ConstantBuffer<interop::CloudsShadowmapConstants> Constants : register(b0);

@@ -2,7 +2,7 @@
 #include "Noise.hlsli"
 #include "Common.hlsli"
 #include "CloudsCommon.hlsli"
-[shader("compute")]
+[ALM_SHADER_TYPE("compute")]
 
 
 // Keep in sync with alm::gfx::CloudsRenderStage::DebugChannel

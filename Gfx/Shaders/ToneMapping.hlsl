@@ -2,7 +2,7 @@
 #include "Common.hlsli"
 #include "Color.hlsli"
 
-[shader("compute")]
+[ALM_SHADER_TYPE("compute")]
 
 ALM_REQUIRE_VARIANT(ODT_MODE=0, TONEMAPPER=0)
 // ODT_MODE: 0 = SDR (sRGB fit), 1..3 = HDR ODT peaks 1000/2000/4000 nits

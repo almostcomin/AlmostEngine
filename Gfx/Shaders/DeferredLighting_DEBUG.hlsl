@@ -3,7 +3,7 @@
 #include "Shadowmap.hlsli"
 #include "GBuffersCommon.hlsli"
 #include "Common.hlsli"
-[shader("pixel")]
+[ALM_SHADER_TYPE("pixel")]
 
 
 // Keep in sync with alm::gfx::DeferredLightingRenderStage::MaterialChannel

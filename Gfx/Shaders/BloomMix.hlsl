@@ -1,5 +1,5 @@
 #include "Prelude.hlsli"
-[shader("pixel")]
+[ALM_SHADER_TYPE("pixel")]
 
 
 // Based on https://learnopengl.com/Guest-Articles/2022/Phys.-Based-Bloom

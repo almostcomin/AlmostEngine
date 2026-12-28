@@ -5,6 +5,10 @@
 #include "RHI/Device.h"
 #include "RHI/ShaderCompiler.h"
 
+static constexpr std::string_view ALM_SHADER_TYPE = "ALM_SHADER_TYPE";
+static constexpr std::string_view ALM_REQUIRE_VARIANT = "ALM_REQUIRE_VARIANT";
+static constexpr std::string_view ALM_REQUIRE_SM = "ALM_REQUIRE_SM";
+
 static bool IsSpace(char c)
 {
 	return c == ' ' || c == '\t' || c == '\r' || c == '\n';
@@ -72,7 +76,7 @@ static std::string CanonizeDefine(const std::string& define)
 static alm::rhi::ShaderModel ParseRequiredModel(const std::string_view src_view, const std::string& shaderName, const std::vector<std::string>& variants,
 	alm::rhi::ShaderModel fallback)
 {
-	constexpr std::string_view prefix = "ALM_REQUIRE_SM(";
+	const std::string prefix = std::format("{}(", ALM_REQUIRE_SM);
 	alm::rhi::ShaderModel result = fallback;
 
 	auto rank = [](alm::rhi::ShaderModel model)
@@ -189,7 +193,7 @@ static std::pair<std::vector<std::string>, bool> ParseRequiredVariants(const std
 	std::vector<std::string> declared;
 	bool ok = true;
 
-	constexpr std::string_view prefix = "ALM_REQUIRE_VARIANT(";
+	const std::string prefix = std::format("{}(", ALM_REQUIRE_VARIANT);
 
 	auto defineName = [](std::string_view define)
 	{
@@ -299,7 +303,11 @@ static std::pair<std::string, std::vector<std::string>> LoadDepsFile(const std::
 enum class ShaderStageGetError { Legacy, StageNotFound };
 static std::expected<std::string, ShaderStageGetError> GetShaderStage(const std::string_view source, alm::rhi::ShaderType shaderType)
 {
-	const std::string stageMarker = "[shader(\"" + std::string{ alm::rhi::GetShaderStageMarker(shaderType) } + "\")]";
+	const std::string anyMarker = std::format("[{}(", ALM_SHADER_TYPE);
+	const std::string stageMarker = std::format(
+		"[{}(\"{}\")]",
+		ALM_SHADER_TYPE,
+		alm::rhi::GetShaderStageMarker(shaderType));
 
 	// Split lines
 	std::vector<std::string_view> lines;
@@ -315,9 +323,9 @@ static std::expected<std::string, ShaderStageGetError> GetShaderStage(const std:
 		}
 	}
 
-	auto isAnyStageMarker = [](std::string_view line) -> bool
+	auto isAnyStageMarker = [anyMarker](std::string_view line) -> bool
 	{
-		return TrimToken(line).starts_with("[shader(");
+		return TrimToken(line).starts_with(anyMarker);
 	};
 
 	auto isStageMarker = [stageMarker](std::string_view line) -> bool

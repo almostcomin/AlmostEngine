@@ -1,7 +1,7 @@
 #include "Prelude.hlsli"
 #include "Common.hlsli"
 
-[shader("vertex")]
+[ALM_SHADER_TYPE("vertex")]
 
 ALM_REQUIRE_VARIANT(GPU_CULL)
 ALM_REQUIRE_SM(6.8; GPU_CULL)
@@ -59,7 +59,7 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
     return output;
 }
 
-[shader("pixel")]
+[ALM_SHADER_TYPE("pixel")]
 
 [RootSignature(BindlessRootSignature)]
 float4 main() : SV_Target

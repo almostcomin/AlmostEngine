@@ -1,6 +1,6 @@
 #include "Prelude.hlsli"
 #include "Common.hlsli"
-[shader("pixel")]
+[ALM_SHADER_TYPE("pixel")]
 
 
 ConstantBuffer<interop::CloudsCompositeConstants> Constants : register(b0);

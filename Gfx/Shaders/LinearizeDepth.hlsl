@@ -1,6 +1,6 @@
 #include "Prelude.hlsli"
 #include "Common.hlsli"
-[shader("compute")]
+[ALM_SHADER_TYPE("compute")]
 
 
 ConstantBuffer<interop::LinearizeDepthConstants> Constants : register(b0);

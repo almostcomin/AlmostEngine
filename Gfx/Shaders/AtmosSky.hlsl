@@ -1,6 +1,6 @@
 #include "Prelude.hlsli"
 #include "Common.hlsli"
-[shader("compute")]
+[ALM_SHADER_TYPE("compute")]
 
 
 // Physically-based atmospheric scattering using the Rayleigh + Mie model.

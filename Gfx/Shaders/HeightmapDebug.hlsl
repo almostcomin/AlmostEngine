@@ -1,6 +1,6 @@
 #include "Prelude.hlsli"
 #include "sh2/s2h.hlsl"
-[shader("compute")]
+[ALM_SHADER_TYPE("compute")]
 
 
 ConstantBuffer<interop::HeightmapDebugConstants> Constants : register(b0);
