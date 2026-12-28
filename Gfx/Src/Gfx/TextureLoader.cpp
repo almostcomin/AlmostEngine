@@ -216,6 +216,39 @@ namespace
         }
     }
 
+    // Maps the raw glInternalformat field of a KTX1 file to an abstract format.
+    // The case values are the OpenGL internal format enum values, copied from
+    // the vendored KTX-Software's internal gl_format.h (not shipped in the
+    // installed public headers), so no GL header include is required.
+    alm::rhi::Format MapGlInternalFormatToRHI(uint32_t glInternalFormat)
+    {
+        switch (glInternalFormat)
+        {
+        // Uncompressed 8-bit
+        case 0x8058: return alm::rhi::Format::RGBA8_UNORM;  // GL_RGBA8
+        case 0x8051: return alm::rhi::Format::UNKNOWN;      // GL_RGB8: 24-bit RGB has no rhi::Format equivalent
+        case 0x8C43: return alm::rhi::Format::SRGBA8_UNORM; // GL_SRGB8_ALPHA8
+        case 0x8C41: return alm::rhi::Format::UNKNOWN;      // GL_SRGB8: 24-bit RGB has no rhi::Format equivalent
+        case 0x80E1: return alm::rhi::Format::BGRA8_UNORM;  // GL_BGRA (unsized, GL_UNSIGNED_BYTE data)
+        case 0x8229: return alm::rhi::Format::R8_UNORM;     // GL_R8
+        case 0x822B: return alm::rhi::Format::RG8_UNORM;    // GL_RG8
+
+        // Block compressed
+        case 0x83F0: return alm::rhi::Format::BC1_UNORM;      // GL_COMPRESSED_RGB_S3TC_DXT1_EXT
+        case 0x83F1: return alm::rhi::Format::BC1_UNORM;      // GL_COMPRESSED_RGBA_S3TC_DXT1_EXT
+        case 0x83F2: return alm::rhi::Format::BC2_UNORM;      // GL_COMPRESSED_RGBA_S3TC_DXT3_EXT
+        case 0x83F3: return alm::rhi::Format::BC3_UNORM;      // GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
+        case 0x8C4C: return alm::rhi::Format::BC1_UNORM_SRGB; // GL_COMPRESSED_SRGB_S3TC_DXT1_EXT
+        case 0x8C4D: return alm::rhi::Format::BC1_UNORM_SRGB; // GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT
+        case 0x8C4E: return alm::rhi::Format::BC2_UNORM_SRGB; // GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT3_EXT
+        case 0x8C4F: return alm::rhi::Format::BC3_UNORM_SRGB; // GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT
+        case 0x8DBB: return alm::rhi::Format::BC4_UNORM;      // GL_COMPRESSED_RED_RGTC1
+        case 0x8DBD: return alm::rhi::Format::BC5_UNORM;      // GL_COMPRESSED_RG_RGTC2
+
+        default:     return alm::rhi::Format::UNKNOWN;
+        }
+    }
+
     ktx_transcode_fmt_e SelectTargetFormat(ktxTexture2* tex, alm::gfx::TextureLoadFlags flags, alm::rhi::Device* device)
     {
         ktx_uint32_t numComponents = ktxTexture2_GetNumComponents(tex);
@@ -427,13 +460,6 @@ alm::gfx::LoadKTXTexture(const alm::WeakBlob& fileData, TextureLoadFlags flags, 
         return std::unexpected(std::format("Error creating ktxTexture: {}", ktxErrorString(result)));
     }
 
-    if (ktxTex->classId != ktxTexture2_c)
-    {
-        ktxTexture_Destroy(ktxTex);
-        return std::unexpected("KTX1 textures are not supported, use KTX2.");
-    }
-    ktxTexture2* ktxTex2 = reinterpret_cast<ktxTexture2*>(ktxTex);
-
     // Chech if the texture needs transcoding
     rhi::Format rhiFmt = rhi::Format::UNKNOWN;
 
@@ -443,29 +469,53 @@ alm::gfx::LoadKTXTexture(const alm::WeakBlob& fileData, TextureLoadFlags flags, 
     // the DFD for the ETC1S/UASTC models; for directly compressed files it reports
     // the block sample count (1), so those are derived from the format instead.
     uint8_t numComponents = 0;
-    if (ktxTexture2_NeedsTranscoding(ktxTex2))
-    {
-        numComponents = (uint8_t)ktxTexture2_GetNumComponents(ktxTex2);
 
-        // Transcode to a GPU native format
-        ktx_transcode_fmt_e targetFormat = SelectTargetFormat(ktxTex2, flags, device);                
-        result = ktxTexture2_TranscodeBasis(ktxTex2, targetFormat, 0);
-        if (result != KTX_SUCCESS)
-        {
-            ktxTexture_Destroy(ktxTex);
-            return std::unexpected(std::format("Error al transcodificar KTX2: {}", ktxErrorString(result)));
-        }
-        rhiFmt = MapTranscodeFormatToRHI(targetFormat);
-    }
-    else
+    // KTX1 stores an OpenGL internal format instead of vkFormat and cannot be
+    // transcoded: the data is already in its final GPU format (or has no
+    // equivalent and is rejected below).
+    if (ktxTex->classId == ktxTexture1_c)
     {
-        rhiFmt = MapVkFormatToRHI(ktxTex2->vkFormat);
+        ktxTexture1* ktxTex1 = reinterpret_cast<ktxTexture1*>(ktxTex);
+        rhiFmt = MapGlInternalFormatToRHI(ktxTex1->glInternalformat);
         if (rhiFmt == rhi::Format::UNKNOWN)
         {
             ktxTexture_Destroy(ktxTex);
-            return std::unexpected(std::format("Unsupported vkFormat ({}) in KTX2 file.", ktxTex2->vkFormat));
+            return std::unexpected(std::format("Unsupported glInternalFormat ({:#x}) in KTX1 file.", ktxTex1->glInternalformat));
         }
         numComponents = rhi::GetFormatInfo(rhiFmt).channelCount;
+    }
+    else if (ktxTex->classId == ktxTexture2_c)
+    {
+        ktxTexture2* ktxTex2 = reinterpret_cast<ktxTexture2*>(ktxTex);
+        if (ktxTexture2_NeedsTranscoding(ktxTex2))
+        {
+            numComponents = (uint8_t)ktxTexture2_GetNumComponents(ktxTex2);
+
+            // Transcode to a GPU native format
+            ktx_transcode_fmt_e targetFormat = SelectTargetFormat(ktxTex2, flags, device);
+            result = ktxTexture2_TranscodeBasis(ktxTex2, targetFormat, 0);
+            if (result != KTX_SUCCESS)
+            {
+                ktxTexture_Destroy(ktxTex);
+                return std::unexpected(std::format("Error transcoding KTX2: {}", ktxErrorString(result)));
+            }
+            rhiFmt = MapTranscodeFormatToRHI(targetFormat);
+        }
+        else
+        {
+            rhiFmt = MapVkFormatToRHI(ktxTex2->vkFormat);
+            if (rhiFmt == rhi::Format::UNKNOWN)
+            {
+                ktxTexture_Destroy(ktxTex);
+                return std::unexpected(std::format("Unsupported vkFormat ({}) in KTX2 file.", ktxTex2->vkFormat));
+            }
+            numComponents = rhi::GetFormatInfo(rhiFmt).channelCount;
+        }
+    }
+    else
+    {
+        ktxTexture_Destroy(ktxTex);
+        return std::unexpected(std::format("Unkndown KTX tex class: {}", (uint32_t)ktxTex->classId));
     }
 
     alm::gfx::TextureData textureData = TextureDataFromKtxTexture(ktxTex, rhiFmt);

@@ -385,7 +385,7 @@ TextureExtensions ParseTextureExtensions(const cgltf_texture* texture, const cgl
 
 alm::gfx::TextureCache::FileFormat MimeTypeToFormat(std::string_view mime)
 {
-    if (mime == "image/ktx2")
+    if (mime == "image/ktx2" || mime == "image/ktx")
         return alm::gfx::TextureCache::FileFormat::KTX;
     if (mime == "image/vnd-ms.dds")
         return alm::gfx::TextureCache::FileFormat::DDS;

@@ -213,7 +213,7 @@ alm::gfx::TextureCache::FileFormat alm::gfx::TextureCache::GetFileFormatFromExte
     {
         format = FileFormat::DDS;
     }
-    else if (ext == "ktx2" || ext == "KTX2")
+    else if (ext == "ktx2" || ext == "KTX2" || ext == "ktx" || ext == "KTX")
     {
         format = FileFormat::KTX;
     }
