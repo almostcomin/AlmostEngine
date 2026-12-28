@@ -436,27 +436,20 @@ namespace interop
 
     struct RTDeferredLightingConstants
     {
-        BufferUniformIndex sceneDI;
-        TextureSampledViewIndex sceneDepthDI;
-        TextureSampledViewIndex shadowMapDI;
+        BufferUniformIndex SceneConstantsDI;
+        TextureSampledViewIndex SceneDepthDI;
         TextureSampledViewIndex GBuffer0DI;
-
         TextureSampledViewIndex GBuffer1DI;
+
         TextureSampledViewIndex GBuffer2DI;
         TextureSampledViewIndex GBuffer3DI;
         TextureSampledViewIndex SSAO_DI;
-
         TextureSampledViewIndex CloudsShadowmapDI;
-        float2 oneOverShadowmapResolution;
+
         TextureStorageViewIndex OutputTexDI;
         BufferASIndex TLAS_DI;
 
-        // Debug
-        uint MaterialChannel;
-        uint ShowSSAO;
-        uint ShowShadowmap;
-
-        uint _padding0;
+        uint2 _padding0;
     };
 
     struct DebugStageBBoxes

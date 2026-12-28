@@ -19,7 +19,6 @@ void alm::gfx::RTDeferredLightingRenderStage::Setup(RenderGraphBuilder& builder)
 	m_SceneColorTexture = builder.CreateColorTarget("SceneColor", 1, RenderGraph::SizeSpace::SceneViewport, 1, rhi::Format::RGBA16_FLOAT, true);
 	
 	m_SceneDepthTexture = builder.GetTextureHandle("SceneDepth");
-	m_ShadowmapTexture = builder.GetTextureHandle("Shadowmap");
 	m_CloudsShadowmapTexture = builder.GetTextureHandle("CloudsShadowmap");
 	m_GBuffer0Texture = builder.GetTextureHandle("GBuffer0");
 	m_GBuffer1Texture = builder.GetTextureHandle("GBuffer1");
@@ -30,7 +29,6 @@ void alm::gfx::RTDeferredLightingRenderStage::Setup(RenderGraphBuilder& builder)
 	builder.AddTextureDependency(m_SceneColorTexture, RenderGraph::AccessMode::Write, rhi::ResourceState::UNORDERED_ACCESS, rhi::ResourceState::UNORDERED_ACCESS);
 
 	builder.AddTextureDependency(m_SceneDepthTexture, RenderGraph::AccessMode::Read, rhi::ResourceState::SHADER_RESOURCE, rhi::ResourceState::SHADER_RESOURCE);
-	builder.AddTextureDependency(m_ShadowmapTexture, RenderGraph::AccessMode::Read, rhi::ResourceState::SHADER_RESOURCE, rhi::ResourceState::SHADER_RESOURCE);
 	builder.AddTextureDependency(m_GBuffer0Texture, RenderGraph::AccessMode::Read, rhi::ResourceState::SHADER_RESOURCE, rhi::ResourceState::SHADER_RESOURCE);
 	builder.AddTextureDependency(m_GBuffer1Texture, RenderGraph::AccessMode::Read, rhi::ResourceState::SHADER_RESOURCE, rhi::ResourceState::SHADER_RESOURCE);
 	builder.AddTextureDependency(m_GBuffer2Texture, RenderGraph::AccessMode::Read, rhi::ResourceState::SHADER_RESOURCE, rhi::ResourceState::SHADER_RESOURCE);
@@ -50,22 +48,11 @@ void alm::gfx::RTDeferredLightingRenderStage::Render(alm::rhi::CommandListHandle
 
 	GpuSceneBuffers* gpuSceneBuffers = GetDeviceManager()->GetGpuSceneBuffers();
 
-	alm::rhi::TextureHandle shadowmapTex = GetRenderView()->IsShadowmapValid() ?
-		m_RenderGraph->GetTexture(m_ShadowmapTexture) : rhi::TextureHandle{};
-	float2 shadowMapResolution = { 0.f, 0.f };
-	rhi::TextureSampledView shadowmapSampled = {};
-	if (shadowmapTex)
-	{
-		shadowMapResolution = { (float)shadowmapTex->GetDesc().width, (float)shadowmapTex->GetDesc().height };
-		shadowmapSampled = shadowmapTex->GetSampledView();
-	}
-
 	commandList->SetPipelineState(m_PSO.get());
 
 	interop::RTDeferredLightingConstants shaderConstants;
-	shaderConstants.sceneDI = GetRenderView()->GetSceneBufferUniformView();
-	shaderConstants.sceneDepthDI = m_RenderGraph->GetTextureSampledView(m_SceneDepthTexture);
-	shaderConstants.shadowMapDI = shadowmapSampled;
+	shaderConstants.SceneConstantsDI = GetRenderView()->GetSceneBufferUniformView();
+	shaderConstants.SceneDepthDI = m_RenderGraph->GetTextureSampledView(m_SceneDepthTexture);
 	shaderConstants.GBuffer0DI = m_RenderGraph->GetTextureSampledView(m_GBuffer0Texture);
 	shaderConstants.GBuffer1DI = m_RenderGraph->GetTextureSampledView(m_GBuffer1Texture);
 	shaderConstants.GBuffer2DI = m_RenderGraph->GetTextureSampledView(m_GBuffer2Texture);
@@ -73,13 +60,8 @@ void alm::gfx::RTDeferredLightingRenderStage::Render(alm::rhi::CommandListHandle
 	shaderConstants.SSAO_DI = m_RenderGraph->GetTextureSampledView(m_AmbientOcclusionTexture);
 	shaderConstants.CloudsShadowmapDI = m_CloudsShadowmapTexture.IsValid() ?
 		m_RenderGraph->GetTextureSampledView(m_CloudsShadowmapTexture) : rhi::TextureSampledView{};
-	shaderConstants.oneOverShadowmapResolution = 1.f / shadowMapResolution;
 	shaderConstants.OutputTexDI = m_RenderGraph->GetTextureStorageView(m_SceneColorTexture);
 	shaderConstants.TLAS_DI = gpuSceneBuffers->GetTLASBufferView(GetScene()->GetGpuSceneBuffersHandle());
-
-	shaderConstants.MaterialChannel = (uint)m_MaterialChannel;
-	shaderConstants.ShowSSAO = m_ShowSSAO;
-	shaderConstants.ShowShadowmap = m_ShowShadowmap;
 
 	commandList->PushComputeConstants(0, shaderConstants);
 
