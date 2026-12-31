@@ -41,8 +41,8 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
     uint patchIndex = instanceID + DrawConstants.extraDataBaseIdx;
 #endif
     
-    ByteAddressBuffer indexBuffer = ResourceDescriptorHeap[meshData.indexBufferDI];
-    ByteAddressBuffer vertexBuffer = ResourceDescriptorHeap[meshData.vertexBufferDI];
+    StructuredBuffer<uint> indexBuffer = ResourceDescriptorHeap[meshData.indexBufferDI];
+    StructuredBuffer<uint> vertexBuffer = ResourceDescriptorHeap[meshData.vertexBufferDI];
     
     // Patch data
     interop::HeightmapPatchData patchData = patchDataBuffer[patchIndex];

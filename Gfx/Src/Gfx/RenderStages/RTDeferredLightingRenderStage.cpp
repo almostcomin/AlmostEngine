@@ -92,7 +92,7 @@ void alm::gfx::RTDeferredLightingRenderStage::OnAttached()
 	{
 		m_RayGenShader = shaderFactory->LoadShader("RTDeferredLighting", rhi::ShaderType::RayGeneration);
 		m_MissShader = shaderFactory->LoadShader("RTDeferredLighting", rhi::ShaderType::Miss);
-		//m_HitShader = shaderFactory->LoadShader("RTDeferredLighting", rhi::ShaderType::ClosestHit);
+		m_HitShader = shaderFactory->LoadShader("RTDeferredLighting", rhi::ShaderType::ClosestHit);
 	}
 	constexpr const char* kHitGroupExport = "DefaultHit";
 
@@ -100,9 +100,10 @@ void alm::gfx::RTDeferredLightingRenderStage::OnAttached()
 	{
 		rhi::RaytracingPipelineStateDesc desc = {};
 		desc.RayGenerationShader = m_RayGenShader.get_weak();
-		desc.MissShaders.emplace_back(m_MissShader.get_weak());
-		//desc.HitGroups.emplace_back(
-		//	kHitGroupExport, m_HitShader.get_weak(), nullptr, nullptr);
+		desc.MissShaders.emplace_back(m_MissShader.get_weak()); 
+		desc.HitGroups.emplace_back(
+			kHitGroupExport, m_HitShader.get_weak(), nullptr, nullptr);
+		desc.ShaderConfig.MaxPayloadSize = 36;
 
 		m_PSO = device->CreateRaytracingPipelineState(desc, "RTDeferredLightingRenderStage");
 	}
@@ -113,7 +114,7 @@ void alm::gfx::RTDeferredLightingRenderStage::OnAttached()
 		desc.PSO = m_PSO.get_weak();
 		desc.RaygenExport = rhi::GetRayTracingShaderFunctionName(rhi::ShaderType::RayGeneration);
 		desc.MissExports = { rhi::GetRayTracingShaderFunctionName(rhi::ShaderType::Miss) };
-		//desc.HitGroupExports = { kHitGroupExport };
+		desc.HitGroupExports = { kHitGroupExport };
 
 		m_SBT = device->CreateShaderBindingTable(desc, "RTDeferredLightingRenderStage");
 	}

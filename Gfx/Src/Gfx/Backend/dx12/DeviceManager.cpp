@@ -395,6 +395,7 @@ bool alm::gfx::dx12::DeviceManager::CreateDevice()
     deviceDesc.pGraphicsCommandQueue = m_GraphicsQueue.Get();
     deviceDesc.pComputeCommandQueue = m_ComputeQueue.Get();
     deviceDesc.pCopyCommandQueue = m_CopyQueue.Get();
+    deviceDesc.swapChainFrames = (uint32_t)m_DeviceParams.SwapChainBufferCount;
 
     m_Device = alm::rhi::dx12::CreateDevice(deviceDesc);
 

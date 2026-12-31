@@ -116,6 +116,52 @@ MaterialTextureSample SampleMaterialTextures(float2 uv, interop::MaterialData ma
     return result;
 }
 
+MaterialTextureSample SampleMaterialTexturesLOD(float2 uv, interop::MaterialData mat, float lod)
+{
+    MaterialTextureSample result = DefaultMaterialTextureSample();
+    
+    if (mat.baseColorTextureDI != INVALID_DESCRIPTOR_INDEX)
+    {
+        Texture2D baseColorTexture = ResourceDescriptorHeap[mat.baseColorTextureDI];
+        result.baseColor = baseColorTexture.SampleLevel(linearWrapSampler, uv, lod);
+        result.MaterialTextureSample_Flags |= MaterialTextureSample_ValidBaseColor;
+    }
+    if (mat.metalRoughTextureDI != INVALID_DESCRIPTOR_INDEX)
+    {
+        // Typically OCR texture (r=Occlusion, g=Roughness, b=Metalness)
+        Texture2D metalRoughTexture = ResourceDescriptorHeap[mat.metalRoughTextureDI];
+        result.metalRough = metalRoughTexture.SampleLevel(linearWrapSampler, uv, lod);
+        result.MaterialTextureSample_Flags |= MaterialTextureSample_ValidMetalRough;
+    }
+    if (mat.occlusionTextureDI != INVALID_DESCRIPTOR_INDEX)
+    {
+        // Typically OCR texture (r=Occlusion, g=Roughness, b=Metalness)
+        Texture2D occlusionTexture = ResourceDescriptorHeap[mat.occlusionTextureDI];
+        result.occlusion = occlusionTexture.SampleLevel(linearWrapSampler, uv, lod);
+        result.MaterialTextureSample_Flags |= MaterialTextureSample_ValidOcclusion;
+    }
+    if (mat.normalTextureDI != INVALID_DESCRIPTOR_INDEX)
+    {
+        Texture2D normalTexture = ResourceDescriptorHeap[mat.normalTextureDI];
+        result.normal = normalTexture.SampleLevel(linearWrapSampler, uv, lod);
+        result.MaterialTextureSample_Flags |= MaterialTextureSample_ValidNormal;
+    }
+    if (mat.emissiveTextureDI != INVALID_DESCRIPTOR_INDEX)
+    {
+        Texture2D emissiveTexture = ResourceDescriptorHeap[mat.emissiveTextureDI];
+        result.emissive = emissiveTexture.SampleLevel(linearWrapSampler, uv, lod);
+        result.MaterialTextureSample_Flags |= MaterialTextureSample_ValidEmissive;
+    }
+    if (mat.transmissionTextureDI != INVALID_DESCRIPTOR_INDEX)
+    {
+        Texture2D transmissionTexture = ResourceDescriptorHeap[mat.transmissionTextureDI];
+        result.transmission = transmissionTexture.SampleLevel(linearWrapSampler, uv, lod).r;
+        result.MaterialTextureSample_Flags |= MaterialTextureSample_ValidTransmission;
+    }
+    
+    return result;
+}
+
 float SampleBaseColorAlpha(float2 uv, interop::MaterialData mat)
 {
     if (mat.baseColorTextureDI != INVALID_DESCRIPTOR_INDEX)

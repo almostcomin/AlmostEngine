@@ -38,7 +38,7 @@ void alm::gfx::Mesh::SetTerrainMaterial(std::shared_ptr<TerrainMaterial> mat)
 
 size_t alm::gfx::Mesh::GetIndexCount() const
 {
-	return m_IndexBuffer ? (*m_IndexBuffer)->GetDesc().sizeBytes / (*m_IndexBuffer)->GetDesc().stride : 0u;
+	return m_IndexBuffer ? (*m_IndexBuffer)->GetDesc().sizeBytes / m_IndexSize : 0u;
 }
 
 size_t alm::gfx::Mesh::GetVertexCount() const

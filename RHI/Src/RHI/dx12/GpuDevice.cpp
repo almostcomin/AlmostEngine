@@ -568,14 +568,16 @@ alm::rhi::CommandListOwner alm::rhi::dx12::GpuDevice::CreateCommandList(const Co
 		return nullptr;
 	}
 
+	auto ws_name = ToWide(debugName.c_str());
+
 	ComPtr<ID3D12CommandAllocator> d3d12CommandAllocator;
 	HRESULT hr = m_D3d12Device->CreateCommandAllocator(d3dCommandListType, IID_PPV_ARGS(&d3d12CommandAllocator));
 	HR_RETURN_NULL(hr);
+	d3d12CommandAllocator->SetName(ws_name.c_str());
+
 	ComPtr<CommandList::NativeCommandListType> d3d12CommandList;
 	hr = m_D3d12Device->CreateCommandList(0, d3dCommandListType, d3d12CommandAllocator.Get(), nullptr, IID_PPV_ARGS(&d3d12CommandList));
 	HR_RETURN_NULL(hr);
-
-	auto ws_name = ToWide(debugName.c_str());
 	d3d12CommandList->SetName(ws_name.c_str());
 
 	d3d12CommandList->Close(); // Start closed
@@ -864,7 +866,8 @@ alm::rhi::RaytracingSBT alm::rhi::dx12::GpuDevice::CreateShaderBindingTable(cons
 	result.RaygenSize = idSize;
 
 	void* id = pso->GetShaderIdentifier(desc.RaygenExport);
-	assert(id);
+	if (!id)
+		LOG_FATAL("Raytracing shader identifier not found for raygen export '{}'", desc.RaygenExport);
 	memcpy(ptr + offset, id, idSize);
 	offset += idStride;
 	
@@ -878,7 +881,8 @@ alm::rhi::RaytracingSBT alm::rhi::dx12::GpuDevice::CreateShaderBindingTable(cons
 		{
 			offset = AlignUp(offset, idStride);
 			id = pso->GetShaderIdentifier(desc.MissExports[i]);
-			assert(id);
+			if (!id)
+				LOG_FATAL("Raytracing shader identifier not found for miss export '{}'", desc.MissExports[i]);
 
 			memcpy(ptr + offset, id, idSize);
 			offset += idSize;
@@ -895,7 +899,8 @@ alm::rhi::RaytracingSBT alm::rhi::dx12::GpuDevice::CreateShaderBindingTable(cons
 		{
 			offset = AlignUp(offset, idStride);
 			id = pso->GetShaderIdentifier(desc.HitGroupExports[i]);
-			assert(id);
+			if (!id)
+				LOG_FATAL("Raytracing shader identifier not found for hit group export '{}'", desc.HitGroupExports[i]);
 
 			memcpy(ptr + offset, id, idSize);
 			offset += idSize;

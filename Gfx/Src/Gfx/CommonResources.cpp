@@ -3,6 +3,7 @@
 #include "Gfx/ShaderFactory.h"
 #include "Gfx/MaterialManager.h"
 #include "Gfx/DataUploader.h"
+#include "Gfx/GpuBufferDesc.h"
 #include "Gfx/Mesh.h"
 #include "Gfx/Material.h"
 #include "Gfx/Math/Util.h"
@@ -119,11 +120,7 @@ std::shared_ptr<alm::gfx::Mesh> alm::gfx::CommonResources::CreateUVSphere(float 
 		cpuPositions.reserve(numVertices);
 	}
 	{
-		alm::rhi::BufferDesc vertexBufferDesc;
-		vertexBufferDesc.memoryAccess = alm::rhi::MemoryAccess::Default;
-		vertexBufferDesc.shaderUsage = alm::rhi::BufferShaderUsage::ReadOnly;
-		vertexBufferDesc.sizeBytes = numVertices * vertexSize;
-		vertexBufferDesc.stride = vertexSize;
+		alm::rhi::BufferDesc vertexBufferDesc = CreateVertexBufferDesc(numVertices * vertexSize);
 
 		auto verticesRequestResult = dataUploader->RequestUploadTicket(vertexBufferDesc);
 		assert(verticesRequestResult);
@@ -183,11 +180,7 @@ std::shared_ptr<alm::gfx::Mesh> alm::gfx::CommonResources::CreateUVSphere(float 
 	const bool idx32bits = numVertices > std::numeric_limits<uint16_t>::max() ? true : false;
 	alm::SignalListener ibUploadSignal;
 	{
-		alm::rhi::BufferDesc indexBufferDesc;
-		indexBufferDesc.memoryAccess = alm::rhi::MemoryAccess::Default;
-		indexBufferDesc.shaderUsage = alm::rhi::BufferShaderUsage::ReadOnly;
-		indexBufferDesc.sizeBytes = numIndices * (idx32bits ? sizeof(uint32_t) : sizeof(uint16_t));
-		indexBufferDesc.stride = idx32bits ? sizeof(int32_t) : sizeof(int16_t);
+		alm::rhi::BufferDesc indexBufferDesc = CreateIndexBufferDesc(numIndices * (idx32bits ? sizeof(uint32_t) : sizeof(uint16_t)));
 
 		auto requestResult = dataUploader->RequestUploadTicket(indexBufferDesc);
 		assert(requestResult);
@@ -336,11 +329,7 @@ std::shared_ptr<alm::gfx::Mesh> alm::gfx::CommonResources::CreateCube(float size
 	}
 	alm::SignalListener vbUploadSignal;
 	{
-		alm::rhi::BufferDesc vertexBufferDesc;
-		vertexBufferDesc.memoryAccess = alm::rhi::MemoryAccess::Default;
-		vertexBufferDesc.shaderUsage = alm::rhi::BufferShaderUsage::ReadOnly;
-		vertexBufferDesc.sizeBytes = numVertices * vertexSize;
-		vertexBufferDesc.stride = vertexSize;
+		alm::rhi::BufferDesc vertexBufferDesc = CreateVertexBufferDesc(numVertices * vertexSize);
 
 		auto verticesRequestResult = dataUploader->RequestUploadTicket(vertexBufferDesc);
 		assert(verticesRequestResult);
@@ -420,11 +409,7 @@ std::shared_ptr<alm::gfx::Mesh> alm::gfx::CommonResources::CreateCube(float size
 	const bool idx32bits = numVertices > std::numeric_limits<uint16_t>::max() ? true : false;
 	alm::SignalListener ibUploadSignal;
 	{
-		alm::rhi::BufferDesc indexBufferDesc;
-		indexBufferDesc.memoryAccess = alm::rhi::MemoryAccess::Default;
-		indexBufferDesc.shaderUsage = alm::rhi::BufferShaderUsage::ReadOnly;
-		indexBufferDesc.sizeBytes = numIndices * (idx32bits ? sizeof(uint32_t) : sizeof(uint16_t));
-		indexBufferDesc.stride = idx32bits ? sizeof(int32_t) : sizeof(int16_t);
+		alm::rhi::BufferDesc indexBufferDesc = CreateIndexBufferDesc(numIndices * (idx32bits ? sizeof(uint32_t) : sizeof(uint16_t)));
 
 		auto requestResult = dataUploader->RequestUploadTicket(indexBufferDesc);
 		assert(requestResult);

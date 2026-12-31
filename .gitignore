@@ -64,5 +64,8 @@ recent_files.txt
 # Compilation database copied to the root for clangd (contains absolute paths)
 /compile_commands.json
 
+# opencode agent artifacts (plans, local state)
+.opencode/
+
 _*
 **/_*

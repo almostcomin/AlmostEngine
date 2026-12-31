@@ -3,6 +3,7 @@
 #include "Gfx/HeightmapSource.h"
 #include "Gfx/DeviceManager.h"
 #include "Gfx/DataUploader.h"
+#include "Gfx/GpuBufferDesc.h"
 #include "Gfx/Mesh.h"
 #include "Gfx/Material.h"
 #include "RHI/Device.h"
@@ -453,11 +454,7 @@ void alm::gfx::Heightmap::BuildPatchVariants()
 	alm::SignalListener vbUploadSignal;
 	const uint32_t numVertices = (m_PatchResolution + 1) * (m_PatchResolution + 1);
 	{
-		alm::rhi::BufferDesc vertexBufferDesc;
-		vertexBufferDesc.memoryAccess = alm::rhi::MemoryAccess::Default;
-		vertexBufferDesc.shaderUsage = alm::rhi::BufferShaderUsage::ReadOnly;
-		vertexBufferDesc.sizeBytes = numVertices * vertexSize;
-		vertexBufferDesc.stride = vertexSize;
+		alm::rhi::BufferDesc vertexBufferDesc = CreateVertexBufferDesc(numVertices * vertexSize);
 
 		auto verticesRequestResult = dataUploader->RequestUploadTicket(vertexBufferDesc);
 		assert(verticesRequestResult);
@@ -681,11 +678,7 @@ std::shared_ptr<alm::rhi::BufferOwner> alm::gfx::Heightmap::CreateIndexBufferVar
 	TriangulateSouthEastCorner(edgeConfig, m_PatchResolution, pushIndex);
 	TriangulateSouthWestCorner(edgeConfig, m_PatchResolution, pushIndex);
 
-	alm::rhi::BufferDesc indexBufferDesc;
-	indexBufferDesc.memoryAccess = alm::rhi::MemoryAccess::Default;
-	indexBufferDesc.shaderUsage = alm::rhi::BufferShaderUsage::ReadOnly;
-	indexBufferDesc.sizeBytes = indices.size() * sizeof(uint32_t);
-	indexBufferDesc.stride = sizeof(int32_t);
+	alm::rhi::BufferDesc indexBufferDesc = CreateIndexBufferDesc(indices.size() * sizeof(uint32_t));
 
 	std::stringstream ss;
 	ss << "HeightmapPatchIB[North:"

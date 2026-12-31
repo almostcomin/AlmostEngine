@@ -6,6 +6,7 @@
 #include "Gfx/MeshInstance.h"
 #include "Gfx/VisibleSetContext.h"
 #include "Gfx/DeviceManager.h"
+#include "Gfx/SceneGraphNode.h"
 #include "RHI/Buffer.h"
 #include "RHI/Device.h"
 
@@ -807,6 +808,7 @@ void alm::gfx::GpuSceneBuffers::UpdateGpuBuffers(rhi::ICommandList* commandList)
 		{
 			SerializeMesh(m_Meshes[meshIdx].get(), m_MeshMaterialIndices[meshIdx].Index, dst);
 		});
+
 	// Update BLAS
 	if (m_DeviceManager->GlobalIlluminationEnabled())
 	{
@@ -1344,7 +1346,8 @@ void alm::gfx::GpuSceneBuffers::UpdateBLAS(rhi::ICommandList* commandList)
 		geometryDesc.IndexBufferVA = mesh->GetIndexBuffer()->GetGpuVirtualAddress();
 		geometryDesc.IndexFormat = mesh->GetIndexSize() == 2 ? rhi::Format::R16_UINT : rhi::Format::R32_UINT;
 		geometryDesc.IndexCount = mesh->GetIndexCount();
-		geometryDesc.Opaque = MaterialDomain::IsOpaque(mesh->GetMaterial()->Domain);
+		const Material* meshMaterial = mesh->GetMaterial();
+		geometryDesc.Opaque = meshMaterial ? MaterialDomain::IsOpaque(meshMaterial->Domain) : true;
 
 		rhi::RaytracingASBuildDesc desc = {};
 		desc.Type = rhi::RaytracingASBuildDesc::ASType::BottomLevel;
@@ -1422,7 +1425,7 @@ void alm::gfx::GpuSceneBuffers::UpdateBLAS(rhi::ICommandList* commandList)
 	}
 	const size_t scratchSize = std::min(scratchCursor, std::max(kMaxBLASScratchBytes, maxSingleScratch));
 	EnsureASBufferSize(m_BLASScratchBuffer, scratchSize,
-		rhi::ResourceState::UNORDERED_ACCESS,"BLASScratch");
+		rhi::ResourceState::UNORDERED_ACCESS, "BLASScratch");
 
 	// --- Build BLAS
 
@@ -1447,6 +1450,8 @@ void alm::gfx::GpuSceneBuffers::UpdateBLAS(rhi::ICommandList* commandList)
 
 			commandList->BuildRaytracingAccelerationStructure(
 				desc, m_BLASBuffer.get(), record.Offset, m_BLASScratchBuffer.get(), scratchOffset);
+
+			commandList->PushBarrier(rhi::Barrier::Memory());
 
 			scratchOffset += m_BLASRecords[meshIdx].ScratchSize;
 			record.NeedsBuild = false;
@@ -1483,6 +1488,11 @@ void alm::gfx::GpuSceneBuffers::UpdateTLAS(SceneState& ss, rhi::ICommandList* co
 	{
 		return;
 	}
+	if (ss.MeshInstances.empty())
+	{
+		ss.TLASNeedsFullUpdate = false;
+		return;
+	}
 
 	auto writeInstanceDesc = [&](uint32_t instanceIdx, void* dst)
 	{
@@ -1490,13 +1500,13 @@ void alm::gfx::GpuSceneBuffers::UpdateTLAS(SceneState& ss, rhi::ICommandList* co
 			ss.MeshInstances[instanceIdx] : nullptr;
 
 		rhi::RaytracingInstanceDesc desc = {};
-		if (mi)
+		if (mi && mi->GetMeshSceneIndex() != UINT32_MAX)
 		{
 			desc.WorldTransform = mi->GetWorldTransform();
 			desc.InstanceID = instanceIdx;
 			desc.InstanceMask = mi->IsVisible() ? 0xff : 0;
 			desc.HitGroupIndex = 0;
-			desc.Flags = 0; // TODO		
+			desc.Flags = 0;
 			desc.BLASAddress = m_BLASBuffer->GetGpuVirtualAddress() + m_BLASRecords[mi->GetMeshSceneIndex()].Offset;
 		}
 		else
@@ -1574,7 +1584,7 @@ void alm::gfx::GpuSceneBuffers::UpdateTLAS(SceneState& ss, rhi::ICommandList* co
 	// Resize TLAS buffer if needed
 	rhi::RaytracingASBuildDesc ASDesc = {};
 	ASDesc.Type = rhi::RaytracingASBuildDesc::ASType::TopLevel;
-	ASDesc.Flags = rhi::RaytracingASBuildDesc::ASFlags::PreferFastBuild;
+		ASDesc.Flags = rhi::RaytracingASBuildDesc::ASFlags::PreferFastBuild;
 	ASDesc.TLAS.InstanceDescsVA = ss.TLASInstanceDescBuffer->GetGpuVirtualAddress();
 	ASDesc.TLAS.InstanceDescCount = ss.MeshInstances.storage_size();
 	rhi::RaytracingASPrebuildInfo info = device->GetRaytracingASPrebuildInfo(ASDesc);

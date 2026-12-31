@@ -31,8 +31,6 @@ alm::rhi::dx12::Buffer::Buffer(const BufferDesc& desc, ID3D12Resource* buffer, D
 
 alm::rhi::dx12::Buffer::~Buffer()
 {
-    if (m_mapAddr)
-        m_Resource->Unmap(0, nullptr);
 }
 
 alm::rhi::GpuVirtualAddress alm::rhi::dx12::Buffer::GetGpuVirtualAddress() const

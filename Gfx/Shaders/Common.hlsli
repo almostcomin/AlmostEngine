@@ -25,10 +25,7 @@ float4 PosReconstruction(float2 uv, float depth, float4x4 invViewProjMatrix)
 }
 
 float3 ApplyNormalMap(float3 vNormal, float4 vTangent, float3 tNormal, float2 normalScale)
-{
-    //****
-    return normalize(vNormal);
-    
+{    
     // Remap to [-1,1]
     float3 tangentNormal = tNormal * 2.0 - 1.0;
     // Apply scale
@@ -42,38 +39,41 @@ float3 ApplyNormalMap(float3 vNormal, float4 vTangent, float3 tNormal, float2 no
     return normalize(mul(tangentNormal, TBN));
 }
 
-uint GetIndex(ByteAddressBuffer indexBuffer, uint indexOffsetBytes, uint indexSize, uint vertexID)
+uint GetIndex(StructuredBuffer<uint> indexBuffer, uint indexOffsetBytes, uint indexSize, uint vertexID)
 {
     if (indexSize == 2)
     {
-        uint word = indexBuffer.Load(indexOffsetBytes + (vertexID & ~1) * 2);
+        // One dword holds an index pair: even in the low 16 bits, odd in the high 16
+        const uint word = indexBuffer[(indexOffsetBytes + (vertexID & ~1) * 2) >> 2];
         return (vertexID & 1) ? (word >> 16) : (word & 0xFFFF);
     }
     else
     {
-        return indexBuffer.Load(indexOffsetBytes + vertexID * 4);
+        return indexBuffer[(indexOffsetBytes + vertexID * 4) >> 2];
     }
 }
 
-float2 LoadVertexAttributeFloat2(ByteAddressBuffer buffer, uint vertexOffsetBytes, uint attributeOffsetBytes)
+float2 LoadVertexAttributeFloat2(StructuredBuffer<uint> buffer, uint vertexOffsetBytes, uint attributeOffsetBytes)
 {
     if (attributeOffsetBytes == 0xFFFFFFFF)
         return float2(0, 0);
-    return asfloat(buffer.Load2(vertexOffsetBytes + attributeOffsetBytes));
+    const uint e = (vertexOffsetBytes + attributeOffsetBytes) >> 2;
+    return asfloat(uint2(buffer[e], buffer[e + 1]));
 };
 
-float3 LoadVertexAttributeFloat3(ByteAddressBuffer buffer, uint vertexOffsetBytes, uint attributeOffsetBytes)
+float3 LoadVertexAttributeFloat3(StructuredBuffer<uint> buffer, uint vertexOffsetBytes, uint attributeOffsetBytes)
 {
     if (attributeOffsetBytes == 0xFFFFFFFF)
         return float3(0, 0, 0);
-    return asfloat(buffer.Load3(vertexOffsetBytes + attributeOffsetBytes));
+    const uint e = (vertexOffsetBytes + attributeOffsetBytes) >> 2;
+    return asfloat(uint3(buffer[e], buffer[e + 1], buffer[e + 2]));
 };
 
-uint LoadVertexAttributeUInt(ByteAddressBuffer buffer, uint vertexOffsetBytes, uint attributeOffsetBytes)
+uint LoadVertexAttributeUInt(StructuredBuffer<uint> buffer, uint vertexOffsetBytes, uint attributeOffsetBytes)
 {
     if (attributeOffsetBytes == 0xFFFFFFFF)
         return 0;
-    return buffer.Load(vertexOffsetBytes + attributeOffsetBytes);
+    return buffer[(vertexOffsetBytes + attributeOffsetBytes) >> 2];
 }
 
 // Octahedron encoding

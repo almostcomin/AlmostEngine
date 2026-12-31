@@ -6,6 +6,7 @@
 #include "Gfx/Math/Util.h"
 #include "Gfx/Mesh.h"
 #include "Gfx/DataUploader.h"
+#include "Gfx/GpuBufferDesc.h"
 #include "RHI/Device.h"
 
 namespace alm::gfx
@@ -14,11 +15,7 @@ namespace alm::gfx
 inline std::expected<std::pair<std::shared_ptr<alm::rhi::BufferOwner>, alm::SignalListener>, std::string>
 CreateIndexBuffer(alm::Blob&& indexData, bool idx32bits, const char* debugName, DataUploader* dataUploader, rhi::Device* device)
 {
-    rhi::BufferDesc bufferDesc;
-    bufferDesc.memoryAccess = rhi::MemoryAccess::Default;
-    bufferDesc.shaderUsage = rhi::BufferShaderUsage::ReadOnly;
-    bufferDesc.sizeBytes = indexData.size();
-    bufferDesc.stride = idx32bits ? sizeof(int32_t) : sizeof(int16_t);
+    rhi::BufferDesc bufferDesc = CreateIndexBufferDesc(indexData.size());
 
     std::string name = debugName ? debugName : "{null}";
     name.append(" - IndexBuffer");
@@ -44,11 +41,7 @@ CreateIndexBuffer(alm::Blob&& indexData, bool idx32bits, const char* debugName, 
 inline std::expected<std::pair<std::shared_ptr<alm::rhi::BufferOwner>, alm::SignalListener>, std::string>
 CreateVertexBuffer(alm::Blob&& vertexData, int vertexStride, const char* debugName, DataUploader* dataUploader, rhi::Device* device)
 {
-    rhi::BufferDesc bufferDesc;
-    bufferDesc.memoryAccess = rhi::MemoryAccess::Default;
-    bufferDesc.shaderUsage = rhi::BufferShaderUsage::ReadOnly;
-    bufferDesc.sizeBytes = vertexData.size();
-    bufferDesc.stride = vertexStride;
+    rhi::BufferDesc bufferDesc = CreateVertexBufferDesc(vertexData.size());
 
     std::string name = debugName ? debugName : "{null}";
     name.append(" - VertexBuffer");

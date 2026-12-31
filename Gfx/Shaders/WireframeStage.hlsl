@@ -40,8 +40,8 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
     interop::MeshData meshData = meshesDataBuffer[DrawConstants.meshIndex];
 #endif
 
-    ByteAddressBuffer indexBuffer = ResourceDescriptorHeap[meshData.indexBufferDI];
-    ByteAddressBuffer vertexBuffer = ResourceDescriptorHeap[meshData.vertexBufferDI];
+    StructuredBuffer<uint> indexBuffer = ResourceDescriptorHeap[meshData.indexBufferDI];
+    StructuredBuffer<uint> vertexBuffer = ResourceDescriptorHeap[meshData.vertexBufferDI];
 
     // Fetch vertex data
     uint baseIndex = GetIndex(indexBuffer, meshData.indexOffsetBytes, meshData.indexSize, vertexID);

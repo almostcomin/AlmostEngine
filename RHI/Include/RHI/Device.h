@@ -134,12 +134,9 @@ namespace alm::rhi
             return alm::unique<IResource>{ r, [](void* p) { static_cast<IResource*>(p)->m_Device->ReleaseQueuedInternal(static_cast<IResource*>(p)); }};
         }
 
-        inline static void ResourceDeleter(IResource* p) {
-            delete p;
-        }
-
         inline void ReleaseResource(IResource* p) {
             p->Release(this);
+            delete p;
         }
 	};
 

@@ -657,6 +657,9 @@ void alm::rhi::dx12::CommandList::DispatchRays(const DispatchRaysDesc& desc)
 	d3d12Desc.MissShaderTable.StartAddress = desc.MissVA;
 	d3d12Desc.MissShaderTable.SizeInBytes = desc.MissSize;
 	d3d12Desc.MissShaderTable.StrideInBytes = desc.MissStride;
+	d3d12Desc.HitGroupTable.StartAddress = desc.HitGroupVA;
+	d3d12Desc.HitGroupTable.SizeInBytes = desc.HitGroupSize;
+	d3d12Desc.HitGroupTable.StrideInBytes = desc.HitGroupStride;
 	d3d12Desc.CallableShaderTable.StartAddress = desc.CallableVA;
 	d3d12Desc.CallableShaderTable.SizeInBytes = desc.CallableSize;
 	d3d12Desc.CallableShaderTable.StrideInBytes = desc.CallableStride;
