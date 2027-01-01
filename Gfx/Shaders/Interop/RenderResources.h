@@ -556,8 +556,8 @@ namespace interop
 
     struct TonemappingStatsBuffer
     {
-        float minLuminance;
-        float maxLuminance;
+        uint minLuminance;  // float bits: InterlockedMin/Max targets (atomics need uint dests)
+        uint maxLuminance;  // float bits
         float avgLuminance;
         float avgBin;
     };

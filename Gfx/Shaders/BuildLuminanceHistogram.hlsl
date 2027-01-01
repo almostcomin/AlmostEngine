@@ -36,7 +36,7 @@ void main(uint groupIndex : SV_GroupIndex, uint3 threadID : SV_DispatchThreadID)
 {
     Texture2D<float4> inputTexture = ResourceDescriptorHeap[Constants.inputTextureDI];
     RWByteAddressBuffer outputHistogram = ResourceDescriptorHeap[Constants.outputHistogramBufferDI];
-    RWByteAddressBuffer statsBuffer = ResourceDescriptorHeap[Constants.outputStatsBufferDI]; // TonemappingStatsBuffer
+    RWStructuredBuffer<interop::TonemappingStatsBuffer> statsBuffer = ResourceDescriptorHeap[Constants.outputStatsBufferDI];
     
     uint2 pixelPos = threadID.xy + Constants.viewBegin.xy;
     bool valid = all(pixelPos.xy < Constants.viewEnd.xy);
@@ -75,11 +75,10 @@ void main(uint groupIndex : SV_GroupIndex, uint3 threadID : SV_DispatchThreadID)
             minLum = min(minLum, minLuminanceShared[i]);
         }
         
-        // Update stats buffer global. 
-        // Be aware that statsBuffer is TonemappingStatsBuffer, minLuminance is at offset 0 and maxLuminance at offset 4
+        // Update stats buffer global (the uint fields hold float bits for the atomics)
         uint originalMin;
-        statsBuffer.InterlockedMin(0, asuint(minLum), originalMin);
+        InterlockedMin(statsBuffer[0].minLuminance, minLum, originalMin);
         uint originalMax;
-        statsBuffer.InterlockedMax(4, asuint(maxLum), originalMax);
+        InterlockedMax(statsBuffer[0].maxLuminance, maxLum, originalMax);
     }
 }

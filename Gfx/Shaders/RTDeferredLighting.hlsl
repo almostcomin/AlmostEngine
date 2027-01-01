@@ -169,8 +169,7 @@ void RayGenMain()
     }
     else
     {
-        // Miss -> Ambient
-        indirect = lerp(SceneConstants.AmbientBottom.rgb, SceneConstants.AmbientTop.rgb, giRay.Direction.y * 0.5 + 0.5);
+        // Miss -> no-op        
     }
     
     float3 color = diffuse + specular + surfaceMat.emissiveColor + indirect;

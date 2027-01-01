@@ -7,6 +7,7 @@
 #include "Gfx/UploadBuffer.h"
 #include "RHI/Device.h"
 #include "Interop/RenderResources.h"
+#include <bit>
 
 alm::gfx::ExposureRenderStage::ExposureRenderStage()
 {
@@ -25,8 +26,8 @@ const alm::gfx::ExposureRenderStage::Stats& alm::gfx::ExposureRenderStage::GetSt
 
 	const auto* ptr = (interop::TonemappingStatsBuffer*)m_StatsBufferReadBack->Map();
 
-	m_Stats.minLuminance = ptr->minLuminance;
-	m_Stats.maxLuminance = ptr->maxLuminance;
+	m_Stats.minLuminance = std::bit_cast<float>(ptr->minLuminance);
+	m_Stats.maxLuminance = std::bit_cast<float>(ptr->maxLuminance);
 	m_Stats.avgLuminance = ptr->avgLuminance;
 	m_Stats.avgBin = ptr->avgBin;
 
@@ -108,8 +109,8 @@ void alm::gfx::ExposureRenderStage::Render(alm::rhi::CommandListHandle commandLi
 
 		auto [initialStats, offset] = uploadBuffer->RequestSpaceForBufferDataUpload<interop::TonemappingStatsBuffer>();
 
-		initialStats->minLuminance = FLT_MAX;
-		initialStats->maxLuminance = 0.f;
+		initialStats->minLuminance = std::bit_cast<uint32_t>(FLT_MAX);
+		initialStats->maxLuminance = 0u;
 		initialStats->avgLuminance = 0.f;
 		initialStats->avgBin = 0.f;
 
