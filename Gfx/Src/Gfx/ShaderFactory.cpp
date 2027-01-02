@@ -303,9 +303,9 @@ static std::pair<std::string, std::vector<std::string>> LoadDepsFile(const std::
 enum class ShaderStageGetError { Legacy, StageNotFound };
 static std::expected<std::string, ShaderStageGetError> GetShaderStage(const std::string_view source, alm::rhi::ShaderType shaderType)
 {
-	const std::string anyMarker = std::format("[{}(", ALM_SHADER_TYPE);
+	const std::string anyMarker = std::format("{}(", ALM_SHADER_TYPE);
 	const std::string stageMarker = std::format(
-		"[{}(\"{}\")]",
+		"{}(\"{}\")",
 		ALM_SHADER_TYPE,
 		alm::rhi::GetShaderStageMarker(shaderType));
 

@@ -21,7 +21,7 @@ float3 ApplyBias(float3 pos, float3 normal, float3 camPos)
     return pos + normal * bias;
 }
 
-[ALM_SHADER_TYPE("raygeneration")]
+ALM_SHADER_TYPE("raygeneration")
 [shader("raygeneration")]
 
 void RayGenMain()
@@ -179,7 +179,7 @@ void RayGenMain()
     OutputTex[pixel] = float4(color, 1.0);
 }
 
-[ALM_SHADER_TYPE("miss")]
+ALM_SHADER_TYPE("miss")
 [shader("miss")]
 
 void MissMain(inout RTPayload payload)
@@ -187,7 +187,7 @@ void MissMain(inout RTPayload payload)
     payload.Missed = 1;
 }
 
-[ALM_SHADER_TYPE("closesthit")]
+ALM_SHADER_TYPE("closesthit")
 [shader("closesthit")]
 
 void ClosestHitMain(inout RTPayload payload, in BuiltInTriangleIntersectionAttributes attrs)

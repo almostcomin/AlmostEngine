@@ -1,6 +1,6 @@
 #include "Prelude.hlsli"
 #include "Common.hlsli"
-[ALM_SHADER_TYPE("compute")]
+ALM_SHADER_TYPE("compute")
 
 
 ConstantBuffer<interop::SSAOConstants> Constants : register(b0);

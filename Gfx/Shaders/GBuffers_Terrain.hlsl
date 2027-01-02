@@ -2,7 +2,7 @@
 #include "Common.hlsli"
 #include "HeightmapCommon.hlsli"
 
-[ALM_SHADER_TYPE("vertex")]
+ALM_SHADER_TYPE("vertex")
 
 ALM_REQUIRE_VARIANT(GPU_CULL)
 ALM_REQUIRE_SM(6.8; GPU_CULL)
@@ -136,7 +136,7 @@ VS_OUTPUT main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
     return output;
 }
 
-[ALM_SHADER_TYPE("pixel")]
+ALM_SHADER_TYPE("pixel")
 
 #include "TerrainMaterial.hlsli"
 #include "GBuffersCommon.hlsli"

@@ -26,7 +26,7 @@
 
 #include "Prelude.hlsli"
 
-[ALM_SHADER_TYPE("compute")]
+ALM_SHADER_TYPE("compute")
 
 ALM_REQUIRE_SM(6.8)
 

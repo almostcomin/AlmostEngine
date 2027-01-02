@@ -1,5 +1,5 @@
 #include "Prelude.hlsli"
-[ALM_SHADER_TYPE("compute")]
+ALM_SHADER_TYPE("compute")
 
 
 // http://www.alextardif.com/HistogramLuminance.html

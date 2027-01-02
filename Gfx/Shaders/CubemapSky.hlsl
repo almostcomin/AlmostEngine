@@ -1,6 +1,6 @@
 #include "Prelude.hlsli"
 #include "Common.hlsli"
-[ALM_SHADER_TYPE("pixel")]
+ALM_SHADER_TYPE("pixel")
 
 
 ConstantBuffer<interop::CubemapSkyConstants> Constants : register(b0);

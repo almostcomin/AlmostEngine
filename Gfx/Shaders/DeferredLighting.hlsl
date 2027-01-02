@@ -3,7 +3,7 @@
 #include "GBuffersCommon.hlsli"
 #include "Common.hlsli"
 
-[ALM_SHADER_TYPE("pixel")]
+ALM_SHADER_TYPE("pixel")
 
 ConstantBuffer<interop::DeferredLightingConstants> Constants : register(b0);
 

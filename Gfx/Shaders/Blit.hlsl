@@ -1,6 +1,6 @@
 #include "Prelude.hlsli"
 
-[ALM_SHADER_TYPE("vertex")]
+ALM_SHADER_TYPE("vertex")
 
 struct VS_OUTPUT
 {
@@ -24,7 +24,7 @@ VS_OUTPUT main(uint vertexID : SV_VertexID)
     return o;
 }
 
-[ALM_SHADER_TYPE("pixel")]
+ALM_SHADER_TYPE("pixel")
 
 ConstantBuffer<interop::BlitGraphicsConstants> Constants : register(b0);
 
@@ -44,7 +44,7 @@ float4 main(PS_INPUT input) : SV_Target
     return color;
 }
 
-[ALM_SHADER_TYPE("compute")]
+ALM_SHADER_TYPE("compute")
 
 ConstantBuffer<interop::BlitComputeConstants> Constants : register(b0);
 

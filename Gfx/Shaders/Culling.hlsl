@@ -22,7 +22,7 @@
 #include "Prelude.hlsli"
 #include "RenderFlags.hlsli"
 
-[ALM_SHADER_TYPE("compute")]
+ALM_SHADER_TYPE("compute")
 
 ALM_REQUIRE_VARIANT(RETRIEVE_STATS)
 ALM_REQUIRE_SM(6.8)

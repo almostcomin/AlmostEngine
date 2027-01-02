@@ -2,7 +2,7 @@
 #include "Noise.hlsli"
 #include "Common.hlsli"
 #include "CloudsCommon.hlsli"
-[ALM_SHADER_TYPE("compute")]
+ALM_SHADER_TYPE("compute")
 
 
 // Keep in sync with alm::gfx::CloudsRenderStage::DebugChannel
@@ -39,8 +39,8 @@ float HenyeyGreenstein(float cosTheta, float g)
 }
 
 // Dual-lobe HG with directional weighting.
-// Forward lobe dominates when looking AT the sun (cosTheta → 1).
-// Backward lobe dominates when looking AWAY from the sun (cosTheta → -1).
+// Forward lobe dominates when looking AT the sun (cosTheta -> 1).
+// Backward lobe dominates when looking AWAY from the sun (cosTheta -> -1).
 // At side scatter (cosTheta = 0), it's a 50/50 blend.
 float DualLobeHG(float cosTheta, float forwardG, float backwardG)
 {
@@ -212,7 +212,7 @@ CloudResult GetCloudsColorRayMarch(float3 rayOriginLocal, float3 rayDir, Texture
                 
                 // Octave's phase
                 float g_octave = cloudsData.multiScatterBaseG * pow(cloudsData.multiScatterEccentricity, octave);
-                //    La fase isotrópica es 1/(4π) ≈ 0.0796
+                //    La fase isotropica es 1/(4pi) ~ 0.0796
                 float phase_octave = HenyeyGreenstein(cosTheta, g_octave);
                 
                 // Adds octave contribution

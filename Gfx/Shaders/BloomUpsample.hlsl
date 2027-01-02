@@ -1,5 +1,5 @@
 #include "Prelude.hlsli"
-[ALM_SHADER_TYPE("compute")]
+ALM_SHADER_TYPE("compute")
 
 
 // Based on https://learnopengl.com/Guest-Articles/2022/Phys.-Based-Bloom

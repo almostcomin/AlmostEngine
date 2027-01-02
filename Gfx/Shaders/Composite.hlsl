@@ -1,6 +1,6 @@
 #include "Prelude.hlsli"
 #include "Color.hlsli"
-[ALM_SHADER_TYPE("pixel")]
+ALM_SHADER_TYPE("pixel")
 
 
 // These values must match the st::rhi::ColorSpace enum

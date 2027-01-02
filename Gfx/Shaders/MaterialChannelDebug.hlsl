@@ -6,7 +6,7 @@
 // Shadow occlusion source: exactly one is active per lighting path.
 ALM_REQUIRE_VARIANT(RT_SHADOW, SHADOWMAP)
 
-[ALM_SHADER_TYPE("pixel")]
+ALM_SHADER_TYPE("pixel")
 
 // Keep in sync with alm::gfx::DebugMaterialChannel
 static const uint Channel_Disabled          = 0;
